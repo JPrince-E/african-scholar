@@ -218,17 +218,17 @@ const UniversityLeaderboard = () => {
   };
 
   return (
-    <div className="hero-solid-bg bg-dot-pattern border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+    <div className="hero-solid-bg border border-slate-800 rounded-xl p-5 sm:p-8 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <div className="inline-flex items-center gap-2 bg-azure-500/10 border border-azure-500/30 text-azure-400 text-xs font-bold uppercase tracking-widest px-3.5 py-1 rounded-full mb-3">
-            <Trophy className="w-3.5 h-3.5 text-azure-400" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-azure-400 flex items-center gap-1.5 mb-1.5">
+            <Trophy className="w-3.5 h-3.5" />
             <span>Continental Rankings 2027</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
             Pan-African University Impact Index
           </h2>
-          <p className="text-slate-400 text-sm sm:text-base mt-1">
+          <p className="text-slate-400 text-sm mt-1">
             Top tertiary institutions ranked by peer-reviewed laureates, continental citations, and patent innovations. Click any university to inspect faculty breakdown.
           </p>
         </div>
@@ -240,13 +240,13 @@ const UniversityLeaderboard = () => {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Search university or country..."
-            className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-xs focus:outline-none focus:ring-2 focus:ring-azure-500/50"
+            className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 text-xs focus:outline-none focus:ring-2 focus:ring-azure-500/50"
           />
         </div>
       </div>
 
       {/* Leaderboard Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-800">
+      <div className="overflow-x-auto rounded-lg border border-slate-800">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-800/80 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider border-b border-slate-700">
@@ -312,82 +312,82 @@ const UniversityLeaderboard = () => {
       {/* University Faculty Breakdown Modal */}
       {selectedUni && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-200 my-auto">
+          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-200 my-auto">
             {/* Header */}
-            <div className="bg-slate-900 text-white p-6 sm:p-8 flex items-start justify-between">
-              <div className="flex items-center space-x-4">
-                <div className="w-14 h-14 rounded-2xl bg-coral-500 flex items-center justify-center text-white font-black text-xl shadow-lg shrink-0">
-                  <Building2 className="w-7 h-7" />
+            <div className="bg-slate-900 text-white p-5 sm:p-6 flex items-start justify-between">
+              <div className="flex items-center space-x-3.5">
+                <div className="w-12 h-12 rounded-lg bg-coral-500 flex items-center justify-center text-white font-black text-xl shrink-0">
+                  <Building2 className="w-6 h-6" />
                 </div>
                 <div>
                   <div className="flex items-center space-x-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">
                       Rank #{selectedUni.rank} Continental Flagship
                     </span>
-                    <span className="text-xs text-slate-400 font-bold">{selectedUni.country}</span>
+                    <span className="text-xs text-slate-400 font-semibold">{selectedUni.country}</span>
                   </div>
-                  <h3 className="text-xl font-black text-white mt-1">{selectedUni.name}</h3>
+                  <h3 className="text-xl font-bold text-white mt-1">{selectedUni.name}</h3>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedUni(null)}
-                className="p-1.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 sm:p-8 space-y-6">
+            <div className="p-5 sm:p-6 space-y-5">
               {/* Impact Highlights */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Impact Index</span>
-                  <span className="text-xl font-black text-emerald-600">{selectedUni.impactScore}</span>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Impact Index</span>
+                  <span className="text-xl font-bold text-emerald-600 tabular-nums">{selectedUni.impactScore}</span>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Laureates</span>
-                  <span className="text-xl font-black text-amber-600">{selectedUni.laureatesCount}</span>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Laureates</span>
+                  <span className="text-xl font-bold text-amber-600 tabular-nums">{selectedUni.laureatesCount}</span>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Faculty</span>
-                  <span className="text-xl font-black text-slate-900">{selectedUni.scholarsCount}</span>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Total Faculty</span>
+                  <span className="text-xl font-bold text-slate-900 tabular-nums">{selectedUni.scholarsCount}</span>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Citations</span>
-                  <span className="text-xl font-black text-coral-600">{selectedUni.citationsEvaluated}</span>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Citations</span>
+                  <span className="text-xl font-bold text-coral-600 tabular-nums">{selectedUni.citationsEvaluated}</span>
                 </div>
               </div>
 
               {/* Faculty Breakdown: Professorial vs Doctoral */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="space-y-2.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Affiliated Academic Faculty Distribution
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-100 flex items-center space-x-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0">
+                  <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center space-x-3.5">
+                    <div className="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
                       <Award className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold text-purple-700 uppercase block">Professorial Faculty</span>
-                      <span className="text-lg font-black text-purple-950">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase block">Professorial Faculty</span>
+                      <span className="text-lg font-bold text-slate-900 tabular-nums">
                         {selectedUni.professorsCount ? selectedUni.professorsCount.toLocaleString() : '1,200+'} Chairs
                       </span>
-                      <span className="text-[11px] text-purple-600 block">Full & Associate Professors</span>
+                      <span className="text-[11px] text-slate-500 block">Full & Associate Professors</span>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-teal-50/60 border border-teal-100 flex items-center space-x-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                  <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center space-x-3.5">
+                    <div className="w-10 h-10 rounded-lg bg-coral-600 text-white flex items-center justify-center shrink-0">
                       <GraduationCap className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold text-teal-700 uppercase block">Doctoral Scholars</span>
-                      <span className="text-lg font-black text-teal-950">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase block">Doctoral Scholars</span>
+                      <span className="text-lg font-bold text-slate-900 tabular-nums">
                         {selectedUni.doctoralCount ? selectedUni.doctoralCount.toLocaleString() : '2,800+'} Ph.D.
                       </span>
-                      <span className="text-[11px] text-teal-600 block">Doctoral & Postdoc Fellows</span>
+                      <span className="text-[11px] text-slate-500 block">Doctoral & Postdoc Fellows</span>
                     </div>
                   </div>
                 </div>

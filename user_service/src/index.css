@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,20 +7,17 @@
 @layer base {
   body {
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-coral-500 selection:text-white;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
   h1, h2, h3, h4, h5, h6, .font-display {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   }
 }
 
-/* Solid Bluespectrum Hero Section with Geometric Diagonal Facets */
+/* Solid Bluespectrum App Header Surface */
 .hero-solid-bg,
 .hero-bluespectrum-bg {
   background-color: #061d38;
-  background-image: 
-    linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 45%, rgba(0, 0, 0, 0.25) 100%),
-    linear-gradient(215deg, rgba(255, 82, 0, 0.06) 0%, transparent 40%);
 }
 
 /* Eyebrow Accent Line (Left Vertical Orange Bar) */
@@ -52,12 +49,12 @@
 /* Bluespectrum Button System */
 .btn-coral,
 .btn-orange-primary {
-  @apply bg-[#ff5200] hover:bg-[#e04800] active:bg-[#c93e00] text-white font-bold transition-all duration-150 shadow-md shadow-[#ff5200]/25 hover:shadow-lg active:scale-95;
+  @apply bg-[#e04800] hover:bg-[#c93e00] active:bg-[#b23600] text-white font-semibold transition-colors duration-150 shadow-sm;
 }
 
 .btn-azure,
 .btn-navy-secondary {
-  @apply bg-[#123055] hover:bg-[#183d6b] active:bg-[#0c2340] text-white font-bold transition-all duration-150 border border-white/15 shadow-sm active:scale-95;
+  @apply bg-[#123055] hover:bg-[#183d6b] active:bg-[#0c2340] text-white font-semibold transition-colors duration-150 border border-white/15;
 }
 
 /* Glassmorphism Cards with Clean Solid Borders */

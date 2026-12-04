@@ -80,12 +80,12 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Outfit', 'sans-serif'],
+        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
       },
       boxShadow: {
-        'soft-xl': '0 20px 27px 0 rgba(0, 0, 0, 0.04)',
-        'card-hover': '0 12px 30px 0 rgba(0, 0, 0, 0.08)',
-        'btn-solid': '0 4px 14px 0 rgba(255, 46, 99, 0.35)',
+        'soft-xl': '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
+        'card-hover': '0 4px 12px 0 rgba(15, 23, 42, 0.08)',
+        'btn-solid': '0 2px 6px 0 rgba(224, 72, 0, 0.25)',
       }
     },
   },
