@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Globe2, Building2 } from 'lucide-react';
 import { AFRICAN_COUNTRIES } from '../utils/africanData';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://african-scholar-api.onrender.com/api' : 'http://localhost:5000/api');
+const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://african-scholar-production.up.railway.app/api' : 'http://localhost:5000/api');
 
 const PAN_AFRICAN_COUNTRY_DATA = {
   'Algeria': { professors: '38,000+', phds: '30,000+', scholars: '68,000+', applications: 35, laureates: 8, flagship: 'University of Algiers', countryCode: 'DZ' },
