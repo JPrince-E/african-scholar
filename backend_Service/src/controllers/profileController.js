@@ -133,6 +133,10 @@ exports.getMyProfile = async (req, res) => {
 const directoryCache = new Map();
 const DIRECTORY_CACHE_TTL = 20 * 1000; // 20 seconds
 
+exports.clearDirectoryCache = () => {
+  directoryCache.clear();
+};
+
 
 // Public directory of scholars with search and filters
 exports.getPublicDirectory = async (req, res) => {

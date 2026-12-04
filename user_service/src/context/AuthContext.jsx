@@ -35,23 +35,36 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    const res = await api.post('/auth/login', { email, password });
-    if (res.data.success) {
-      localStorage.setItem('as_token', res.data.token);
-      setUser(res.data.user);
-      return res.data;
+    try {
+      const res = await api.post('/auth/login', { email, password });
+      if (res.data.success) {
+        localStorage.setItem('as_token', res.data.token);
+        setUser(res.data.user);
+        return res.data;
+      }
+      throw new Error(res.data.message || 'Login failed');
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Login failed');
     }
-    throw new Error(res.data.message || 'Login failed');
   };
 
-  const register = async (email, password) => {
-    const res = await api.post('/auth/register', { email, password, role: 'SCHOLAR' });
-    if (res.data.success) {
-      localStorage.setItem('as_token', res.data.token);
-      setUser(res.data.user);
-      return res.data;
+  const register = async (emailOrPayload, password) => {
+    try {
+      const body =
+        typeof emailOrPayload === 'object' && emailOrPayload !== null
+          ? { ...emailOrPayload, role: 'SCHOLAR' }
+          : { email: emailOrPayload, password, role: 'SCHOLAR' };
+
+      const res = await api.post('/auth/register', body);
+      if (res.data.success) {
+        localStorage.setItem('as_token', res.data.token);
+        setUser(res.data.user);
+        return res.data;
+      }
+      throw new Error(res.data.message || 'Registration failed');
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message || 'Registration failed');
     }
-    throw new Error(res.data.message || 'Registration failed');
   };
 
   const logout = () => {

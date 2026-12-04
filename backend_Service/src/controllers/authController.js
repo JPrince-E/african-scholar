@@ -1,8 +1,13 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User, ScholarProfile } = require('../models');
+const { sequelize, User, ScholarProfile } = require('../models');
 const emailService = require('../services/emailService');
-const { formatProfile } = require('./profileController');
+const { formatProfile, clearDirectoryCache } = require('./profileController');
+
+const VALID_TITLES = ['Dr', 'Assistant Prof', 'Associate Prof', 'Full Prof'];
+const VALID_DEGREES = ['PhD', 'DSc'];
+const VALID_GENDERS = ['Male', 'Female'];
+const VALID_MARITAL = ['Single', 'Married'];
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -14,13 +19,36 @@ const generateToken = (user) => {
 
 exports.register = async (req, res) => {
   try {
-    const { email, password, role } = req.body;
+    const {
+      email,
+      password,
+      role,
+      title,
+      highest_degree,
+      first_name,
+      initials,
+      surname,
+      gender,
+      marital_status,
+      phone,
+      nationality,
+      country,
+      city,
+      university_name,
+      discipline
+    } = req.body;
 
-    if (!email || !password) {
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+
+    if (!cleanEmail || !password) {
       return res.status(400).json({ success: false, message: 'Email and password are required.' });
     }
 
-    const existing = await User.findOne({ where: { email } });
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
+    }
+
+    const existing = await User.findOne({ where: { email: cleanEmail } });
     if (existing) {
       return res.status(400).json({ success: false, message: 'User with this email already exists.' });
     }
@@ -31,19 +59,68 @@ exports.register = async (req, res) => {
     // Default role is SCHOLAR, unless specified role is allowed
     const userRole = (role && ['SUPER_ADMIN', 'REVIEWER', 'SCHOLAR'].includes(role)) ? role : 'SCHOLAR';
 
-    const user = await User.create({
-      email,
-      password_hash,
-      role: userRole,
-      avatar_url: '/default-avatar.svg',
-      is_verified: true
+    const hasProfileDetails = Boolean(
+      userRole === 'SCHOLAR' &&
+      typeof first_name === 'string' && first_name.trim() &&
+      typeof surname === 'string' && surname.trim()
+    );
+
+    if (hasProfileDetails) {
+      if (!university_name || !university_name.trim() || !country || !country.trim() || !city || !city.trim() || !discipline || !discipline.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please provide your university, country, city, and academic discipline.'
+        });
+      }
+    }
+
+    const { user, profile } = await sequelize.transaction(async (t) => {
+      const createdUser = await User.create({
+        email: cleanEmail,
+        password_hash,
+        role: userRole,
+        avatar_url: '/default-avatar.svg',
+        is_verified: true
+      }, { transaction: t });
+
+      let createdProfile = null;
+      if (hasProfileDetails) {
+        const now = new Date();
+        createdProfile = await ScholarProfile.create({
+          user_id: createdUser.id,
+          title: VALID_TITLES.includes(title) ? title : 'Dr',
+          highest_degree: VALID_DEGREES.includes(highest_degree) ? highest_degree : 'PhD',
+          first_name: first_name.trim(),
+          initials: initials && initials.trim() ? initials.trim() : null,
+          surname: surname.trim(),
+          gender: VALID_GENDERS.includes(gender) ? gender : 'Male',
+          marital_status: VALID_MARITAL.includes(marital_status) ? marital_status : 'Married',
+          official_email: cleanEmail,
+          phone: phone && phone.trim() ? phone.trim() : null,
+          nationality: (nationality || country).trim(),
+          country: country.trim(),
+          city: city.trim(),
+          university_name: university_name.trim(),
+          discipline: discipline.trim(),
+          fee_paid: true,
+          paystack_reference: 'PROMO-2027-WAIVED',
+          trial_started_at: now,
+          trial_expires_at: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000)
+        }, { transaction: t });
+      }
+
+      return { user: createdUser, profile: createdProfile };
     });
+
+    if (profile) {
+      clearDirectoryCache();
+    }
 
     // Send welcome email asynchronously
     emailService.sendWelcomeEmail({
       email: user.email,
-      name: user.email.split('@')[0],
-      title: 'Scholar'
+      name: profile ? `${profile.first_name} ${profile.surname}` : user.email.split('@')[0],
+      title: profile ? profile.title : 'Scholar'
     }).catch(e => console.error('Failed to send welcome email:', e.message));
 
     const token = generateToken(user);
@@ -56,7 +133,8 @@ exports.register = async (req, res) => {
         id: user.id,
         email: user.email,
         role: user.role,
-        avatar_url: user.avatar_url
+        avatar_url: user.avatar_url,
+        profile: formatProfile(profile)
       }
     });
   } catch (error) {

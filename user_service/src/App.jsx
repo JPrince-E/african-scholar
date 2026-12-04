@@ -18,6 +18,8 @@ export default function App() {
     if (path.startsWith('/endorse')) return 'endorse';
     if (path.startsWith('/dashboard')) return 'dashboard';
     if (path.startsWith('/directory')) return 'directory';
+    if (path.startsWith('/register_scholar')) return 'register_scholar';
+    if (path.startsWith('/apply_award')) return 'apply_award';
     if (path.startsWith('/awards')) return 'awards';
     if (path.startsWith('/terms')) return 'terms';
     if (path.startsWith('/privacy')) return 'privacy';

@@ -1,11 +1,42 @@
 import React, { useState, useEffect } from 'react';
-import { X, Mail, Lock, Award, CheckCircle2, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
+import {
+  X,
+  Mail,
+  Lock,
+  Award,
+  AlertCircle,
+  ArrowRight,
+  Sparkles,
+  User,
+  Building2,
+  MapPin,
+  BookOpen,
+  Phone
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
+
+const INITIAL_REGISTER_STATE = {
+  title: 'Dr',
+  highest_degree: 'PhD',
+  gender: 'Male',
+  first_name: '',
+  surname: '',
+  country: 'Nigeria',
+  city: '',
+  university_name: '',
+  discipline: '',
+  phone: ''
+};
 
 export default function AuthModal({ setActiveTab }) {
   const { authModalOpen, authMode, closeAuth, login, register, openAuth } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [profileFields, setProfileFields] = useState(INITIAL_REGISTER_STATE);
+  const [universities, setUniversities] = useState([]);
+  const [loadingUniversities, setLoadingUniversities] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,22 +50,82 @@ export default function AuthModal({ setActiveTab }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [authModalOpen, closeAuth]);
 
+  // Reset transient errors when switching between login and register
+  useEffect(() => {
+    setError('');
+  }, [authMode, authModalOpen]);
+
+  // Fetch university suggestions when country changes in register mode
+  useEffect(() => {
+    if (!authModalOpen || authMode !== 'register' || !profileFields.country) return;
+    let isMounted = true;
+    setLoadingUniversities(true);
+    fetchUniversitiesByCountry(profileFields.country)
+      .then((list) => {
+        if (isMounted) {
+          setUniversities(list || []);
+          setLoadingUniversities(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setLoadingUniversities(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [authModalOpen, authMode, profileFields.country]);
+
   if (!authModalOpen) return null;
+
+  const isRegister = authMode === 'register';
+
+  const handleFieldChange = (e) => {
+    const { name, value } = e.target;
+    setProfileFields((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const resetForm = () => {
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setProfileFields(INITIAL_REGISTER_STATE);
+    setError('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (isRegister) {
+      if (password.length < 6) {
+        setError('Password must be at least 6 characters long.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Passwords do not match. Please verify and try again.');
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
-      if (authMode === 'login') {
+      if (!isRegister) {
         await login(email, password);
+        closeAuth();
+        resetForm();
       } else {
-        await register(email, password);
+        await register({
+          email,
+          password,
+          ...profileFields
+        });
+        closeAuth();
+        resetForm();
+        if (setActiveTab) {
+          setActiveTab('register_scholar');
+        }
       }
-      closeAuth();
-      setEmail('');
-      setPassword('');
     } catch (err) {
       setError(err.message || 'Authentication failed. Please check credentials.');
     } finally {
@@ -49,7 +140,11 @@ export default function AuthModal({ setActiveTab }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-      <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-100 my-auto">
+      <div
+        className={`relative w-full ${
+          isRegister ? 'max-w-2xl' : 'max-w-md'
+        } max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-100 my-auto transition-all`}
+      >
         {/* Header decoration */}
         <div className="hero-solid-bg bg-dot-pattern p-6 text-white text-center relative">
           <button
@@ -62,12 +157,12 @@ export default function AuthModal({ setActiveTab }) {
             <Award className="w-6 h-6 text-white" />
           </div>
           <h3 className="text-xl font-bold">
-            {authMode === 'login' ? 'Scholar Portal Login' : 'Join Pan-African Scholars'}
+            {isRegister ? 'Join Pan-African Scholars' : 'Scholar Portal Login'}
           </h3>
           <p className="text-xs text-coral-200 mt-1">
-            {authMode === 'login'
-              ? 'Access your academic profile & nomination portfolio'
-              : 'Register your academic metrics and join the pan-African faculty'}
+            {isRegister
+              ? 'Create your verified faculty account, then complete your research & citation metrics'
+              : 'Access your academic profile & nomination portfolio'}
           </p>
         </div>
 
@@ -81,12 +176,216 @@ export default function AuthModal({ setActiveTab }) {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isRegister && (
+              <>
+                {/* Academic Identity */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Academic Title *
+                    </label>
+                    <select
+                      name="title"
+                      required
+                      value={profileFields.title}
+                      onChange={handleFieldChange}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    >
+                      <option value="Dr">Dr</option>
+                      <option value="Assistant Prof">Assistant Prof</option>
+                      <option value="Associate Prof">Associate Prof</option>
+                      <option value="Full Prof">Full Prof</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Highest Degree *
+                    </label>
+                    <select
+                      name="highest_degree"
+                      required
+                      value={profileFields.highest_degree}
+                      onChange={handleFieldChange}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    >
+                      <option value="PhD">PhD</option>
+                      <option value="DSc">DSc</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Gender *
+                    </label>
+                    <select
+                      name="gender"
+                      required
+                      value={profileFields.gender}
+                      onChange={handleFieldChange}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      First Name *
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input
+                        type="text"
+                        name="first_name"
+                        required
+                        value={profileFields.first_name}
+                        onChange={handleFieldChange}
+                        placeholder="e.g. Babajide"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Surname *
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input
+                        type="text"
+                        name="surname"
+                        required
+                        value={profileFields.surname}
+                        onChange={handleFieldChange}
+                        placeholder="e.g. Adebayo"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Institution & Location */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Country in Africa *
+                    </label>
+                    <select
+                      name="country"
+                      required
+                      value={profileFields.country}
+                      onChange={handleFieldChange}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    >
+                      {AFRICAN_COUNTRIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      City *
+                    </label>
+                    <div className="relative">
+                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input
+                        type="text"
+                        name="city"
+                        required
+                        value={profileFields.city}
+                        onChange={handleFieldChange}
+                        placeholder="e.g. Ibadan / Nairobi / Accra"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
+                      University / Affiliated Institution *
+                    </label>
+                    {loadingUniversities && (
+                      <span className="text-[10px] text-azure-600 font-semibold animate-pulse">
+                        Loading universities...
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <input
+                      list="auth-universities-list"
+                      type="text"
+                      name="university_name"
+                      required
+                      value={profileFields.university_name}
+                      onChange={handleFieldChange}
+                      placeholder={`Select or type university in ${profileFields.country}...`}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    />
+                    <datalist id="auth-universities-list">
+                      {universities.map((u, idx) => (
+                        <option key={idx} value={u} />
+                      ))}
+                    </datalist>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Academic Discipline / Faculty *
+                    </label>
+                    <div className="relative">
+                      <BookOpen className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input
+                        type="text"
+                        name="discipline"
+                        required
+                        value={profileFields.discipline}
+                        onChange={handleFieldChange}
+                        placeholder="e.g. Mechanical Engineering"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Phone Number (Optional)
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input
+                        type="tel"
+                        name="phone"
+                        value={profileFields.phone}
+                        onChange={handleFieldChange}
+                        placeholder="e.g. +234 800 000 0000"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Account Email */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Official Institutional Email
+              <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                Official Institutional Email {isRegister ? '*' : ''}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                 <input
                   type="email"
                   required
@@ -98,21 +397,45 @@ export default function AuthModal({ setActiveTab }) {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
-                />
+            {/* Password & Confirm Password */}
+            <div className={`grid grid-cols-1 ${isRegister ? 'sm:grid-cols-2' : ''} gap-3`}>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                  Password {isRegister ? '*' : ''}
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    type="password"
+                    required
+                    minLength={isRegister ? 6 : undefined}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={isRegister ? 'Min. 6 characters' : '••••••••'}
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                  />
+                </div>
               </div>
+
+              {isRegister && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Confirm Password *
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter password"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <button
@@ -120,7 +443,13 @@ export default function AuthModal({ setActiveTab }) {
               disabled={loading}
               className="w-full py-3 px-4 rounded-xl btn-coral font-semibold text-sm shadow-md transition flex items-center justify-center space-x-2 disabled:opacity-50"
             >
-              <span>{loading ? 'Processing...' : authMode === 'login' ? 'Sign In to Profile' : 'Create Scholar Account'}</span>
+              <span>
+                {loading
+                  ? 'Processing...'
+                  : isRegister
+                  ? 'Create Scholar Account & Continue'
+                  : 'Sign In to Profile'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
@@ -154,7 +483,7 @@ export default function AuthModal({ setActiveTab }) {
 
           {/* Mode Switcher */}
           <div className="mt-4 text-center text-xs text-slate-500">
-            {authMode === 'login' ? (
+            {!isRegister ? (
               <p>
                 Not registered yet?{' '}
                 <button
@@ -179,17 +508,19 @@ export default function AuthModal({ setActiveTab }) {
             )}
           </div>
 
-          {/* Quick Demo Pre-fill for testing */}
-          <div className="mt-4 pt-4 border-t border-slate-100 text-center">
-            <button
-              type="button"
-              onClick={handlePrefillScholar}
-              className="text-[11px] font-medium text-slate-500 hover:text-azure-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 transition inline-flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Prefill Sample Scholar (Prof. Adebayo)</span>
-            </button>
-          </div>
+          {/* Quick Demo Pre-fill for testing (Login mode only) */}
+          {!isRegister && (
+            <div className="mt-4 pt-4 border-t border-slate-100 text-center">
+              <button
+                type="button"
+                onClick={handlePrefillScholar}
+                className="text-[11px] font-medium text-slate-500 hover:text-azure-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 transition inline-flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span>Prefill Sample Scholar (Prof. Adebayo)</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
