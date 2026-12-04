@@ -208,11 +208,11 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
             {/* Right: Live Continental Index Snapshot */}
             <div className="lg:col-span-5">
               <div className="rounded-xl border border-white/15 bg-slate-900/75 p-4 sm:p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                     Continental Index Snapshot
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
                     <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                     2027 Cycle Active
                   </span>
@@ -270,89 +270,83 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         <SponsorBanner placement="HERO_BANNER" />
       </div>
 
-      {/* 3. PLATFORM KPI LEDGER */}
+      {/* 3. PLATFORM KPI COUNTERS - Distinct Rich Background Containers (Requirements 4, 5, 6, 17) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white border border-slate-200 rounded-xl shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-          <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">Scholars Mapped</span>
-              <Users className="w-4 h-4 text-slate-400" />
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Container 1: Azure / Indigo Background */}
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-100/90 border-2 border-blue-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
-              <div className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight tabular-nums">
-                850k+ Profs • 650k+ PhDs
+              <div className="inline-flex p-3 rounded-2xl bg-blue-600 text-white mb-3 shadow-md shadow-blue-500/30">
+                <Users className="w-6 h-6" />
               </div>
-              <p className="text-xs text-slate-500 mt-1">1.5M+ across Nigeria, Kenya, Ghana, S.A., Egypt</p>
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">850k+ Profs • 650k+ PhDs</div>
+              <div className="text-xs font-black uppercase tracking-wider text-blue-900 mt-1.5">1.5M+ Scholars Mapped Across Africa</div>
             </div>
+            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-blue-200/60">Nigeria, Kenya, Ghana, S.A., Egypt</p>
           </div>
 
-          <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">Universities Covered</span>
-              <Building2 className="w-4 h-4 text-slate-400" />
-            </div>
+          {/* Container 2: Emerald / Mint Background */}
+          <div className="bg-gradient-to-br from-emerald-50 to-teal-100/90 border-2 border-emerald-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight tabular-nums">
-                1,000+
+              <div className="inline-flex p-3 rounded-2xl bg-emerald-600 text-white mb-3 shadow-md shadow-emerald-500/30">
+                <Building2 className="w-6 h-6" />
               </div>
-              <p className="text-xs text-slate-500 mt-1">Institutions of higher learning</p>
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">1000+</div>
+              <div className="text-xs font-black uppercase tracking-wider text-emerald-900 mt-1">Universities Covered</div>
             </div>
+            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-emerald-200/60">Institutions of higher learning</p>
           </div>
 
-          <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">Indexed Publications</span>
-              <BookOpen className="w-4 h-4 text-slate-400" />
-            </div>
+          {/* Container 3: Amber / Warm Gold Background */}
+          <div className="bg-gradient-to-br from-amber-50 to-orange-100/90 border-2 border-amber-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight tabular-nums">
-                12,500+
+              <div className="inline-flex p-3 rounded-2xl bg-amber-600 text-white mb-3 shadow-md shadow-amber-500/30">
+                <BookOpen className="w-6 h-6" />
               </div>
-              <p className="text-xs text-slate-500 mt-1">Q1 & Q2 scientific journals</p>
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">12,500+</div>
+              <div className="text-xs font-black uppercase tracking-wider text-amber-900 mt-1">Indexed Publications</div>
             </div>
+            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-amber-200/60">Q1 & Q2 Scientific Journals</p>
           </div>
 
-          <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">Annual Award Pool</span>
-              <Award className="w-4 h-4 text-coral-600" />
-            </div>
+          {/* Container 4: Purple / Violet Background */}
+          <div className="bg-gradient-to-br from-purple-50 to-pink-100/90 border-2 border-purple-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight tabular-nums">
-                $50,000+
+              <div className="inline-flex p-3 rounded-2xl bg-purple-600 text-white mb-3 shadow-md shadow-purple-500/30">
+                <Award className="w-6 h-6" />
               </div>
-              <p className="text-xs text-slate-500 mt-1">Honoraria, plaques & media features</p>
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">$50,000+</div>
+              <div className="text-xs font-black uppercase tracking-wider text-purple-900 mt-1">Annual Award Pool</div>
             </div>
+            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-purple-200/60">Monetary, Plaques & Media</p>
           </div>
         </div>
       </section>
 
-      {/* 4. FEATURED UNIVERSITIES STRIP */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-coral-600 flex items-center gap-1.5">
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Continental Academic Network</span>
-            </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mt-1">
-              Faculty Networked from Leading African Universities
-            </h2>
+      {/* 4. FEATURED UNIVERSITIES STRIP (Requirement 7: Big & Bold Heading) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 bg-brand-50 border border-brand-200 text-brand-700 text-xs font-black uppercase tracking-widest px-4 py-1.5 rounded-full">
+            <GraduationCap className="w-4 h-4 text-brand-600" />
+            <span>Continental Academic Network</span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Click an institution to filter the faculty directory
+          <h3 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+            Faculty Networked from Leading African Universities
+          </h3>
+          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-medium">
+            Active doctoral researchers (Ph.D.), deans, and professors collaborating across premier African tertiary institutions.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
           {FEATURED_UNIVERSITIES.map((uni, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => setActiveTab('directory', uni.query)}
-              className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:border-coral-400 hover:text-coral-700 hover:bg-coral-50/40 transition flex items-center space-x-2 text-left"
+              className="px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-xs text-xs sm:text-sm font-bold text-slate-800 hover:border-brand-400 hover:text-brand-600 hover:shadow-md transition flex items-center space-x-2 text-left"
             >
-              <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <Building2 className="w-4 h-4 text-brand-500 shrink-0" />
               <span>{uni.label}</span>
             </button>
           ))}
@@ -360,58 +354,63 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
       </section>
 
       {/* 5. 2027 ACADEMIC AWARD TIERS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-5">
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-coral-600 block">
-              2027 Honours Cycle & Criteria
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Academic Excellence Awards
-            </h2>
-            <p className="text-slate-600 text-sm">
-              Benchmarked against verified publication indices, international citation spread, and post-graduate mentorship.
-            </p>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="text-center max-w-4xl lg:max-w-5xl mx-auto space-y-4">
+          <div className="eyebrow-accent-dark inline-flex w-fit mx-auto">
+            <Award className="w-3.5 h-3.5 text-coral-500" />
+            <span>2027 Honours Cycle & Criteria</span>
           </div>
+          <div>
+            <div className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-2xl bg-gradient-to-r from-coral-50 via-amber-50/70 to-coral-50 border-2 border-coral-500 shadow-md shadow-coral-500/10">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                Academic Excellence Awards
+              </h2>
+            </div>
+          </div>
+          <p className="text-slate-600 text-sm sm:text-base lg:whitespace-nowrap">
+            Benchmarked against verified publication indices, international citation spread, and post-graduate mentorship.
+          </p>
 
-          {/* Category Switcher: Professorial vs Doctoral Honors */}
-          <div className="inline-flex p-1 rounded-lg bg-slate-100 border border-slate-200 self-start lg:self-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => setAwardCategory('PROFESSORIAL')}
-              className={`px-3.5 py-2 rounded-md font-semibold text-xs sm:text-sm transition flex items-center space-x-2 ${
-                awardCategory === 'PROFESSORIAL'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>Professorial</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
-                awardCategory === 'PROFESSORIAL' ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'
-              }`}>
-                Up to $30k
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAwardCategory('DOCTORAL')}
-              className={`px-3.5 py-2 rounded-md font-semibold text-xs sm:text-sm transition flex items-center space-x-2 ${
-                awardCategory === 'DOCTORAL'
-                  ? 'bg-coral-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span>Doctoral (PhD)</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
-                awardCategory === 'DOCTORAL' ? 'bg-white text-coral-600' : 'bg-slate-200 text-slate-700'
-              }`}>
-                Up to $15k
-              </span>
-            </button>
+          {/* Category Switcher Pill: Professorial vs Doctoral Honors */}
+          <div className="flex justify-center pt-2">
+            <div className="inline-flex p-1.5 rounded-2xl bg-slate-100 border border-slate-200/80 shadow-inner">
+              <button
+                type="button"
+                onClick={() => setAwardCategory('PROFESSORIAL')}
+                className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center space-x-2 ${
+                  awardCategory === 'PROFESSORIAL'
+                    ? 'bg-slate-900 text-white shadow-md'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>Professorial Category (Professors)</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                  awardCategory === 'PROFESSORIAL' ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'
+                }`}>
+                  Up to $30k
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAwardCategory('DOCTORAL')}
+                className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center space-x-2 ${
+                  awardCategory === 'DOCTORAL'
+                    ? 'bg-coral-600 text-white shadow-md'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>Doctoral Category (PhDs / Dr.)</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                  awardCategory === 'DOCTORAL' ? 'bg-white text-coral-600' : 'bg-slate-200 text-slate-700'
+                }`}>
+                  Up to $15k
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {(awards.some(a => a.category === awardCategory)
             ? awards.filter(a => a.category === awardCategory)
             : (awardCategory === 'PROFESSORIAL' ? PROFESSORIAL_AWARDS : DOCTORAL_AWARDS)
@@ -422,42 +421,41 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
             return (
               <div
                 key={award.id}
-                className={`rounded-xl p-6 bg-white border transition-shadow duration-200 flex flex-col justify-between ${
+                className={`relative rounded-3xl p-8 bg-white border transition-all duration-300 flex flex-col justify-between ${
                   isContinental
-                    ? 'border-slate-300 border-t-4 border-t-coral-500 shadow-sm'
-                    : 'border-slate-200 shadow-xs hover:shadow-md'
+                    ? 'border-coral-500 shadow-xl shadow-coral-500/10 ring-2 ring-coral-400/30'
+                    : 'border-slate-200 shadow-soft-xl hover:shadow-xl'
                 }`}
               >
+                {isContinental && (
+                  <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-coral-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-md">
+                    Flagship Continental
+                  </span>
+                )}
+
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span
-                        className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md ${
-                          award.tier === 'NATIONAL'
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : award.tier === 'CONTINENTAL'
-                            ? 'bg-coral-50 text-coral-800 border border-coral-200'
-                            : 'bg-azure-50 text-azure-800 border border-azure-200'
-                        }`}
-                      >
-                        {award.tier} TIER
-                      </span>
-                      {isContinental && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-900 text-white">
-                          Flagship
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-lg font-bold text-slate-900 tabular-nums shrink-0">
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full ${
+                        award.tier === 'NATIONAL'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : award.tier === 'CONTINENTAL'
+                          ? 'bg-coral-100 text-coral-800'
+                          : 'bg-azure-100 text-azure-800'
+                      }`}
+                    >
+                      {award.tier} TIER
+                    </span>
+                    <span className="text-xl font-black text-slate-900">
                       {awardVal.prize_amount || (award.category === 'DOCTORAL' ? (award.tier === 'NATIONAL' ? '$2,500' : award.tier === 'CONTINENTAL' ? '$7,500' : '$15,000') : '$5,000')}
                     </span>
                   </div>
 
-                  <h3 className="text-lg font-bold text-slate-900">{award.title}</h3>
+                  <h3 className="text-xl font-bold text-slate-900">{award.title}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">{award.description}</p>
 
-                  <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
-                    <span className="font-semibold text-slate-800 block">Award Inclusions:</span>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
+                    <span className="font-bold text-slate-800 block">Award Inclusions:</span>
                     <div className="flex items-center space-x-2 text-slate-600">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       <span>{awardVal.plaque || 'Plaque award'}</span>
@@ -475,8 +473,8 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                   </div>
 
                   {/* Benchmark highlights */}
-                  <div className="space-y-1.5 pt-1">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                  <div className="space-y-1.5 pt-2">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                       Key Benchmark Index
                     </span>
                     {parseJsonArray(award.evaluation_index).slice(0, 5).map((rule, idx) => (
@@ -488,15 +486,15 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                   </div>
                 </div>
 
-                <div className="pt-5 mt-5 border-t border-slate-100">
+                <div className="pt-6 mt-6 border-t border-slate-100">
                   <button
                     onClick={() => {
                       if (setSelectedAwardId) setSelectedAwardId(award.id);
                       setActiveTab('apply_award');
                     }}
-                    className={`w-full py-2.5 px-4 rounded-lg font-semibold text-xs sm:text-sm transition flex items-center justify-center space-x-2 ${
+                    className={`w-full py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center space-x-2 ${
                       isContinental
-                        ? 'btn-coral text-white'
+                        ? 'btn-coral text-white shadow-md'
                         : 'bg-slate-900 hover:bg-slate-800 text-white'
                     }`}
                   >
@@ -511,46 +509,46 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
       </section>
 
       {/* 5b. CONTINENTAL EXCELLENCE RADAR & UNIVERSITY LEADERBOARD */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <AfricanExcellenceMap />
         <UniversityLeaderboard />
       </section>
 
       {/* 6. FEATURED SCHOLARS SHOWCASE */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3 border-b border-slate-200 pb-4">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-coral-600 block">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4">
+          <div className="inline-block px-5 py-3 rounded-2xl bg-gradient-to-r from-slate-50 via-azure-50/60 to-slate-50 border-2 border-azure-300 shadow-xs">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-azure-700 block">
               Leading Researchers
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-0.5">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
               Top Ranked African Faculty
             </h2>
           </div>
           <button
             onClick={() => setActiveTab('directory')}
-            className="text-xs sm:text-sm font-semibold text-coral-600 hover:text-coral-700 flex items-center space-x-1 self-start sm:self-auto"
+            className="text-sm font-bold text-brand-600 hover:text-brand-700 flex items-center space-x-1"
           >
             <span>View All Faculty Directory</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {topScholars.map((scholar) => (
             <div
               key={scholar.id}
-              className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+              className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft-xl hover:shadow-xl transition flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-start space-x-3.5">
+                <div className="flex items-start space-x-4">
                   <img
                     src={(scholar.user?.avatar_url && !scholar.user?.avatar_url.includes('unsplash')) ? scholar.user.avatar_url : '/default-avatar.svg'}
                     alt={scholar.surname}
-                    className="w-14 h-14 rounded-lg object-cover border border-slate-200 bg-slate-900 shrink-0"
+                    className="w-16 h-16 rounded-2xl object-cover border-2 border-brand-100 shadow-md bg-slate-900"
                   />
                   <div className="flex-1 min-w-0">
-                    <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+                    <span className="text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">
                       {scholar.title} ({scholar.highest_degree})
                     </span>
                     <h4 className="text-base font-bold text-slate-900 mt-1 truncate">
@@ -561,31 +559,31 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-600 mt-3.5 line-clamp-3 leading-relaxed">
+                <p className="text-xs text-slate-600 mt-4 line-clamp-3 leading-relaxed">
                   {scholar.bio}
                 </p>
 
-                {/* Metric strip */}
-                <div className="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-slate-100 text-center">
-                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-100">
-                    <span className="text-[10px] text-slate-500 uppercase font-semibold block">Citations</span>
-                    <span className="text-sm font-bold text-slate-900 tabular-nums">{scholar.citations_count?.toLocaleString()}</span>
+                {/* Metric pills */}
+                <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 text-center">
+                  <div className="p-2 rounded-xl bg-slate-50">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Citations</span>
+                    <span className="text-sm font-black text-slate-900">{scholar.citations_count?.toLocaleString()}</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-100">
-                    <span className="text-[10px] text-slate-500 uppercase font-semibold block">Pubs</span>
-                    <span className="text-sm font-bold text-slate-900 tabular-nums">{scholar.publications_count}</span>
+                  <div className="p-2 rounded-xl bg-slate-50">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Pubs</span>
+                    <span className="text-sm font-black text-slate-900">{scholar.publications_count}</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-100">
-                    <span className="text-[10px] text-slate-500 uppercase font-semibold block">h-index</span>
-                    <span className="text-sm font-bold text-coral-600 tabular-nums">{scholar.google_h_index}</span>
+                  <div className="p-2 rounded-xl bg-slate-50">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">h-index</span>
+                    <span className="text-sm font-black text-brand-600">{scholar.google_h_index}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 pt-2">
+              <div className="mt-5 pt-3">
                 <button
                   onClick={() => setActiveTab('directory', `${scholar.first_name} ${scholar.surname}`.trim())}
-                  className="w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition"
+                  className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 text-xs font-bold transition"
                 >
                   View in Directory
                 </button>

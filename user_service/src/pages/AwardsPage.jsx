@@ -8,6 +8,7 @@ import {
   Shield,
   ArrowRight,
   ExternalLink,
+  Sparkles,
   Layers,
   ChevronDown
 } from 'lucide-react';
@@ -237,52 +238,52 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Header */}
-      <div className="max-w-4xl lg:max-w-5xl mx-auto text-center space-y-3">
-        <span className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-coral-600">
-          <Award className="w-4 h-4" />
+      <div className="text-center max-w-4xl lg:max-w-5xl mx-auto space-y-4">
+        <div className="inline-flex items-center space-x-2 text-xs font-extrabold text-coral-900 bg-coral-100 border-2 border-coral-300 px-4 py-2 rounded-full shadow-xs">
+          <Award className="w-4 h-4 text-coral-600" />
           <span>Pan-African Scholars 2027 Honors & Laureate Series</span>
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+        </div>
+        <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
           Pan-African Academic Awards
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl mx-auto">
+        <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl mx-auto font-medium">
           Rewarding academic integrity, high citation density, international peer esteem, and impactful doctoral mentorship across Africa.
         </p>
 
-        {/* Category Switcher (Professorial vs Doctoral) */}
+        {/* Category Switcher Pill (Professorial vs Doctoral) */}
         <div className="pt-2 flex justify-center">
-          <div className="bg-slate-100 p-1 rounded-lg border border-slate-200 flex items-center gap-1">
+          <div className="bg-slate-200/80 p-1.5 rounded-2xl border border-slate-300 flex items-center gap-1.5 shadow-inner">
             <button
               onClick={() => setSelectedCategory('PROFESSORIAL')}
-              className={`px-4 py-2 rounded-md font-semibold text-xs sm:text-sm transition flex items-center space-x-2 ${
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center space-x-2 ${
                 selectedCategory === 'PROFESSORIAL'
-                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200 font-bold'
+                  ? 'bg-white text-slate-900 shadow-md border border-slate-200/80 font-black'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${selectedCategory === 'PROFESSORIAL' ? 'bg-coral-500' : 'bg-slate-400'}`}></span>
-              <span>Professorial Category</span>
+              <span className={`w-2.5 h-2.5 rounded-full ${selectedCategory === 'PROFESSORIAL' ? 'bg-coral-500 ring-2 ring-coral-300' : 'bg-slate-400'}`}></span>
+              <span>Professorial Category (Professors)</span>
             </button>
             <button
               onClick={() => setSelectedCategory('DOCTORAL')}
-              className={`px-4 py-2 rounded-md font-semibold text-xs sm:text-sm transition flex items-center space-x-2 ${
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center space-x-2 ${
                 selectedCategory === 'DOCTORAL'
-                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200 font-bold'
+                  ? 'bg-white text-slate-900 shadow-md border border-slate-200/80 font-black'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${selectedCategory === 'DOCTORAL' ? 'bg-emerald-500' : 'bg-slate-400'}`}></span>
-              <span>Doctoral Category (PhDs)</span>
+              <span className={`w-2.5 h-2.5 rounded-full ${selectedCategory === 'DOCTORAL' ? 'bg-emerald-500 ring-2 ring-emerald-300' : 'bg-slate-400'}`}></span>
+              <span>Doctoral Category (PhDs / Dr.)</span>
             </button>
           </div>
         </div>
 
         {/* Selected Category Highlights Notice */}
-        <div className="inline-flex items-center space-x-3 px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-700">
+        <div className="inline-flex items-center space-x-3 px-4 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700">
           <span className="font-bold text-slate-900">
             {selectedCategory === 'PROFESSORIAL' ? 'Professorial Honors Pool' : 'Doctoral (PhD) Honors Pool'}:
           </span>
-          <span className="tabular-nums">
+          <span>
             {selectedCategory === 'PROFESSORIAL'
               ? 'National: $5,000 • Continental: $15,000 • Global: $30,000'
               : 'National: $2,500 • African: $7,500 • Global: $15,000'}
@@ -297,27 +298,30 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
           <p className="text-sm font-semibold text-slate-500">Loading award tiers and evaluation indices...</p>
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-10">
           {displayedAwards.map((award) => {
             const isContinental = award.tier === 'CONTINENTAL';
+            const isGlobal = award.tier === 'GLOBAL';
 
             return (
               <div
                 key={award.id}
-                className={`bg-white rounded-xl border overflow-hidden transition-shadow duration-200 shadow-xs ${
+                className={`bg-white rounded-3xl border overflow-hidden transition-all duration-300 shadow-soft-xl ${
                   isContinental
-                    ? 'border-slate-300 border-t-4 border-t-coral-500'
+                    ? 'border-coral-500 ring-2 ring-coral-400/30'
+                    : isGlobal
+                    ? 'border-azure-400 shadow-azure-500/10'
                     : 'border-slate-200'
                 }`}
               >
                 {/* Award Banner Header */}
                 <div
-                  className="p-6 sm:p-7 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 hero-solid-bg text-white"
+                  className="p-6 sm:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 hero-solid-bg bg-dot-pattern text-white"
                 >
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex items-center space-x-3">
                       <span
-                        className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-md ${
+                        className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${
                           award.tier === 'NATIONAL'
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                             : award.tier === 'CONTINENTAL'
@@ -330,18 +334,18 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
                       <span className="text-xs text-slate-400 font-medium">Evaluation Cycle: {award.year}</span>
                     </div>
 
-                    <h2 className="text-2xl sm:text-3xl font-bold">{award.title}</h2>
+                    <h2 className="text-2xl sm:text-3xl font-black">{award.title}</h2>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{award.description}</p>
                   </div>
 
-                  <div className="bg-white/10 p-4 rounded-xl border border-white/15 text-center shrink-0 w-full md:w-auto">
+                  <div className="bg-white/10 backdrop-blur-md p-5 rounded-2xl border border-white/15 text-center shrink-0 w-full md:w-auto">
                     <span className="text-[10px] uppercase font-bold text-slate-300 block">Monetary Honorarium</span>
-                    <span className="text-2xl sm:text-3xl font-bold text-amber-300 mt-1 block tabular-nums">
+                    <span className="text-3xl font-black text-amber-300 mt-1 block">
                       {award.award_value?.prize_amount || '$5,000'}
                     </span>
                     <button
                       onClick={() => handleApplyClick(award.id)}
-                      className="mt-3 w-full py-2 px-5 rounded-lg btn-coral font-semibold text-xs transition flex items-center justify-center space-x-2"
+                      className="mt-3 w-full py-2.5 px-6 rounded-xl btn-coral font-bold text-xs shadow-md transition flex items-center justify-center space-x-2"
                     >
                       <span>Apply For Nomination</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -350,35 +354,35 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
                 </div>
 
                 {/* Award Inclusions & Details */}
-                <div className="p-6 sm:p-7 space-y-6">
+                <div className="p-6 sm:p-8 space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-start space-x-3">
-                      <div className="p-2 rounded-lg bg-amber-100 text-amber-800 shrink-0">
-                        <Award className="w-4 h-4" />
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start space-x-3 shadow-xs">
+                      <div className="p-2 rounded-xl bg-amber-100 text-amber-800 shrink-0">
+                        <Award className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-slate-900 block">Physical Award Plaque</span>
-                        <span className="text-xs text-slate-600 mt-0.5 block">{award.award_value?.plaque}</span>
+                        <span className="text-xs font-extrabold text-slate-900 block tracking-tight">Physical Award Plaque</span>
+                        <span className="text-xs font-bold text-slate-800 mt-0.5 block">{award.award_value?.plaque}</span>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-start space-x-3">
-                      <div className="p-2 rounded-lg bg-azure-100 text-azure-800 shrink-0">
-                        <Mic className="w-4 h-4" />
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start space-x-3 shadow-xs">
+                      <div className="p-2 rounded-xl bg-azure-100 text-azure-800 shrink-0">
+                        <Mic className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-slate-900 block">Podcast / Media Session</span>
-                        <span className="text-xs text-slate-600 mt-0.5 block">{award.award_value?.podcast_interview}</span>
+                        <span className="text-xs font-extrabold text-slate-900 block tracking-tight">Podcast / Media Session</span>
+                        <span className="text-xs font-bold text-slate-800 mt-0.5 block">{award.award_value?.podcast_interview}</span>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-start space-x-3">
-                      <div className="p-2 rounded-lg bg-emerald-100 text-emerald-800 shrink-0">
-                        <Shield className="w-4 h-4" />
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start space-x-3 shadow-xs">
+                      <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800 shrink-0">
+                        <Sparkles className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-slate-900 block">Insignia & Medal</span>
-                        <span className="text-xs text-slate-600 mt-0.5 block">{award.award_value?.icon_items}</span>
+                        <span className="text-xs font-extrabold text-slate-900 block tracking-tight">Icon Item</span>
+                        <span className="text-xs font-bold text-slate-800 mt-0.5 block">{award.award_value?.icon_items}</span>
                       </div>
                     </div>
                   </div>
@@ -402,8 +406,8 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
                           </h4>
                         </div>
                       </div>
-                      <div className="px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-xs text-amber-300 font-bold shrink-0 text-center flex items-center justify-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <div className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-amber-300 font-extrabold shrink-0 text-center shadow-xs flex items-center justify-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                         <span>{parseJsonArray(award.evaluation_index).length} Mandatory Verification Milestones</span>
                       </div>
                     </div>

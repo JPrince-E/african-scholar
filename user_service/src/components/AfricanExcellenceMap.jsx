@@ -90,18 +90,21 @@ const AfricanExcellenceMap = () => {
   const activeCountry = countryData[selectedCountry] || PAN_AFRICAN_COUNTRY_DATA['Nigeria'];
 
   return (
-    <div className="hero-solid-bg border border-slate-800 rounded-xl p-5 sm:p-8 shadow-sm relative overflow-hidden">
+    <div className="hero-solid-bg bg-dot-pattern border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+      <div className="absolute -right-20 -top-20 w-80 h-80 bg-coral-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-azure-500/10 rounded-full blur-3xl pointer-events-none" />
+
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 relative z-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 relative z-10">
         <div className="max-w-2xl">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-coral-400 flex items-center gap-1.5 mb-1.5">
+          <div className="inline-flex items-center gap-2 bg-coral-500/10 border border-coral-500/30 text-coral-400 text-xs font-bold uppercase tracking-widest px-3.5 py-1 rounded-full mb-3">
             <Globe2 className="w-3.5 h-3.5" />
             <span>Pan-African Excellence Radar</span>
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
             Continental Academic Footprint
           </h2>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-slate-400 text-sm sm:text-base mt-2">
             Mapping professors and doctoral (Ph.D.) scholars across Nigeria, Kenya, Ghana, and all 54 African nations.
           </p>
         </div>
