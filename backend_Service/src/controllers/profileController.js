@@ -8,6 +8,7 @@ const {
   parseScholarIdFromParam
 } = require('../utils/slug');
 const { submitIndexNow } = require('../utils/indexNow');
+const { clearSeoCache } = require('./seoController');
 
 const formatProfile = (profile) => {
   if (!profile) return null;
@@ -105,8 +106,9 @@ exports.upsertProfile = async (req, res) => {
       include: [{ model: User, as: 'user', attributes: ['id', 'email', 'avatar_url', 'role'] }]
     });
 
-    // Invalidate directory cache so new/updated profile appears immediately in directory
+    // Invalidate directory & SEO caches so new/updated profile appears immediately
     directoryCache.clear();
+    clearSeoCache();
 
     const formatted = formatProfile(updatedProfile);
     if (formatted) {

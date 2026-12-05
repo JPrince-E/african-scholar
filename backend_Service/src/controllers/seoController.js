@@ -200,7 +200,29 @@ const toPublicScholarDto = (s, laureates = []) => {
   };
 };
 
+const SEO_CACHE_TTL_MS = 10 * 60 * 1000;
+let catalogCache = null;
+let sitemapCache = null;
+
+exports.clearSeoCache = () => {
+  catalogCache = null;
+  sitemapCache = null;
+};
+
+const sendPublicSeo = (res, contentType, body, status = 200) => {
+  res.removeHeader('Vary');
+  res.removeHeader('Access-Control-Allow-Credentials');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400');
+  return res.status(status).send(body);
+};
+
 const buildHubCatalog = async () => {
+  if (catalogCache && Date.now() - catalogCache.timestamp < SEO_CACHE_TTL_MS) {
+    return catalogCache.data;
+  }
+
   const [scholarRows, awardedApps] = await Promise.all([
     ScholarProfile.findAll({
       include: [{ model: User, as: 'user', attributes: ['id', 'avatar_url', 'is_verified'] }],
@@ -344,7 +366,9 @@ const buildHubCatalog = async () => {
     }
   }
 
-  return { scholars, countryMap, universityMap, disciplineMap, laureatesByUserId };
+  const data = { scholars, countryMap, universityMap, disciplineMap, laureatesByUserId };
+  catalogCache = { timestamp: Date.now(), data };
+  return data;
 };
 
 const renderHtmlPage = ({
@@ -432,6 +456,10 @@ exports.getIndexNowKey = (req, res) => {
 
 exports.getSitemapXml = async (req, res) => {
   try {
+    if (sitemapCache && Date.now() - sitemapCache.timestamp < SEO_CACHE_TTL_MS) {
+      return sendPublicSeo(res, 'application/xml; charset=utf-8', sitemapCache.xml);
+    }
+
     const { scholars, countryMap, universityMap, disciplineMap } = await buildHubCatalog();
     const today = new Date().toISOString().split('T')[0];
 
@@ -442,9 +470,7 @@ exports.getSitemapXml = async (req, res) => {
       { loc: `${SITE_URL}/methodology`, changefreq: 'monthly', priority: '0.85', lastmod: today },
       { loc: `${SITE_URL}/verify`, changefreq: 'weekly', priority: '0.7', lastmod: today },
       { loc: `${SITE_URL}/terms`, changefreq: 'monthly', priority: '0.4', lastmod: today },
-      { loc: `${SITE_URL}/privacy`, changefreq: 'monthly', priority: '0.4', lastmod: today },
-      { loc: `${SITE_URL}/llms.txt`, changefreq: 'weekly', priority: '0.6', lastmod: today },
-      { loc: `${SITE_URL}/llms-full.txt`, changefreq: 'weekly', priority: '0.6', lastmod: today }
+      { loc: `${SITE_URL}/privacy`, changefreq: 'monthly', priority: '0.4', lastmod: today }
     ];
 
     const scholarRoutes = scholars.slice(0, 5000).map((s) => ({
@@ -497,9 +523,8 @@ exports.getSitemapXml = async (req, res) => {
 ${allUrls}
 </urlset>`;
 
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=1800');
-    return res.status(200).send(xml);
+    sitemapCache = { timestamp: Date.now(), xml };
+    return sendPublicSeo(res, 'application/xml; charset=utf-8', xml);
   } catch (error) {
     console.error('Sitemap generation error:', error);
     return res.status(500).send('Error generating sitemap');
@@ -572,9 +597,7 @@ ${faqLines}
 ${scholarLines.length ? scholarLines.join('\n') : 'No scholar profiles published yet.'}
 `;
 
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=1800');
-    return res.status(200).send(md);
+    return sendPublicSeo(res, 'text/plain; charset=utf-8', md);
   } catch (error) {
     console.error('llms.txt generation error:', error);
     return res.status(500).send('Error generating llms.txt');
@@ -683,9 +706,7 @@ ${faqMd}
 ${scholarsFullMd || 'No scholar profiles published yet.'}
 `;
 
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=1800');
-    return res.status(200).send(fullMd);
+    return sendPublicSeo(res, 'text/plain; charset=utf-8', fullMd);
   } catch (error) {
     console.error('llms-full.txt generation error:', error);
     return res.status(500).send('Error generating llms-full.txt');

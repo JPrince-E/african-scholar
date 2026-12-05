@@ -3,6 +3,7 @@ const { Op } = require('sequelize');
 const emailService = require('../services/emailService');
 const { toScholarSlug } = require('../utils/slug');
 const { submitIndexNow } = require('../utils/indexNow');
+const { clearSeoCache } = require('./seoController');
 
 // Aggregated Platform Analytics for Admin Dashboard
 exports.getAnalytics = async (req, res) => {
@@ -273,6 +274,7 @@ exports.declareWinner = async (req, res) => {
       }).catch(e => console.error('Failed sending laureate award email:', e.message));
 
       const sSlug = profile ? toScholarSlug(profile) : null;
+      clearSeoCache();
       submitIndexNow([
         '/verify',
         `/verify/${certCode}`,
