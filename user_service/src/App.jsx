@@ -28,7 +28,6 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState(getInitialTab);
   const [selectedAwardId, setSelectedAwardId] = useState(null);
-  const [directorySearch, setDirectorySearch] = useState('');
   const [termsSection, setTermsSection] = useState('all');
 
   useEffect(() => {
@@ -40,12 +39,6 @@ export default function App() {
   }, []);
 
   const handleTabChange = (tab, extra = 'all') => {
-    if (tab === 'directory' && typeof extra === 'string' && extra !== 'all') {
-      setDirectorySearch(extra);
-    } else if (tab === 'directory') {
-      setDirectorySearch('');
-    }
-
     if (tab === 'terms') {
       setTermsSection(typeof extra === 'string' ? extra : 'all');
       if (typeof window !== 'undefined' && window.history) {
@@ -73,7 +66,7 @@ export default function App() {
       case 'landing':
         return <LandingPage setActiveTab={handleTabChange} setSelectedAwardId={setSelectedAwardId} />;
       case 'directory':
-        return <DirectoryPage initialSearch={directorySearch} />;
+        return <DirectoryPage />;
       case 'register_scholar':
         return <RegisterScholarPage setActiveTab={handleTabChange} />;
       case 'awards':

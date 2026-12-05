@@ -205,7 +205,7 @@ function DirectorySkeleton({ viewMode }) {
   );
 }
 
-export default function DirectoryPage({ initialSearch = '' }) {
+export default function DirectoryPage() {
   const [scholars, setScholars] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedScholar, setSelectedScholar] = useState(null);
@@ -219,7 +219,7 @@ export default function DirectoryPage({ initialSearch = '' }) {
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
 
   // Filters (Priority Themes completely removed)
-  const [search, setSearch] = useState(initialSearch || '');
+  const [search, setSearch] = useState('');
   const [country, setCountry] = useState('');
   const [university, setUniversity] = useState('');
   const [category, setCategory] = useState('ALL'); // 'ALL' | 'PROFESSORIAL' | 'DOCTORAL'
@@ -236,11 +236,6 @@ export default function DirectoryPage({ initialSearch = '' }) {
   const directoryTopRef = useRef(null);
   const activeAbortControllerRef = useRef(null);
   const isInitialMount = useRef(true);
-
-  // Sync initialSearch prop if passed from workspace search/shortcuts
-  useEffect(() => {
-    setSearch(initialSearch || '');
-  }, [initialSearch]);
 
   // Close scholar modal on Escape key
   useEffect(() => {
