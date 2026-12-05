@@ -9,23 +9,27 @@
       "dest": "https://african-scholar-production.up.railway.app/api/seo/llms.txt"
     },
     {
+      "src": "/llms-full\\.txt",
+      "dest": "https://african-scholar-production.up.railway.app/api/seo/llms-full.txt"
+    },
+    {
       "src": "^/$",
       "has": [
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(Googlebot|Bingbot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
+          "value": ".*(Googlebot|Google-Extended|Bingbot|bingbot|BingPreview|DuckDuckBot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|meta-externalagent|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
         }
       ],
       "dest": "https://african-scholar-production.up.railway.app/api/seo/render?path=/"
     },
     {
-      "src": "^/((?!assets/|robots\\.txt|manifest\\.json|pwa-icon\\.svg|og-cover\\.jpg|.*\\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json|txt|xml|woff2|map)).+)$",
+      "src": "^/((?!assets/|robots\\.txt|manifest\\.json|pwa-icon\\.svg|og-cover\\.jpg|7b8f9c2a4d1e6f0a3c5b7d9e1f2a4c6b\\.txt|.*\\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json|txt|xml|woff2|map)).+)$",
       "has": [
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(Googlebot|Bingbot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
+          "value": ".*(Googlebot|Google-Extended|Bingbot|bingbot|BingPreview|DuckDuckBot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|meta-externalagent|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
         }
       ],
       "dest": "https://african-scholar-production.up.railway.app/api/seo/render?path=/$1"

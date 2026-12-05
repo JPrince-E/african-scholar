@@ -12,7 +12,16 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import api from '../services/api';
-import { toScholarSlug, updateDocumentSeo } from '../utils/seo';
+import ScholarEmbedBadge from '../components/ScholarEmbedBadge';
+import {
+  SITE_URL,
+  buildBreadcrumbSchema,
+  toCountrySlug,
+  toDisciplineSlug,
+  toScholarSlug,
+  toUniversitySlug,
+  updateDocumentSeo
+} from '../utils/seo';
 
 export default function ScholarProfilePage({ scholarSlug, setActiveTab }) {
   const [scholar, setScholar] = useState(null);
@@ -46,6 +55,14 @@ export default function ScholarProfilePage({ scholarSlug, setActiveTab }) {
 
           const fullName = `${s.title} ${s.first_name} ${s.surname}`;
           const canonicalSlug = toScholarSlug(s);
+          const countrySlug = toCountrySlug(s.country);
+          const uniSlug = toUniversitySlug(s.university_name);
+          const avatarUrl =
+            s.user?.avatar_url &&
+            /^https?:\/\//i.test(s.user.avatar_url) &&
+            !s.user.avatar_url.includes('unsplash')
+              ? s.user.avatar_url
+              : undefined;
           const bioSummary = s.bio
             ? s.bio.slice(0, 155).trim()
             : `${fullName} (${s.highest_degree}) in ${s.discipline} at ${s.university_name}, ${s.country}. Citations: ${s.citations_count || 0}, h-index: ${s.google_h_index || 0}.`;
@@ -55,29 +72,52 @@ export default function ScholarProfilePage({ scholarSlug, setActiveTab }) {
             description: bioSummary,
             path: `/scholar/${canonicalSlug}`,
             ogType: 'profile',
-            jsonLd: {
-              '@context': 'https://schema.org',
-              '@type': 'Person',
-              name: fullName,
-              honorificPrefix: s.title,
-              jobTitle:
-                Array.isArray(s.present_positions) && s.present_positions[0]
-                  ? s.present_positions[0]
-                  : `${s.title} (${s.highest_degree})`,
-              description: s.bio || bioSummary,
-              url: `https://www.panafricanscholars.com/scholar/${canonicalSlug}`,
-              nationality: s.nationality || s.country,
-              affiliation: {
-                '@type': 'CollegeOrUniversity',
-                name: s.university_name,
-                address: {
-                  '@type': 'PostalAddress',
-                  addressLocality: s.city,
-                  addressCountry: s.country
-                }
-              },
-              knowsAbout: [s.discipline, s.research_focus].filter(Boolean)
-            }
+            ogImage: avatarUrl,
+            jsonLd: [
+              buildBreadcrumbSchema([
+                { name: 'Home', url: '/' },
+                { name: 'Scholars Directory', url: '/directory' },
+                { name: s.country, url: `/country/${countrySlug}` },
+                { name: s.university_name, url: `/university/${uniSlug}` },
+                { name: fullName, url: `/scholar/${canonicalSlug}` }
+              ]),
+              {
+                '@type': 'Person',
+                name: fullName,
+                honorificPrefix: s.title,
+                jobTitle:
+                  Array.isArray(s.present_positions) && s.present_positions[0]
+                    ? s.present_positions[0]
+                    : `${s.title} (${s.highest_degree})`,
+                description: s.bio || bioSummary,
+                url: `${SITE_URL}/scholar/${canonicalSlug}`,
+                ...(avatarUrl ? { image: avatarUrl } : {}),
+                nationality: s.nationality || s.country,
+                affiliation: {
+                  '@type': 'CollegeOrUniversity',
+                  name: s.university_name,
+                  url: `${SITE_URL}/university/${uniSlug}`,
+                  address: {
+                    '@type': 'PostalAddress',
+                    addressLocality: s.city,
+                    addressCountry: s.country
+                  }
+                },
+                knowsAbout: [s.discipline, s.research_focus].filter(Boolean),
+                ...(Array.isArray(s.laureates) && s.laureates.length > 0
+                  ? {
+                      award: s.laureates.map((l) => `${l.awardTitle} (${l.edition})`),
+                      hasCredential: s.laureates.map((l) => ({
+                        '@type': 'EducationalOccupationalCredential',
+                        credentialCategory: l.tier,
+                        name: l.awardTitle,
+                        identifier: l.certificateCode,
+                        url: `${SITE_URL}/verify/${l.certificateCode}`
+                      }))
+                    }
+                  : {})
+              }
+            ]
           });
         } else {
           setError('Scholar record not found.');
@@ -195,14 +235,41 @@ export default function ScholarProfilePage({ scholarSlug, setActiveTab }) {
 
             <p className="text-sm font-semibold text-brand-700 flex items-center justify-center sm:justify-start gap-1.5">
               <BookOpen className="w-4 h-4 shrink-0" />
-              <span>{scholar.discipline}</span>
+              <a
+                href={`/discipline/${toDisciplineSlug(scholar.discipline)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('discipline', toDisciplineSlug(scholar.discipline));
+                }}
+                className="hover:underline"
+              >
+                {scholar.discipline}
+              </a>
             </p>
 
-            <p className="text-xs text-slate-500 flex items-center justify-center sm:justify-start gap-1.5">
+            <p className="text-xs text-slate-500 flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
               <Building2 className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {scholar.university_name} • {scholar.campus || 'Main Campus'}, {scholar.city}, {scholar.country}
-              </span>
+              <a
+                href={`/university/${toUniversitySlug(scholar.university_name)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('university', toUniversitySlug(scholar.university_name));
+                }}
+                className="font-semibold hover:text-slate-900 hover:underline"
+              >
+                {scholar.university_name}
+              </a>
+              <span>• {scholar.campus || 'Main Campus'}, {scholar.city},</span>
+              <a
+                href={`/country/${toCountrySlug(scholar.country)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab('country', toCountrySlug(scholar.country));
+                }}
+                className="font-semibold hover:text-slate-900 hover:underline"
+              >
+                {scholar.country}
+              </a>
             </p>
           </div>
         </div>
@@ -297,6 +364,38 @@ export default function ScholarProfilePage({ scholarSlug, setActiveTab }) {
             </div>
           )}
         </div>
+
+        {/* Verified Laureate Honors (if awarded) */}
+        {Array.isArray(scholar.laureates) && scholar.laureates.length > 0 && (
+          <section className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+              <Award className="w-4 h-4" />
+              <span>Conferred Pan-African Scholars Laureate Honors</span>
+            </h2>
+            <div className="space-y-1.5">
+              {scholar.laureates.map((l) => (
+                <div key={l.certificateCode} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-800">
+                  <span className="font-bold">
+                    {l.awardTitle} ({l.tier})
+                  </span>
+                  <a
+                    href={`/verify/${l.certificateCode}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab('verify');
+                    }}
+                    className="font-mono font-bold text-amber-900 underline"
+                  >
+                    Verify {l.certificateCode}
+                  </a>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Embeddable Backlink Badge */}
+        <ScholarEmbedBadge scholar={scholar} />
       </div>
     </article>
   );

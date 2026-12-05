@@ -14,6 +14,10 @@ const toScholarSlug = (scholar) => {
   return namePart ? `${scholar.id}-${namePart}` : String(scholar.id);
 };
 
+const toCountrySlug = (country = '') => slugifyText(country);
+const toUniversitySlug = (university = '') => slugifyText(university);
+const toDisciplineSlug = (discipline = '') => slugifyText(discipline);
+
 const parseScholarIdFromParam = (param) => {
   if (param === undefined || param === null) return null;
   const match = String(param).trim().match(/^(\d+)/);
@@ -25,5 +29,8 @@ const parseScholarIdFromParam = (param) => {
 module.exports = {
   slugifyText,
   toScholarSlug,
+  toCountrySlug,
+  toUniversitySlug,
+  toDisciplineSlug,
   parseScholarIdFromParam
 };

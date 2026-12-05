@@ -1,6 +1,8 @@
 const { User, ScholarProfile, Award, AwardApplication, sequelize } = require('../models');
 const { Op } = require('sequelize');
 const emailService = require('../services/emailService');
+const { toScholarSlug } = require('../utils/slug');
+const { submitIndexNow } = require('../utils/indexNow');
 
 // Aggregated Platform Analytics for Admin Dashboard
 exports.getAnalytics = async (req, res) => {
@@ -269,6 +271,16 @@ exports.declareWinner = async (req, res) => {
         citation: verdictComment,
         certificateCode: certCode
       }).catch(e => console.error('Failed sending laureate award email:', e.message));
+
+      const sSlug = profile ? toScholarSlug(profile) : null;
+      submitIndexNow([
+        '/verify',
+        `/verify/${certCode}`,
+        '/awards',
+        '/llms.txt',
+        '/llms-full.txt',
+        sSlug ? `/scholar/${sSlug}` : null
+      ]).catch(() => {});
     }
 
     return res.json({

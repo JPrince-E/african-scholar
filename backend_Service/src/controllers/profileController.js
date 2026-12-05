@@ -1,6 +1,13 @@
-const { ScholarProfile, User } = require('../models');
+const { ScholarProfile, User, AwardApplication, Award } = require('../models');
 const { Op } = require('sequelize');
-const { parseScholarIdFromParam } = require('../utils/slug');
+const {
+  toScholarSlug,
+  toCountrySlug,
+  toUniversitySlug,
+  toDisciplineSlug,
+  parseScholarIdFromParam
+} = require('../utils/slug');
+const { submitIndexNow } = require('../utils/indexNow');
 
 const formatProfile = (profile) => {
   if (!profile) return null;
@@ -101,11 +108,28 @@ exports.upsertProfile = async (req, res) => {
     // Invalidate directory cache so new/updated profile appears immediately in directory
     directoryCache.clear();
 
+    const formatted = formatProfile(updatedProfile);
+    if (formatted) {
+      const sSlug = toScholarSlug(formatted);
+      const urlsToPing = [
+        '/',
+        '/directory',
+        '/sitemap.xml',
+        '/llms.txt',
+        '/llms-full.txt',
+        sSlug ? `/scholar/${sSlug}` : null,
+        formatted.country ? `/country/${toCountrySlug(formatted.country)}` : null,
+        formatted.university_name ? `/university/${toUniversitySlug(formatted.university_name)}` : null,
+        formatted.discipline ? `/discipline/${toDisciplineSlug(formatted.discipline)}` : null
+      ];
+      submitIndexNow(urlsToPing).catch(() => {});
+    }
+
     return res.json({
       success: true,
       message: isNewRegistration ? 'Scholar profile registered successfully!' : 'Scholar profile updated successfully.',
       is_new_registration: isNewRegistration,
-      profile: formatProfile(updatedProfile)
+      profile: formatted
     });
   } catch (error) {
     console.error('Error saving profile:', error);
@@ -292,9 +316,26 @@ exports.getScholarById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Scholar not found.' });
     }
 
+    const awardedApps = await AwardApplication.findAll({
+      where: { user_id: scholar.user_id, status: ['AWARDED', 'APPROVED'] },
+      include: [{ model: Award, as: 'award' }],
+      order: [['id', 'ASC']]
+    });
+
+    const formatted = formatProfile(scholar);
+    formatted.laureates = awardedApps.map((app) => ({
+      applicationId: app.id,
+      status: app.status,
+      certificateCode: `AS-2027-${String(app.id).padStart(4, '0')}`,
+      awardTitle: app.award?.title || 'Pan-African Academic Award',
+      tier: app.award?.tier || 'CONTINENTAL',
+      category: app.award?.category || 'PROFESSORIAL',
+      edition: '2027 Academic Excellence Cycle'
+    }));
+
     return res.json({
       success: true,
-      scholar: formatProfile(scholar)
+      scholar: formatted
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

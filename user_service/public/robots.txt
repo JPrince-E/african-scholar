@@ -2,9 +2,14 @@ User-agent: *
 Allow: /
 Allow: /directory
 Allow: /awards
+Allow: /methodology
 Allow: /scholar/
+Allow: /country/
+Allow: /university/
+Allow: /discipline/
 Allow: /verify
 Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /dashboard
 Disallow: /register_scholar
 Disallow: /apply_award
@@ -26,6 +31,9 @@ User-agent: ClaudeBot
 Allow: /
 
 User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
 Allow: /
 
 Sitemap: https://www.panafricanscholars.com/sitemap.xml

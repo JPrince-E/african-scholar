@@ -1,4 +1,5 @@
-const SITE_URL = 'https://www.panafricanscholars.com';
+export const SITE_URL = 'https://www.panafricanscholars.com';
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.jpg`;
 
 export const slugifyText = (text = '') =>
   String(text)
@@ -15,6 +16,21 @@ export const toScholarSlug = (scholar) => {
   );
   return namePart ? `${scholar.id}-${namePart}` : String(scholar.id);
 };
+
+export const toCountrySlug = (country = '') => slugifyText(country);
+export const toUniversitySlug = (university = '') => slugifyText(university);
+export const toDisciplineSlug = (discipline = '') => slugifyText(discipline);
+
+export const buildBreadcrumbSchema = (items = []) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map((item, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: item.name,
+    item: item.url.startsWith('http') ? item.url : `${SITE_URL}${item.url}`
+  }))
+});
 
 const upsertMeta = (attrName, attrValue, content) => {
   if (typeof document === 'undefined' || !content) return;
@@ -41,14 +57,27 @@ const upsertCanonical = (url) => {
 const upsertDynamicJsonLd = (schema) => {
   if (typeof document === 'undefined') return;
   const existing = document.getElementById('dynamic-json-ld');
-  if (!schema) {
+  if (!schema || (Array.isArray(schema) && schema.length === 0)) {
     if (existing) existing.remove();
     return;
   }
   const el = existing || document.createElement('script');
   el.id = 'dynamic-json-ld';
   el.type = 'application/ld+json';
-  el.textContent = JSON.stringify(schema);
+
+  if (Array.isArray(schema)) {
+    el.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': schema.map((item) => {
+        if (!item || typeof item !== 'object') return item;
+        const { '@context': _ignored, ...rest } = item;
+        return rest;
+      })
+    });
+  } else {
+    el.textContent = JSON.stringify(schema);
+  }
+
   if (!existing) document.head.appendChild(el);
 };
 
@@ -57,12 +86,14 @@ export const updateDocumentSeo = ({
   description,
   path = '/',
   ogType = 'website',
+  ogImage = DEFAULT_OG_IMAGE,
   noindex = false,
   jsonLd = null
 }) => {
   if (typeof document === 'undefined') return;
   const cleanPath = path === '/' ? '/' : `/${String(path).replace(/^\/+/, '')}`;
   const canonicalUrl = `${SITE_URL}${cleanPath}`;
+  const resolvedImage = ogImage || DEFAULT_OG_IMAGE;
 
   if (title) document.title = title;
   if (description) {
@@ -76,6 +107,12 @@ export const updateDocumentSeo = ({
   }
   upsertMeta('property', 'og:type', ogType);
   upsertMeta('property', 'og:url', canonicalUrl);
+  upsertMeta('property', 'og:image', resolvedImage);
+  upsertMeta('name', 'twitter:image', resolvedImage);
+  if (resolvedImage === DEFAULT_OG_IMAGE) {
+    upsertMeta('property', 'og:image:width', '1344');
+    upsertMeta('property', 'og:image:height', '768');
+  }
   upsertMeta(
     'name',
     'robots',

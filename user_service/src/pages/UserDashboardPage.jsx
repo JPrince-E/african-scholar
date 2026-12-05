@@ -20,6 +20,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import BannerCarousel from '../components/BannerCarousel';
+import ScholarEmbedBadge from '../components/ScholarEmbedBadge';
 import LaureateCertificateModal from '../components/LaureateCertificateModal';
 import ApplicationTimelineStepper from '../components/ApplicationTimelineStepper';
 import NominationDossierModal from '../components/NominationDossierModal';
@@ -288,34 +289,41 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
 
       {/* Metrics Row */}
       {profile && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Citations</span>
-            <span className="text-2xl font-black text-slate-900 mt-1 block">
-              {profile.citations_count?.toLocaleString()}
-            </span>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Citations</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {profile.citations_count?.toLocaleString()}
+              </span>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Publications</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {profile.publications_count}
+              </span>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
+              <span className="text-[10px] uppercase font-bold text-azure-600 block">Google H-Index</span>
+              <span className="text-2xl font-black text-azure-800 mt-1 block">
+                {profile.google_h_index}
+              </span>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
+              <span className="text-[10px] font-bold text-amber-600 block tracking-wide">Supervised Ph.D.s</span>
+              <span className="text-2xl font-black text-amber-700 mt-1 block">
+                {profile.phd_count}
+              </span>
+            </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Publications</span>
-            <span className="text-2xl font-black text-slate-900 mt-1 block">
-              {profile.publications_count}
-            </span>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
-            <span className="text-[10px] uppercase font-bold text-azure-600 block">Google H-Index</span>
-            <span className="text-2xl font-black text-azure-800 mt-1 block">
-              {profile.google_h_index}
-            </span>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-soft-xl text-center">
-            <span className="text-[10px] font-bold text-amber-600 block tracking-wide">Supervised Ph.D.s</span>
-            <span className="text-2xl font-black text-amber-700 mt-1 block">
-              {profile.phd_count}
-            </span>
-          </div>
+          <ScholarEmbedBadge
+            scholar={profile}
+            onOpenPublicProfile={(slug) => setActiveTab('scholar', slug)}
+          />
         </div>
       )}
 

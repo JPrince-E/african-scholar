@@ -44,6 +44,11 @@ export default function Footer({ setActiveTab }) {
                 </button>
               </li>
               <li>
+                <button onClick={() => setActiveTab('methodology')} className="text-left block hover:text-white transition">
+                  Ranking &amp; Verification Methodology
+                </button>
+              </li>
+              <li>
                 <button onClick={() => setActiveTab('landing')} className="text-left block hover:text-white transition">
                   Sponsorships &amp; Showcase
                 </button>
