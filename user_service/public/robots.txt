@@ -1,0 +1,31 @@
+User-agent: *
+Allow: /
+Allow: /directory
+Allow: /awards
+Allow: /scholar/
+Allow: /verify
+Allow: /llms.txt
+Disallow: /dashboard
+Disallow: /register_scholar
+Disallow: /apply_award
+Disallow: /endorse
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://www.panafricanscholars.com/sitemap.xml

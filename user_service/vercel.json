@@ -1,6 +1,36 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://african-scholar-production.up.railway.app/api/seo/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "https://african-scholar-production.up.railway.app/api/seo/llms.txt"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Bingbot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
+        }
+      ],
+      "destination": "https://african-scholar-production.up.railway.app/api/seo/render?path=/"
+    },
+    {
+      "source": "/((?!assets/|.*\\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json|txt|xml|woff2|map)).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Bingbot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
+        }
+      ],
+      "destination": "https://african-scholar-production.up.railway.app/api/seo/render?path=/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

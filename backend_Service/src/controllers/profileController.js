@@ -1,5 +1,6 @@
 const { ScholarProfile, User } = require('../models');
 const { Op } = require('sequelize');
+const { parseScholarIdFromParam } = require('../utils/slug');
 
 const formatProfile = (profile) => {
   if (!profile) return null;
@@ -273,8 +274,11 @@ exports.getPublicDirectory = async (req, res) => {
 // Get single scholar's public profile
 exports.getScholarById = async (req, res) => {
   try {
-    const { id } = req.params;
-    const scholar = await ScholarProfile.findByPk(id, {
+    const scholarId = parseScholarIdFromParam(req.params.id);
+    if (!scholarId) {
+      return res.status(404).json({ success: false, message: 'Scholar not found.' });
+    }
+    const scholar = await ScholarProfile.findByPk(scholarId, {
       include: [
         {
           model: User,

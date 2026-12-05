@@ -569,6 +569,64 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
           </div>
         </div>
       </section>
+
+      {/* Frequently Asked Questions (SEO + AEO) */}
+      <section className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-soft-xl space-y-6">
+        <div>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-coral-600 block">
+            Frequently Asked Questions
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">
+            Award Eligibility, Prizes &amp; Verification
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h3 className="font-bold text-sm text-slate-900">
+              What award categories exist on Pan-African Scholars?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              The 2027 Honors cycle has two main categories: the Professorial Category (Assistant, Associate, and Full Professors) and the Doctoral Category (Ph.D. and D.Sc. scholars), each across National, Continental (Africa), and Global tiers.
+            </p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h3 className="font-bold text-sm text-slate-900">
+              What are the 2027 prize honoraria amounts?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Professorial honors award $5,000 (National), $15,000 (Continental), and $30,000 (Global). Doctoral honors award $2,500 (National), $7,500 (Continental), and $15,000 (Global), plus plaques, insignia, and podcast features.
+            </p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h3 className="font-bold text-sm text-slate-900">
+              How much does scholar registration cost?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              For the inaugural 2027 cycle, registration is $0.00 (100% waived via a 1-Year Free Trial) for newly registered scholars, after which the standard annual nomination fee is $1.00 USD.
+            </p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h3 className="font-bold text-sm text-slate-900">
+              How can a laureate certificate be verified?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Any institution or visitor can verify a credential publicly at{' '}
+              <button
+                type="button"
+                onClick={() => setActiveTab && setActiveTab('verify')}
+                className="text-coral-600 font-bold underline hover:text-coral-700"
+              >
+                /verify
+              </button>{' '}
+              using the certificate verification code printed on the official laureate document.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
