@@ -88,7 +88,7 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white pb-16 md:pb-0">
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white">
         <Navbar activeTab={activeTab} setActiveTab={handleTabChange} />
         
         <main className="flex-1">

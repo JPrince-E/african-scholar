@@ -93,7 +93,7 @@ const NotificationBell = ({ onNavigate }) => {
       {/* Bell Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition focus:outline-none"
+        className="relative p-2 text-slate-300 hover:text-white hover:bg-slate-800/80 rounded-xl transition focus:outline-none"
         title="Notifications"
         aria-label="View notifications"
       >
@@ -113,7 +113,7 @@ const NotificationBell = ({ onNavigate }) => {
 
       {/* Popover Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] sm:w-96 bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Header */}
           <div className="p-4 bg-slate-800/80 border-b border-slate-700/80 flex items-center justify-between">
             <div className="flex items-center gap-2">
