@@ -1,7 +1,10 @@
 const { ScholarProfile, Award, User } = require('../models');
 const { toScholarSlug, parseScholarIdFromParam } = require('../utils/slug');
 
-const SITE_URL = (process.env.USER_CLIENT_URL || 'https://www.panafricanscholars.com').replace(/\/+$/, '');
+const RAW_SITE_URL = (process.env.CANONICAL_SITE_URL || process.env.USER_CLIENT_URL || 'https://www.panafricanscholars.com').replace(/\/+$/, '');
+const SITE_URL = RAW_SITE_URL === 'https://panafricanscholars.com'
+  ? 'https://www.panafricanscholars.com'
+  : RAW_SITE_URL;
 const SITE_NAME = 'Pan-African Scholars';
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.jpg`;
 

@@ -1,15 +1,15 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/sitemap.xml",
-      "destination": "https://african-scholar-production.up.railway.app/api/seo/sitemap.xml"
+      "src": "/sitemap\\.xml",
+      "dest": "https://african-scholar-production.up.railway.app/api/seo/sitemap.xml"
     },
     {
-      "source": "/llms.txt",
-      "destination": "https://african-scholar-production.up.railway.app/api/seo/llms.txt"
+      "src": "/llms\\.txt",
+      "dest": "https://african-scholar-production.up.railway.app/api/seo/llms.txt"
     },
     {
-      "source": "/",
+      "src": "^/$",
       "has": [
         {
           "type": "header",
@@ -17,10 +17,10 @@
           "value": ".*(Googlebot|Bingbot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
         }
       ],
-      "destination": "https://african-scholar-production.up.railway.app/api/seo/render?path=/"
+      "dest": "https://african-scholar-production.up.railway.app/api/seo/render?path=/"
     },
     {
-      "source": "/((?!assets/|.*\\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json|txt|xml|woff2|map)).*)",
+      "src": "^/((?!assets/|robots\\.txt|manifest\\.json|pwa-icon\\.svg|og-cover\\.jpg|.*\\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json|txt|xml|woff2|map)).+)$",
       "has": [
         {
           "type": "header",
@@ -28,11 +28,14 @@
           "value": ".*(Googlebot|Bingbot|bingbot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|anthropic-ai|Applebot|LinkedInBot|Twitterbot|facebookexternalhit|WhatsApp|Slackbot|Discordbot).*"
         }
       ],
-      "destination": "https://african-scholar-production.up.railway.app/api/seo/render?path=/$1"
+      "dest": "https://african-scholar-production.up.railway.app/api/seo/render?path=/$1"
     },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
     }
   ]
 }
