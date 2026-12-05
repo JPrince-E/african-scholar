@@ -10,9 +10,17 @@ const {
 const { submitIndexNow } = require('../utils/indexNow');
 const { clearSeoCache } = require('./seoController');
 
+const API_PUBLIC_ORIGIN = (process.env.API_PUBLIC_URL || 'https://african-scholar-production.up.railway.app').replace(/\/+$/, '');
+
 const formatProfile = (profile) => {
   if (!profile) return null;
   const p = profile.toJSON ? profile.toJSON() : { ...profile };
+  if (p.user && typeof p.user.avatar_url === 'string' && p.user.avatar_url.startsWith('data:image/')) {
+    p.user = {
+      ...p.user,
+      avatar_url: `${API_PUBLIC_ORIGIN}/api/profiles/${p.id}/avatar`
+    };
+  }
   if (typeof p.past_positions === 'string') {
     try { p.past_positions = JSON.parse(p.past_positions); } catch (_) { p.past_positions = []; }
   }
@@ -294,6 +302,39 @@ exports.getPublicDirectory = async (req, res) => {
   } catch (error) {
     console.error('Error fetching directory:', error);
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Stream scholar's avatar image separately instead of embedding MBs of base64 in directory JSON
+exports.getScholarAvatar = async (req, res) => {
+  try {
+    const scholarId = parseScholarIdFromParam(req.params.id);
+    if (!scholarId) return res.status(404).end();
+
+    const scholar = await ScholarProfile.findByPk(scholarId, {
+      include: [{ model: User, as: 'user', attributes: ['avatar_url'] }]
+    });
+
+    const rawUrl = scholar?.user?.avatar_url;
+    if (!rawUrl || typeof rawUrl !== 'string') return res.status(404).end();
+
+    if (rawUrl.startsWith('data:image/')) {
+      const match = rawUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      if (!match) return res.status(404).end();
+      const buffer = Buffer.from(match[2], 'base64');
+      res.setHeader('Content-Type', match[1]);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      return res.status(200).send(buffer);
+    }
+
+    if (/^https?:\/\//i.test(rawUrl) || rawUrl.startsWith('/')) {
+      return res.redirect(302, rawUrl);
+    }
+
+    return res.status(404).end();
+  } catch (error) {
+    return res.status(500).end();
   }
 };
 

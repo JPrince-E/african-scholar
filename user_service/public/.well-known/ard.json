@@ -1,0 +1,45 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Pan-African Scholars",
+    "documentationUrl": "https://www.panafricanscholars.com/methodology",
+    "logoUrl": "https://www.panafricanscholars.com/pwa-icon.svg"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:panafricanscholars.com:registry:directory",
+      "displayName": "Pan-African Scholars Public Directory & Hub Catalog API",
+      "type": "application/json",
+      "url": "https://african-scholar-production.up.railway.app/api/seo/hubs",
+      "description": "Structured registry of verified African university professors, doctoral scholars (Ph.D. / D.Sc.), national metrics across 54 countries, and university impact rankings.",
+      "representativeQueries": [
+        "Find top professors and scholars across 54 African countries",
+        "List verified universities and research citation benchmarks in Africa",
+        "Explore African researchers by discipline and Google Scholar h-index"
+      ]
+    },
+    {
+      "identifier": "urn:air:panafricanscholars.com:knowledge:llms-full",
+      "displayName": "Pan-African Scholars Complete Markdown Knowledge Digest",
+      "type": "text/markdown",
+      "url": "https://www.panafricanscholars.com/llms-full.txt",
+      "description": "Comprehensive LLM-ready knowledge base detailing the 5-stage verification methodology, 2027 Professorial and Doctoral award tiers ($2,500-$30,000 USD), and verified scholar profiles.",
+      "representativeQueries": [
+        "What are the 2027 Pan-African Scholars award categories and prize amounts",
+        "How does Pan-African Scholars verify publications and allocate award funds",
+        "Summarize Pan-African Scholars laureates and evaluation rules"
+      ]
+    },
+    {
+      "identifier": "urn:air:panafricanscholars.com:discovery:sitemap",
+      "displayName": "Pan-African Scholars XML Sitemap",
+      "type": "application/xml",
+      "url": "https://www.panafricanscholars.com/sitemap.xml",
+      "description": "Canonical index of scholar profile URLs, 54 national hubs, university impact pages, and discipline hubs.",
+      "representativeQueries": [
+        "List all indexable pages on Pan-African Scholars",
+        "Find scholar profile URLs and African country hubs"
+      ]
+    }
+  ]
+}

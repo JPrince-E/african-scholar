@@ -355,10 +355,12 @@ const AfricanExcellenceMap = () => {
 
           {/* Country Selector */}
           <div>
-            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+            <label htmlFor="african-country-selector" className="text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-2 block">
               Select Country Profile:
-            </div>
+            </label>
             <select
+              id="african-country-selector"
+              aria-label="Select African country to inspect academic statistics"
               value={selectedCountry}
               onChange={(e) => setSelectedCountry(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold focus:outline-hidden focus:border-amber-500 transition cursor-pointer"

@@ -7,6 +7,7 @@ const authMiddleware = require('../middlewares/authMiddleware');
 router.get('/directory', profileController.getPublicDirectory);
 router.get('/filter-options', profileController.getFilterOptions);
 router.get('/external-universities', profileController.getExternalUniversities);
+router.get('/:id/avatar', profileController.getScholarAvatar);
 router.get('/:id', profileController.getScholarById);
 
 // Protected routes (Scholar profile management)

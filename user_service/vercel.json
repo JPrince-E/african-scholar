@@ -1,6 +1,26 @@
 {
   "routes": [
     {
+      "src": "/(.*)",
+      "headers": {
+        "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Cross-Origin-Opener-Policy": "same-origin-allow-popups"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/\\.well-known/ard\\.json$",
+      "headers": {
+        "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=3600"
+      },
+      "continue": true
+    },
+    {
       "src": "/sitemap\\.xml",
       "dest": "https://african-scholar-production.up.railway.app/api/seo/sitemap.xml"
     },
@@ -24,7 +44,7 @@
       "dest": "https://african-scholar-production.up.railway.app/api/seo/render?path=/"
     },
     {
-      "src": "^/((?!assets/|robots\\.txt|manifest\\.json|pwa-icon\\.svg|og-cover\\.jpg|7b8f9c2a4d1e6f0a3c5b7d9e1f2a4c6b\\.txt|.*\\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json|txt|xml|woff2|map)).+)$",
+      "src": "^/((?!assets/|\\.well-known/|robots\\.txt|manifest\\.json|pwa-icon\\.svg|og-cover\\.jpg|7b8f9c2a4d1e6f0a3c5b7d9e1f2a4c6b\\.txt|.*\\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json|txt|xml|woff2|map)).+)$",
       "has": [
         {
           "type": "header",

@@ -10,6 +10,7 @@ Allow: /discipline/
 Allow: /verify
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /.well-known/ard.json
 Disallow: /dashboard
 Disallow: /register_scholar
 Disallow: /apply_award
@@ -36,4 +37,5 @@ Allow: /
 User-agent: Applebot
 Allow: /
 
+Agentmap: https://www.panafricanscholars.com/.well-known/ard.json
 Sitemap: https://www.panafricanscholars.com/sitemap.xml

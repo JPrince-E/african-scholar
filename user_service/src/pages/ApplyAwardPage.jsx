@@ -17,6 +17,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from './AwardsPage';
+import { ensurePaystackLoaded } from '../utils/paystack';
 
 const parseJsonArray = (val) => {
   if (!val) return [];
@@ -133,6 +134,8 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
           award_title: selectedAward?.title
         }
       });
+
+      await ensurePaystackLoaded();
 
       if (initRes.data && initRes.data.success && window.PaystackPop && initRes.data.publicKey) {
         const { reference, publicKey, amount_ngn } = initRes.data;

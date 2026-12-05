@@ -72,7 +72,7 @@ export default function Footer({ setActiveTab }) {
                 <span className="w-2 h-2 rounded-full bg-azure-400"></span>
                 <span>Global Scholar of the Year</span>
               </li>
-              <li className="flex items-center space-x-2 text-slate-500 text-xs pt-1">
+              <li className="flex items-center space-x-2 text-slate-300 text-xs pt-1">
                 <span>Doctoral & Professorial Laureates</span>
               </li>
             </ul>
@@ -118,7 +118,7 @@ export default function Footer({ setActiveTab }) {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-300 gap-4">
           <p>© 2027 Pan-African Scholars Platform. All rights reserved.</p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-slate-400">

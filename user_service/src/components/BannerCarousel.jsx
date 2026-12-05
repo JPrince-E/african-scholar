@@ -58,6 +58,13 @@ export default function BannerCarousel({ placement, className = '' }) {
   }
 
   const currentSponsor = sponsors[currentIndex];
+  const optimizedBannerUrl =
+    currentSponsor.banner_image_url && currentSponsor.banner_image_url.includes('images.unsplash.com')
+      ? currentSponsor.banner_image_url
+          .replace(/w=\d+/g, 'w=720')
+          .replace(/q=\d+/g, 'q=70')
+          .concat(currentSponsor.banner_image_url.includes('fm=') ? '' : '&fm=webp')
+      : currentSponsor.banner_image_url;
 
   return (
     <div
@@ -69,8 +76,10 @@ export default function BannerCarousel({ placement, className = '' }) {
       <div className="absolute inset-0 z-0">
         <img
           key={currentSponsor.id || currentIndex}
-          src={currentSponsor.banner_image_url}
+          src={optimizedBannerUrl}
           alt={currentSponsor.sponsor_name}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover object-center opacity-30 mix-blend-screen scale-105 transition-all duration-700 ease-out"
         />
         {/* Multilayered high-contrast overlays */}

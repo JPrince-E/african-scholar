@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import ProFormaInvoiceModal from './ProFormaInvoiceModal';
+import { ensurePaystackLoaded } from '../utils/paystack';
 
 const AD_PRICING_PLANS = [
   {
@@ -263,6 +264,8 @@ export default function AdvertisementShowcase() {
         return;
       }
 
+      await ensurePaystackLoaded();
+
       // 2. Open Paystack Inline Popup if script is ready
       if (window.PaystackPop && publicKey) {
         const handler = window.PaystackPop.setup({
@@ -452,7 +455,7 @@ export default function AdvertisementShowcase() {
               <Scale className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-coral-600">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-coral-700">
                 Official Commercial Directive
               </span>
               <h3 className="text-lg font-black text-slate-900">

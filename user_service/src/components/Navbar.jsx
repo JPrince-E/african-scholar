@@ -43,7 +43,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
               <span className="text-xl font-extrabold tracking-tight text-slate-900 font-display">
                 Pan-African Scholars
               </span>
-              <span className="block text-[10px] uppercase font-bold tracking-widest text-coral-500">
+              <span className="block text-[10px] uppercase font-bold tracking-widest text-coral-700">
                 Academic Excellence
               </span>
             </div>
@@ -189,7 +189,10 @@ export default function Navbar({ activeTab, setActiveTab }) {
           {/* Mobile menu button */}
           <div className="md:hidden flex items-center">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
               className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 focus:outline-hidden"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}

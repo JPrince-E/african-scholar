@@ -25,22 +25,22 @@ import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from './AwardsPage';
 
 const LAUREATE_IMAGES = [
   {
-    url: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80",
+    url: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=680&auto=format&fit=crop&q=75&fm=webp",
     title: "Celebrating Pan-African Scholars, Ph.D. & Professor of the Year",
     subtitle: "Rewarding scientific breakthrough & youth mentorship"
   },
   {
-    url: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&auto=format&fit=crop&q=80",
+    url: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=680&auto=format&fit=crop&q=75&fm=webp",
     title: "Honouring Doctoral Researchers & Pioneering Faculty",
     subtitle: "Groundbreaking biomedical, energy & climate discovery"
   },
   {
-    url: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800&auto=format&fit=crop&q=80",
+    url: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=680&auto=format&fit=crop&q=75&fm=webp",
     title: "Continental Academic Keynotes & Symposia",
     subtitle: "Connecting scholars across all 54 African nations"
   },
   {
-    url: "https://images.unsplash.com/photo-1577495508048-b635879837f1?w=800&auto=format&fit=crop&q=80",
+    url: "https://images.unsplash.com/photo-1577495508048-b635879837f1?w=680&auto=format&fit=crop&q=75&fm=webp",
     title: "Nurturing the Next Generation of African Ph.D.s",
     subtitle: "Post-graduate supervision, publishing & international fellowships"
   }
@@ -220,30 +220,41 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                       key={currentImageIndex}
                       src={LAUREATE_IMAGES[currentImageIndex].url}
                       alt={LAUREATE_IMAGES[currentImageIndex].title}
+                      width="680"
+                      height="383"
+                      fetchPriority={currentImageIndex === 0 ? 'high' : 'auto'}
+                      decoding="async"
                       className="w-full h-full object-cover transition-all duration-700 ease-in-out transform scale-100 animate-fadeIn"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/30 to-transparent"></div>
                     
                     {/* Slide Indicator Dots */}
-                    <div className="absolute top-3 right-3 flex items-center space-x-1.5 bg-slate-950/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
-                      {LAUREATE_IMAGES.map((_, dotIdx) => (
+                    <div className="absolute top-3 right-3 flex items-center space-x-1 bg-slate-950/75 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/10">
+                      {LAUREATE_IMAGES.map((imgItem, dotIdx) => (
                         <button
                           key={dotIdx}
+                          type="button"
+                          aria-label={`Show slide ${dotIdx + 1}: ${imgItem.title}`}
+                          aria-pressed={dotIdx === currentImageIndex}
                           onClick={() => setCurrentImageIndex(dotIdx)}
-                          className={`w-1.5 h-1.5 rounded-full transition-all ${
-                            dotIdx === currentImageIndex ? 'w-4 bg-coral-400' : 'bg-white/40'
-                          }`}
-                        />
+                          className="w-6 h-6 inline-flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                          <span
+                            className={`h-1.5 rounded-full ${
+                              dotIdx === currentImageIndex ? 'w-4 bg-coral-400' : 'w-1.5 bg-white/60'
+                            }`}
+                          />
+                        </button>
                       ))}
                     </div>
 
                     <div className="absolute bottom-4 left-4 right-4">
-                      <span className="px-2.5 py-1 rounded-full bg-coral-500 text-white font-bold text-[11px] uppercase tracking-wider shadow-sm">
+                      <span className="px-2.5 py-1 rounded-full bg-[#c93800] text-white font-bold text-[11px] uppercase tracking-wider shadow-sm">
                         Continental Laureate
                       </span>
-                      <h4 className="text-lg font-bold text-white mt-1 leading-snug">
+                      <h2 className="text-lg font-bold text-white mt-1 leading-snug">
                         {LAUREATE_IMAGES[currentImageIndex].title}
-                      </h4>
+                      </h2>
                       <p className="text-xs text-slate-200 mt-0.5">
                         {LAUREATE_IMAGES[currentImageIndex].subtitle}
                       </p>
@@ -508,7 +519,7 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
 
                   {/* Benchmark highlights */}
                   <div className="space-y-1.5 pt-2">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">
                       Key Benchmark Index
                     </span>
                     {parseJsonArray(award.evaluation_index).slice(0, 5).map((rule, idx) => (
@@ -579,17 +590,21 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                   <img
                     src={(scholar.user?.avatar_url && !scholar.user?.avatar_url.includes('unsplash')) ? scholar.user.avatar_url : '/default-avatar.svg'}
                     alt={scholar.surname}
+                    width="64"
+                    height="64"
+                    loading="lazy"
+                    decoding="async"
                     className="w-16 h-16 rounded-2xl object-cover border-2 border-brand-100 shadow-md bg-slate-900"
                   />
                   <div className="flex-1 min-w-0">
-                    <span className="text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
                       {scholar.title} ({scholar.highest_degree})
                     </span>
-                    <h4 className="text-base font-bold text-slate-900 mt-1 truncate">
+                    <h3 className="text-base font-bold text-slate-900 mt-1 truncate">
                       {scholar.first_name} {scholar.surname}
-                    </h4>
-                    <p className="text-xs text-slate-500 truncate">{scholar.university_name}</p>
-                    <span className="text-[11px] text-slate-400 font-medium">{scholar.country}</span>
+                    </h3>
+                    <p className="text-xs text-slate-600 truncate">{scholar.university_name}</p>
+                    <span className="text-[11px] text-slate-600 font-medium">{scholar.country}</span>
                   </div>
                 </div>
 
@@ -600,16 +615,16 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                 {/* Metric pills */}
                 <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 text-center">
                   <div className="p-2 rounded-xl bg-slate-50">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Citations</span>
+                    <span className="text-[10px] text-slate-600 uppercase font-bold block">Citations</span>
                     <span className="text-sm font-black text-slate-900">{scholar.citations_count?.toLocaleString()}</span>
                   </div>
                   <div className="p-2 rounded-xl bg-slate-50">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Pubs</span>
+                    <span className="text-[10px] text-slate-600 uppercase font-bold block">Pubs</span>
                     <span className="text-sm font-black text-slate-900">{scholar.publications_count}</span>
                   </div>
                   <div className="p-2 rounded-xl bg-slate-50">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">h-index</span>
-                    <span className="text-sm font-black text-brand-600">{scholar.google_h_index}</span>
+                    <span className="text-[10px] text-slate-600 uppercase font-bold block">h-index</span>
+                    <span className="text-sm font-black text-brand-700">{scholar.google_h_index}</span>
                   </div>
                 </div>
               </div>
