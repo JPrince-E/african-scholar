@@ -45,9 +45,18 @@ exports.inviteReferee = async (req, res) => {
       ? `${candidateProfile.title || 'Prof.'} ${candidateProfile.first_name} ${candidateProfile.surname}`
       : 'Pan-African Scholar Candidate';
     
-    const candidateInstitution = candidateProfile?.primary_affiliation || 'Academic Institution';
+    const candidateInstitution =
+      candidateProfile?.university_name || candidateProfile?.primary_affiliation || 'African Academic Institution';
     const awardTitle = application.award?.title || 'Pan-African Scholars Honors';
-    const clientBaseUrl = process.env.USER_CLIENT_URL || 'http://localhost:3000';
+    const rawBaseUrl = (
+      process.env.CANONICAL_SITE_URL ||
+      process.env.USER_CLIENT_URL ||
+      'https://www.panafricanscholars.com'
+    ).replace(/\/+$/, '');
+    const clientBaseUrl =
+      rawBaseUrl === 'https://panafricanscholars.com'
+        ? 'https://www.panafricanscholars.com'
+        : rawBaseUrl;
     const endorsementUrl = `${clientBaseUrl}/endorse/${token}`;
 
     // Send invitation email in background
