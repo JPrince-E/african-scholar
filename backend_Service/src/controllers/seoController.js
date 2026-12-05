@@ -1116,6 +1116,7 @@ exports.renderForCrawler = async (req, res) => {
     // 5. Methodology & Editorial Verification Page: /methodology
     if (cleanPath === '/methodology') {
       const canonicalUrl = `${SITE_URL}/methodology`;
+      const scholarCount = await ScholarProfile.count();
       const faqSchema = {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -1138,7 +1139,7 @@ exports.renderForCrawler = async (req, res) => {
           description:
             'How Pan-African Scholars verifies faculty identities, Google Scholar citations, h-index metrics, DOI/ORCID records, peer referee endorsements, and 2027 award tiers.',
           canonicalUrl,
-          jsonLd: [getOrganizationSchema(), getDatasetSchema(), faqSchema, breadcrumbSchema],
+          jsonLd: [getOrganizationSchema(), getDatasetSchema(scholarCount), faqSchema, breadcrumbSchema],
           bodyHtml: `<h1>Verification &amp; Academic Impact Methodology</h1>
             <p>Pan-African Scholars applies a transparent multi-layer verification framework across all 54 African nations.</p>
             <ol>
