@@ -14,9 +14,29 @@ export default function Footer({ setActiveTab }) {
               </div>
               <span className="text-xl font-bold text-white tracking-tight">Pan-African Scholars</span>
             </div>
-            <p className="text-sm text-slate-400 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed">
               The premier pan-African platform celebrating academic excellence, tracking research citations, and awarding university professors and doctoral scholars (Ph.D. / Dr.) across Africa.
             </p>
+            <div className="flex items-center space-x-3 pt-1 text-xs font-semibold">
+              <a
+                href="https://www.linkedin.com/showcase/pan-african-scholar/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700/80 transition inline-flex items-center space-x-1.5"
+              >
+                <span>LinkedIn</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://x.com/panafrischolar"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700/80 transition inline-flex items-center space-x-1.5"
+              >
+                <span>X (@panafrischolar)</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
 
           {/* Col 2: Platform Services */}

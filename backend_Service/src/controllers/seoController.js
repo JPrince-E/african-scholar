@@ -104,6 +104,10 @@ const getOrganizationSchema = () => ({
   name: SITE_NAME,
   url: SITE_URL,
   logo: `${SITE_URL}/pwa-icon.svg`,
+  sameAs: [
+    'https://www.linkedin.com/showcase/pan-african-scholar/',
+    'https://x.com/panafrischolar'
+  ],
   description:
     'Pan-African registry tracking university professors, doctoral scholars (Ph.D. / D.Sc.), research citations, and academic awards across 54 African countries.',
   parentOrganization: {
@@ -411,6 +415,7 @@ const renderHtmlPage = ({
   <meta property="og:image:height" content="${OG_IMAGE_HEIGHT}" />
   <meta property="og:image:alt" content="${escapeHtml(OG_IMAGE_ALT)}" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@panafrischolar" />
   <meta name="twitter:title" content="${safeTitle}" />
   <meta name="twitter:description" content="${safeDesc}" />
   <meta name="twitter:image" content="${safeImage}" />
@@ -432,7 +437,7 @@ const renderHtmlPage = ({
     ${bodyHtml}
   </main>
   <footer>
-    <p>&copy; 2027 Pan-African Scholars Platform. Operated by Bluespectrum Innovative Limited.</p>
+    <p>&copy; 2027 Pan-African Scholars Platform. Operated by Bluespectrum Innovative Limited. <a href="https://www.linkedin.com/showcase/pan-african-scholar/" rel="noopener noreferrer">LinkedIn</a> | <a href="https://x.com/panafrischolar" rel="noopener noreferrer">X (@panafrischolar)</a></p>
   </footer>
 </body>
 </html>`;
