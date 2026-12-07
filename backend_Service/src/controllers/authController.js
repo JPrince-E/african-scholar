@@ -48,7 +48,9 @@ exports.register = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
     }
 
-    const existing = await User.findOne({ where: { email: cleanEmail } });
+    const existing = await User.findOne({
+      where: sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), cleanEmail)
+    });
     if (existing) {
       return res.status(400).json({ success: false, message: 'User with this email already exists.' });
     }
@@ -146,13 +148,14 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    if (!email || !password) {
+    if (!cleanEmail || !password) {
       return res.status(400).json({ success: false, message: 'Email and password are required.' });
     }
 
     const user = await User.findOne({
-      where: { email },
+      where: sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), cleanEmail),
       include: [{ model: ScholarProfile, as: 'profile' }]
     });
 
