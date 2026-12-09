@@ -8,7 +8,6 @@ import {
   BookOpen,
   Award,
   Sparkles,
-  ExternalLink,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -681,10 +680,9 @@ export default function DirectoryPage({ setActiveTab }) {
                     <button
                       type="button"
                       onClick={() => setSelectedScholar(scholar)}
-                      className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-bold transition inline-flex items-center justify-center space-x-1"
+                      className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-bold transition inline-flex items-center justify-center"
                     >
                       <span>View Profile</span>
-                      <ExternalLink className="w-3 h-3" />
                     </button>
                   </div>
                 </div>
@@ -775,10 +773,9 @@ export default function DirectoryPage({ setActiveTab }) {
                   <div className="mt-5 pt-4 border-t border-slate-100">
                     <button
                       onClick={() => setSelectedScholar(scholar)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-coral-500 text-white text-xs font-bold transition flex items-center justify-center space-x-2"
+                      className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-coral-500 text-white text-xs font-bold transition flex items-center justify-center"
                     >
                       <span>View Comprehensive Bio</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -895,9 +892,8 @@ export default function DirectoryPage({ setActiveTab }) {
                       setActiveTab('scholar', slug);
                     }
                   }}
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                  className="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
                   <span>Public Profile Page</span>
                 </a>
                 <button

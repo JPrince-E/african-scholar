@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Code2, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Check, Code2, Copy, ShieldCheck } from 'lucide-react';
 import { SITE_URL, toScholarSlug } from '../utils/seo';
 
 export default function ScholarEmbedBadge({ scholar, onOpenPublicProfile }) {
@@ -42,10 +42,9 @@ export default function ScholarEmbedBadge({ scholar, onOpenPublicProfile }) {
               e.preventDefault();
               onOpenPublicProfile(slug);
             }}
-            className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline shrink-0"
+            className="inline-flex items-center text-xs font-bold text-brand-700 hover:underline shrink-0"
           >
             <span>View Public Profile</span>
-            <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
       </div>

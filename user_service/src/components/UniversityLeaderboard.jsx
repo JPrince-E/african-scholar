@@ -8,7 +8,6 @@ import {
   Globe2,
   TrendingUp,
   X,
-  ExternalLink,
   ShieldCheck,
   CheckCircle2
 } from 'lucide-react';
@@ -271,9 +270,8 @@ const UniversityLeaderboard = () => {
                   {getMedal(item.rank)}
                 </td>
                 <td className="py-4 px-5">
-                  <div className="font-bold text-white group-hover:text-coral-400 transition flex items-center space-x-1.5">
+                  <div className="font-bold text-white group-hover:text-coral-400 transition">
                     <span>{item.name}</span>
-                    <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition text-coral-400" />
                   </div>
                   <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                     <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-300 uppercase tracking-wider">

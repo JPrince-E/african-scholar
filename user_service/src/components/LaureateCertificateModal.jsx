@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Trophy, Award, X, Printer, CheckCircle2, ShieldCheck, Sparkles, Share2, ExternalLink, Copy, Check } from 'lucide-react';
+import { Trophy, Award, X, Printer, CheckCircle2, ShieldCheck, Sparkles, Copy, Check } from 'lucide-react';
+import { LinkedInLogo, XLogo } from './SocialIcons';
 
 export default function LaureateCertificateModal({ winner, laureateData, onClose }) {
   const [copied, setCopied] = useState(false);
@@ -74,7 +75,7 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
               className="px-3 py-1.5 rounded-lg bg-[#0077b5] hover:bg-[#006097] text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm"
               title="Add this credential to your LinkedIn profile"
             >
-              <span className="font-extrabold text-xs">in</span>
+              <LinkedInLogo className="w-3.5 h-3.5" />
               <span>Add to LinkedIn</span>
             </button>
 
@@ -82,9 +83,9 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
             <button
               onClick={handleShareOnX}
               className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition flex items-center space-x-1.5"
-              title="Share on X / Twitter"
+              title="Share on X"
             >
-              <span>X</span>
+              <XLogo className="w-3.5 h-3.5" />
               <span>Share</span>
             </button>
 

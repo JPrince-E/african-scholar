@@ -4,7 +4,6 @@ import {
   Clock,
   Calendar,
   CheckCircle2,
-  ExternalLink,
   Sparkles,
   ArrowRight,
   X,
@@ -550,10 +549,9 @@ export default function AdvertisementShowcase() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => handleAdClick(ad)}
-                      className="inline-flex items-center space-x-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition"
+                      className="inline-flex items-center text-xs font-bold text-amber-400 hover:text-amber-300 transition underline underline-offset-2"
                     >
                       <span>Visit Advertiser</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   )}
                 </div>

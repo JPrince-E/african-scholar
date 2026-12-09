@@ -8,7 +8,6 @@ import {
   Phone,
   MessageSquare,
   FileText,
-  ExternalLink,
   Search,
   CheckCircle2,
   AlertCircle,
@@ -94,10 +93,9 @@ export default function PrivacyPolicyPage({ setActiveTab }) {
           href="https://bluespectruminnovative.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center space-x-2 px-5 py-3 rounded-2xl text-xs font-extrabold text-slate-950 bg-azure-400 hover:bg-azure-300 transition shadow-lg shrink-0"
+          className="inline-flex items-center px-5 py-3 rounded-2xl text-xs font-extrabold text-slate-950 bg-azure-400 hover:bg-azure-300 transition shadow-lg shrink-0"
         >
           <span>Visit Bluespectrum Website</span>
-          <ExternalLink className="w-4 h-4" />
         </a>
       </div>
 
@@ -529,10 +527,9 @@ export default function PrivacyPolicyPage({ setActiveTab }) {
                   href="https://bluespectruminnovative.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-700 hover:text-azure-600"
+                  className="inline-flex items-center text-xs font-semibold text-slate-700 hover:text-azure-600 underline underline-offset-2"
                 >
                   <span>bluespectruminnovative.com</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             </div>

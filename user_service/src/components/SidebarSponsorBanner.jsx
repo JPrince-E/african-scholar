@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ExternalLink, Sparkles, Megaphone, ShieldCheck } from 'lucide-react';
+import { Sparkles, Megaphone, ShieldCheck } from 'lucide-react';
 import api from '../services/api';
 
 export default function SidebarSponsorBanner({ placement = 'SIDEBAR' }) {
@@ -93,10 +93,9 @@ export default function SidebarSponsorBanner({ placement = 'SIDEBAR' }) {
           href={sponsor.redirect_url}
           target="_blank"
           rel="noreferrer"
-          className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl btn-coral text-white font-bold text-xs shadow-md shadow-coral-500/20 transition-all hover:scale-102"
+          className="w-full flex items-center justify-center px-4 py-2.5 rounded-xl btn-coral text-white font-bold text-xs shadow-md shadow-coral-500/20 transition-all hover:scale-102"
         >
           <span>Explore Opportunity</span>
-          <ExternalLink className="w-3.5 h-3.5" />
         </a>
       )}
 

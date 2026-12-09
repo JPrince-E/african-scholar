@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, Sparkles, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles, ShieldCheck } from 'lucide-react';
 import api from '../services/api';
 
 export default function BannerCarousel({ placement, className = '' }) {
@@ -120,10 +120,9 @@ export default function BannerCarousel({ placement, className = '' }) {
               href={currentSponsor.redirect_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-2xl btn-coral text-white font-bold text-xs sm:text-sm shadow-lg shadow-coral-500/20 transition-all hover:scale-102"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-2xl btn-coral text-white font-bold text-xs sm:text-sm shadow-lg shadow-coral-500/20 transition-all hover:scale-102"
             >
               <span>Explore Partner Initiative</span>
-              <ExternalLink className="w-4 h-4 text-white" />
             </a>
           )}
 

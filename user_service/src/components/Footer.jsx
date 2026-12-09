@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, ExternalLink } from 'lucide-react';
+import { LinkedInLogo, XLogo } from './SocialIcons';
 
 export default function Footer({ setActiveTab }) {
   return (
@@ -20,24 +20,26 @@ export default function Footer({ setActiveTab }) {
             <p className="text-sm text-slate-300 leading-relaxed">
               The premier pan-African platform celebrating academic excellence, tracking research citations, and awarding university professors and doctoral scholars (Ph.D. / Dr.) across Africa.
             </p>
-            <div className="flex items-center space-x-3 pt-1 text-xs font-semibold">
+            <div className="flex items-center space-x-2.5 pt-1">
               <a
                 href="https://www.linkedin.com/showcase/pan-african-scholar/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700/80 transition inline-flex items-center space-x-1.5"
+                aria-label="Pan-African Scholars on LinkedIn"
+                title="Pan-African Scholars on LinkedIn"
+                className="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-[#0A66C2] text-slate-200 hover:text-white border border-slate-700/80 hover:border-[#0A66C2] transition inline-flex items-center justify-center"
               >
-                <span>LinkedIn</span>
-                <ExternalLink className="w-3 h-3" />
+                <LinkedInLogo className="w-4 h-4" />
               </a>
               <a
                 href="https://x.com/panafrischolar"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700/80 transition inline-flex items-center space-x-1.5"
+                aria-label="Pan-African Scholars on X (@panafrischolar)"
+                title="Pan-African Scholars on X (@panafrischolar)"
+                className="w-9 h-9 rounded-lg bg-slate-800/80 hover:bg-black text-slate-200 hover:text-white border border-slate-700/80 hover:border-slate-500 transition inline-flex items-center justify-center"
               >
-                <span>X (@panafrischolar)</span>
-                <ExternalLink className="w-3 h-3" />
+                <XLogo className="w-4 h-4" />
               </a>
             </div>
           </div>
@@ -173,10 +175,9 @@ export default function Footer({ setActiveTab }) {
               href="https://bluespectruminnovative.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-azure-400 hover:text-azure-300 font-semibold underline underline-offset-2 inline-flex items-center space-x-1"
+              className="text-azure-400 hover:text-azure-300 font-semibold underline underline-offset-2"
             >
-              <span>Bluespectrum Innovative Ltd</span>
-              <ExternalLink className="w-3 h-3 ml-0.5" />
+              Bluespectrum Innovative Ltd
             </a>
           </div>
         </div>
