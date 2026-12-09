@@ -1,4 +1,23 @@
-const { User, ScholarProfile, Award, AwardApplication, sequelize } = require('../models');
+const { User, ScholarProfile, Award, AwardApplication, RefereeEndorsement, JuryReview, sequelize } = require('../models');
+
+const safeParseJson = (val, fallback) => {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'string') {
+    try { return JSON.parse(val); } catch (_) { return fallback; }
+  }
+  return val;
+};
+
+const formatAdminApplication = (app) => {
+  const json = app.toJSON ? app.toJSON() : { ...app };
+  json.supporting_evidence = safeParseJson(json.supporting_evidence, {});
+  json.score_details = safeParseJson(json.score_details, null);
+  if (json.award) {
+    json.award.award_value = safeParseJson(json.award.award_value, {});
+    json.award.evaluation_index = safeParseJson(json.award.evaluation_index, []);
+  }
+  return json;
+};
 const { Op } = require('sequelize');
 const emailService = require('../services/emailService');
 const { toScholarSlug } = require('../utils/slug');
@@ -124,6 +143,34 @@ exports.getAllApplications = async (req, res) => {
               where: Object.keys(profileWhere).length ? profileWhere : undefined
             }
           ]
+        },
+        {
+          model: RefereeEndorsement,
+          as: 'referees',
+          attributes: [
+            'id',
+            'referee_name',
+            'referee_email',
+            'referee_institution',
+            'referee_title',
+            'status',
+            'ratings',
+            'confidential_comments',
+            'submitted_at'
+          ]
+        },
+        {
+          model: JuryReview,
+          as: 'juryReviews',
+          attributes: [
+            'id',
+            'juror_name',
+            'juror_region',
+            'composite_score',
+            'recommendation',
+            'confidential_notes',
+            'created_at'
+          ]
         }
       ],
       order: [['submitted_at', 'DESC']]
@@ -131,7 +178,7 @@ exports.getAllApplications = async (req, res) => {
 
     return res.json({
       success: true,
-      applications
+      applications: applications.map(formatAdminApplication)
     });
   } catch (error) {
     console.error('Error getting applications:', error);

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import AdminHeader from '../components/AdminHeader';
+import JuryDossierPackModal from '../components/JuryDossierPackModal';
 
 const parseJsonArray = (val) => {
   if (!val) return [];
@@ -43,6 +44,8 @@ export default function AdminApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedApp, setSelectedApp] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [juryPackApps, setJuryPackApps] = useState(null);
 
   // Review modal state
   const [adminComments, setAdminComments] = useState('');
@@ -87,8 +90,26 @@ export default function AdminApplicationsPage() {
   };
 
   useEffect(() => {
+    setSelectedIds([]);
     fetchApplications();
   }, [statusFilter]);
+
+  const toggleSelectApp = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const allVisibleSelected =
+    applications.length > 0 && applications.every((app) => selectedIds.includes(app.id));
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(applications.map((app) => app.id));
+    }
+  };
 
   const handleOpenReview = (app) => {
     setSelectedApp(app);
@@ -252,9 +273,9 @@ export default function AdminApplicationsPage() {
       />
 
       <div className="px-6 space-y-6">
-        {/* Filter Bar */}
+        {/* Filter & Batch Jury Export Bar */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Filter className="w-4 h-4 text-slate-400" />
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Filter by Review Status:
@@ -271,11 +292,44 @@ export default function AdminApplicationsPage() {
               <option value="AWARDED">Awarded Winner</option>
               <option value="REJECTED">Rejected</option>
             </select>
+            <span className="text-xs text-slate-500 font-medium">
+              Showing {applications.length} dossiers
+            </span>
           </div>
 
-          <span className="text-xs text-slate-500 font-medium">
-            Showing {applications.length} submitted dossiers
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedIds.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setJuryPackApps(applications.filter((a) => selectedIds.includes(a.id)))}
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition inline-flex items-center space-x-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5 text-coral-400" />
+                  <span>Export Selected for Jury ({selectedIds.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs transition"
+                >
+                  Clear
+                </button>
+              </>
+            )}
+
+            {applications.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setJuryPackApps(applications)}
+                className="px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 font-bold text-xs transition inline-flex items-center space-x-1.5"
+                title="Export all filtered applications into a printable external jury review PDF packet"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Export All for Jury ({applications.length})</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Applications Data Table */}
@@ -289,7 +343,16 @@ export default function AdminApplicationsPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-[10px] tracking-wider">
                   <tr>
-                    <th className="py-4 px-6">Candidate / Scholar</th>
+                    <th className="py-4 pl-6 pr-2 w-10">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all visible applications for jury export"
+                        className="rounded border-slate-300 accent-brand-600 cursor-pointer"
+                      />
+                    </th>
+                    <th className="py-4 px-4">Candidate / Scholar</th>
                     <th className="py-4 px-6">Institution & Country</th>
                     <th className="py-4 px-6">Award Tier</th>
                     <th className="py-4 px-6">Metrics Summary</th>
@@ -300,9 +363,19 @@ export default function AdminApplicationsPage() {
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {applications.map((app) => {
                     const profile = app.applicant?.profile;
+                    const isChecked = selectedIds.includes(app.id);
                     return (
-                      <tr key={app.id} className="hover:bg-slate-50 transition">
-                        <td className="py-4 px-6">
+                      <tr key={app.id} className={`transition ${isChecked ? 'bg-brand-50/40' : 'hover:bg-slate-50'}`}>
+                        <td className="py-4 pl-6 pr-2">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSelectApp(app.id)}
+                            aria-label={`Select application ${app.id} for jury export`}
+                            className="rounded border-slate-300 accent-brand-600 cursor-pointer"
+                          />
+                        </td>
+                        <td className="py-4 px-4">
                           <div className="flex items-center space-x-3">
                             <img
                               src={app.applicant?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
@@ -397,9 +470,18 @@ export default function AdminApplicationsPage() {
 
               <div className="flex items-center space-x-3">
                 <button
-                  onClick={() => window.print()}
+                  type="button"
+                  onClick={() =>
+                    setJuryPackApps([
+                      {
+                        ...selectedApp,
+                        referees: refereesList.length > 0 ? refereesList : selectedApp.referees,
+                        juryReviews: juryReviews.length > 0 ? juryReviews : selectedApp.juryReviews
+                      }
+                    ])
+                  }
                   className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center space-x-1.5"
-                  title="Print / Save complete candidate dossier pack for board review"
+                  title="Open formatted PDF dossier preview for external jury export"
                 >
                   <Printer className="w-3.5 h-3.5 text-slate-500" />
                   <span>Export Dossier Pack</span>
@@ -783,6 +865,12 @@ export default function AdminApplicationsPage() {
             </div>
           </div>
         </div>
+      )}
+      {juryPackApps && (
+        <JuryDossierPackModal
+          applications={juryPackApps}
+          onClose={() => setJuryPackApps(null)}
+        />
       )}
     </div>
   );

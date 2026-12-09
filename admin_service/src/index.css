@@ -73,4 +73,14 @@
     box-shadow: none !important;
     background: #ffffff !important;
   }
+
+  .print-page-break {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }
