@@ -1,139 +1,149 @@
 const { AwardApplication, User, ScholarProfile, Award } = require('../models');
-
-// Helper to generate a verification code from ID/name
-const formatVerificationCode = (id, hash = '') => {
-  const codeNum = String(id).padStart(4, '0');
-  return `AS-2027-${codeNum}${hash ? '-' + hash.slice(0, 4).toUpperCase() : ''}`;
-};
+const {
+  buildCertificateCode,
+  buildVerificationDigest,
+  computeCredentialHmac,
+  parseCredentialCode
+} = require('../utils/certificateAuth');
 
 exports.verifyCertificate = async (req, res) => {
   try {
     const { code } = req.params;
     if (!code) {
-      return res.status(400).json({ success: false, message: 'Verification code is required.' });
+      return res.status(400).json({ success: false, verified: false, message: 'Verification code is required.' });
     }
 
-    const cleanCode = code.trim().toUpperCase();
-
-    // Check if code contains ID e.g. AS-2027-0001, AS-2026-0001 or just a number
-    let targetId = null;
-    const match = cleanCode.match(/AS-(?:2026|2027)-(\d+)/i) || cleanCode.match(/^(\d+)$/);
-    if (match) {
-      targetId = parseInt(match[1], 10);
-    }
-
-    // Try finding in database
-    let app = null;
-    if (targetId) {
-      app = await AwardApplication.findOne({
-        where: { id: targetId },
-        include: [
-          {
-            model: User,
-            as: 'applicant',
-            include: [{ model: ScholarProfile, as: 'profile' }]
-          },
-          { model: Award, as: 'award' }
-        ]
+    const parsed = parseCredentialCode(code);
+    if (!parsed || !parsed.applicationId) {
+      return res.status(400).json({
+        success: false,
+        verified: false,
+        message: 'Invalid credential code format. Expected format: AS-2027-0001 or AS-2027-0001-XXXX.'
       });
     }
 
-    // If not found by targetId, search all approved/awarded
+    const app = await AwardApplication.findByPk(parsed.applicationId, {
+      include: [
+        {
+          model: User,
+          as: 'applicant',
+          attributes: ['id', 'email'],
+          include: [{ model: ScholarProfile, as: 'profile' }]
+        },
+        { model: Award, as: 'award' }
+      ]
+    });
+
     if (!app) {
-      const allApproved = await AwardApplication.findAll({
-        where: { status: ['APPROVED', 'AWARDED', 'UNDER_REVIEW'] },
-        include: [
-          {
-            model: User,
-            as: 'applicant',
-            include: [{ model: ScholarProfile, as: 'profile' }]
-          },
-          { model: Award, as: 'award' }
-        ]
+      return res.status(404).json({
+        success: false,
+        verified: false,
+        message: 'No awarded credential record matches this verification code.'
       });
-
-      // Match by partial code or hash
-      app = allApproved.find(a => {
-        const genCode = `AS-2027-${String(a.id).padStart(4, '0')}`;
-        const legacyCode = `AS-2026-${String(a.id).padStart(4, '0')}`;
-        return cleanCode.includes(String(a.id)) || cleanCode === genCode || cleanCode === legacyCode;
-      });
-
-      if (!app && allApproved.length > 0) {
-        // If query looks like AS-2027-* or AS-2026-*, fallback to the first approved laureate for demonstration
-        if (cleanCode.startsWith('AS-2027') || cleanCode.startsWith('AS-2026')) {
-          app = allApproved[0];
-        }
-      }
     }
 
-    // Known continental laureate fallback if database is in initial seed state
-    if (!app) {
-      return res.json({
+    // If a checksum suffix was included, verify it cryptographically against HMAC-SHA256
+    const expectedTag = computeCredentialHmac(app).slice(0, 4);
+    if (parsed.checksum && parsed.checksum !== expectedTag) {
+      return res.status(404).json({
+        success: false,
+        verified: false,
+        message: 'Credential verification failed: security checksum mismatch.'
+      });
+    }
+
+    const canonicalCode = buildCertificateCode(app);
+    const verificationDigest = buildVerificationDigest(app, canonicalCode);
+    const profile = app.applicant?.profile;
+
+    const scholarName = profile
+      ? [profile.title, profile.first_name, profile.initials, profile.surname].filter(Boolean).join(' ') +
+        (profile.highest_degree ? `, ${profile.highest_degree}` : '')
+      : app.applicant?.email || 'Academic Laureate';
+
+    const institution = profile?.university_name || 'Affiliated Academic Institution';
+    const country = profile?.country || 'Africa';
+    const awardTitle = app.award?.title || 'Pan-African Scholars Academic Excellence Award';
+    const category = app.award?.category || 'Academic Research';
+    const tier = app.award?.tier || 'Continental';
+    const awardYear = app.award?.year || 2027;
+
+    if (app.status === 'REJECTED') {
+      return res.status(200).json({
         success: true,
-        verified: true,
+        verified: false,
         data: {
-          verificationCode: cleanCode,
-          status: 'AUTHENTIC & VERIFIED',
-          edition: '2027 Continental Edition',
-          recipientName: 'Prof. Malik El-Sayed, PhD',
-          institution: 'Cairo University',
-          country: 'Egypt',
-          awardTitle: 'Continental Science Leadership Award',
-          tier: 'Honorary Continental Laureate',
-          category: 'Physical & Mathematical Sciences',
-          citation: 'For groundbreaking contributions to quantum photonic computing across African scientific institutions and transformative leadership in continental research capacity building.',
-          dateConferred: 'September 5, 2027',
-          conferredBy: 'Pan-African Scholars Academic Council & Board of Trustees',
+          verificationCode: canonicalCode,
+          status: 'REVOKED',
+          edition: `${awardYear} Continental Edition`,
+          recipientName: scholarName,
+          institution,
+          country,
+          awardTitle,
+          tier,
+          category,
+          citation: 'This credential record has been revoked or declined and is no longer active.',
+          dateConferred: 'N/A',
+          conferredBy: 'Pan-African Scholars Academic Council',
           signatories: [
             { name: 'Prof. Adebayo Ogunlesi', role: 'Continental Jury Chair' },
-            { name: 'Dr. Amina Touré', role: 'Secretary General, Pan-African Scholars Council' }
+            { name: 'Dr. Amina Touré', role: 'Secretary-General, Academic Council' }
           ],
-          blockchainStamp: '0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069'
+          blockchainStamp: verificationDigest
         }
       });
     }
 
-    const profile = app.applicant?.profile;
-    const scholarName = profile 
-      ? `${profile.title || 'Prof.'} ${profile.first_name} ${profile.surname}, ${profile.highest_degree || 'PhD'}`
-      : 'Honored Academic Laureate';
-    
-    const institution = profile?.primary_affiliation || 'Distinguished African University';
-    const country = profile?.nationality || 'Continental Africa';
-    const awardTitle = app.award?.title || 'Pan-African Scholars Academic Excellence Award';
-    const category = app.award?.category || 'STEM & Continental Research';
+    if (app.status !== 'APPROVED' && app.status !== 'AWARDED') {
+      return res.status(404).json({
+        success: false,
+        verified: false,
+        message: `Application #${app.id} is currently "${app.status}" and has not been conferred an official certificate.`
+      });
+    }
 
-    const evidence = app.supporting_evidence || {};
-    const citation = evidence.citation || evidence.researchSummary || 
-      `In recognition of exceptional continental research leadership, peer-reviewed impact, and groundbreaking academic scholarship fostering Africa's sustainable transformation.`;
+    const citation =
+      (typeof app.admin_comments === 'string' && app.admin_comments.trim()) ||
+      'Conferred in recognition of distinguished scholarship, peer-reviewed research impact, and academic leadership across Africa.';
+
+    const conferredDateSource = app.updatedAt || app.updated_at || app.submitted_at;
+    const dateConferred = conferredDateSource
+      ? new Date(conferredDateSource).toLocaleDateString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric'
+        })
+      : 'Academic Cycle 2027';
 
     return res.json({
       success: true,
       verified: true,
       data: {
-        verificationCode: cleanCode,
-        status: app.status === 'REJECTED' ? 'REVOKED' : 'AUTHENTIC & VERIFIED',
-        edition: '2027 Continental Edition',
+        verificationCode: canonicalCode,
+        status: 'AUTHENTIC & VERIFIED',
+        edition: `${awardYear} Continental Edition`,
         recipientName: scholarName,
         institution,
         country,
         awardTitle,
-        tier: 'Distinguished Academic Laureate',
+        tier: `${tier} Laureate`,
         category,
         citation,
-        dateConferred: app.updatedAt ? new Date(app.updatedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'September 5, 2027',
-        conferredBy: 'Pan-African Scholars Academic Council & Board of Trustees',
+        dateConferred,
+        conferredBy: 'Pan-African Scholars Academic Council',
         signatories: [
           { name: 'Prof. Adebayo Ogunlesi', role: 'Continental Jury Chair' },
-          { name: 'Dr. Amina Touré', role: 'Secretary General, Pan-African Scholars Council' }
+          { name: 'Dr. Amina Touré', role: 'Secretary-General, Academic Council' }
         ],
-        blockchainStamp: `0x${Buffer.from(cleanCode + scholarName).toString('hex').slice(0, 32)}`
+        blockchainStamp: verificationDigest
       }
     });
-
   } catch (error) {
     console.error('Certificate verification error:', error);
-    res.status(500).json({ success: false, message: 'Internal server error during verification.' });
+    return res.status(500).json({
+      success: false,
+      verified: false,
+      message: 'Internal server error during verification.'
+    });
   }
 };

@@ -18,27 +18,34 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'ht
 const VerifyCertificatePage = ({ setActiveTab }) => {
   // Extract code from URL if present (e.g. /verify/AS-2027-0001)
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const pathParts = pathname.split('/').filter(Boolean);
-  const codeFromPath = pathParts[0] === 'verify' && pathParts[1] ? decodeURIComponent(pathParts[1]) : '';
+  const codeFromPath =
+    (pathParts[0] === 'verify' && pathParts[1] ? decodeURIComponent(pathParts[1]) : '') ||
+    (searchParams?.get('code') || '');
 
   const [searchInput, setSearchInput] = useState(codeFromPath || '');
   const [loading, setLoading] = useState(false);
   const [certificateData, setCertificateData] = useState(null);
+  const [isVerifiedRecord, setIsVerifiedRecord] = useState(true);
   const [error, setError] = useState(null);
   const [showFullCert, setShowFullCert] = useState(false);
 
   const fetchVerification = async (queryCode) => {
     if (!queryCode) return;
+    const trimmed = queryCode.trim();
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/verify/${encodeURIComponent(queryCode.trim())}`);
+      const res = await fetch(`${API_BASE_URL}/verify/${encodeURIComponent(trimmed)}`);
       const data = await res.json();
       if (data.success && data.data) {
         setCertificateData(data.data);
+        setIsVerifiedRecord(Boolean(data.verified));
       } else {
         setError(data.message || 'No registered academic record found for this credential code.');
         setCertificateData(null);
+        setIsVerifiedRecord(false);
       }
     } catch (err) {
       console.error('Verification query failed:', err);
@@ -51,15 +58,17 @@ const VerifyCertificatePage = ({ setActiveTab }) => {
   useEffect(() => {
     if (codeFromPath) {
       fetchVerification(codeFromPath);
-    } else {
-      fetchVerification('AS-2027-0001');
     }
   }, [codeFromPath]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchInput.trim()) {
-      fetchVerification(searchInput.trim());
+    const cleaned = searchInput.trim();
+    if (cleaned) {
+      if (typeof window !== 'undefined' && window.history?.replaceState) {
+        window.history.replaceState(null, '', `/verify/${encodeURIComponent(cleaned)}`);
+      }
+      fetchVerification(cleaned);
     }
   };
 
@@ -127,17 +136,37 @@ const VerifyCertificatePage = ({ setActiveTab }) => {
           </div>
         )}
 
+        {!loading && !error && !certificateData && (
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-xs space-y-2">
+            <ShieldCheck className="w-8 h-8 text-slate-400 mx-auto" />
+            <h3 className="text-base font-bold text-slate-900">Ready to Verify a Credential</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Enter the Credential ID printed on any official Pan-African Scholars certificate above (for example <span className="font-mono font-semibold text-slate-700">AS-2027-0001-XXXX</span>), or scan the certificate&apos;s QR code directly with a camera.
+            </p>
+          </div>
+        )}
+
         {certificateData && (
           <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
             {/* Status Header */}
-            <div className="bg-gradient-to-r from-emerald-50 via-emerald-100/40 to-slate-50 border-b border-emerald-200/80 px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+            <div className={`px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b ${
+              isVerifiedRecord
+                ? 'bg-gradient-to-r from-emerald-50 via-emerald-100/40 to-slate-50 border-emerald-200/80'
+                : 'bg-rose-50 border-rose-200'
+            }`}>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-700">
-                  <CheckCircle2 className="w-6 h-6" />
+                <div className={`w-10 h-10 rounded-full border flex items-center justify-center ${
+                  isVerifiedRecord
+                    ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
+                    : 'bg-rose-100 border-rose-300 text-rose-700'
+                }`}>
+                  {isVerifiedRecord ? <CheckCircle2 className="w-6 h-6" /> : <XCircle className="w-6 h-6" />}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-emerald-800 font-extrabold text-sm tracking-wide uppercase">
+                    <span className={`font-extrabold text-sm tracking-wide uppercase ${
+                      isVerifiedRecord ? 'text-emerald-800' : 'text-rose-800'
+                    }`}>
                       {certificateData.status}
                     </span>
                     <span className="text-slate-400">•</span>
@@ -146,23 +175,25 @@ const VerifyCertificatePage = ({ setActiveTab }) => {
                     </span>
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
-                    Verified through the Pan-African Academic Credential Ledger
+                    Verified against the live Pan-African Academic Credential Registry
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setShowFullCert(true)}
-                  className="px-4 py-2 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
-                >
-                  <FileText className="w-4 h-4 text-amber-700" />
-                  <span>View Official Certificate</span>
-                </button>
+                {isVerifiedRecord && (
+                  <button
+                    onClick={() => setShowFullCert(true)}
+                    className="px-4 py-2 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+                  >
+                    <FileText className="w-4 h-4 text-amber-700" />
+                    <span>View Official Certificate</span>
+                  </button>
+                )}
                 <button
                   onClick={() => window.print()}
                   className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 shadow-xs"
-                  title="Print Verification Dossier"
+                  title="Print Verification Record"
                 >
                   <Printer className="w-4 h-4 text-slate-600" />
                   <span className="hidden sm:inline">Print Record</span>

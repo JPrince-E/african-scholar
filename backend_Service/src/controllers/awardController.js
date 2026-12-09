@@ -1,5 +1,6 @@
 const { Award, AwardApplication, ScholarProfile, User, RefereeEndorsement } = require('../models');
 const emailService = require('../services/emailService');
+const { buildCertificateCode, buildVerificationDigest } = require('../utils/certificateAuth');
 
 const safeParseJson = (val, fallback) => {
   if (val === null || val === undefined) return fallback;
@@ -211,6 +212,10 @@ exports.getMyApplications = async (req, res) => {
       json.score_details = safeParseJson(json.score_details, null);
       if (json.award) {
         json.award = formatAward(json.award);
+      }
+      if (json.status === 'APPROVED' || json.status === 'AWARDED') {
+        json.certificate_code = buildCertificateCode(json);
+        json.verification_digest = buildVerificationDigest(json, json.certificate_code);
       }
       return json;
     });

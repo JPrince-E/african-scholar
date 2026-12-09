@@ -146,4 +146,13 @@
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+
+  [data-print-landscape="true"] {
+    page: certificate;
+  }
+}
+
+@page certificate {
+  size: A4 landscape;
+  margin: 8mm;
 }

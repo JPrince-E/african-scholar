@@ -1,4 +1,5 @@
 const { User, ScholarProfile, Award, AwardApplication, RefereeEndorsement, JuryReview, sequelize } = require('../models');
+const { buildCertificateCode, buildVerificationDigest } = require('../utils/certificateAuth');
 
 const safeParseJson = (val, fallback) => {
   if (val === null || val === undefined) return fallback;
@@ -15,6 +16,10 @@ const formatAdminApplication = (app) => {
   if (json.award) {
     json.award.award_value = safeParseJson(json.award.award_value, {});
     json.award.evaluation_index = safeParseJson(json.award.evaluation_index, []);
+  }
+  if (json.status === 'APPROVED' || json.status === 'AWARDED') {
+    json.certificate_code = buildCertificateCode(json);
+    json.verification_digest = buildVerificationDigest(json, json.certificate_code);
   }
   return json;
 };
@@ -263,7 +268,7 @@ exports.reviewApplication = async (req, res) => {
     return res.json({
       success: true,
       message: 'Application review updated successfully.',
-      application
+      application: formatAdminApplication(application)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -302,7 +307,7 @@ exports.declareWinner = async (req, res) => {
     if (application.applicant?.email) {
       const profile = application.applicant.profile;
       const scholarName = profile ? `${profile.title} ${profile.first_name} ${profile.surname}` : application.applicant.email;
-      const certCode = `AS-2027-${String(application.id).padStart(4, '0')}`;
+      const certCode = buildCertificateCode(application);
 
       let prizeAmount = '$5,000';
       if (application.award?.award_value) {
@@ -335,7 +340,7 @@ exports.declareWinner = async (req, res) => {
     return res.json({
       success: true,
       message: 'Candidate has been officially awarded the Winner status.',
-      application
+      application: formatAdminApplication(application)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

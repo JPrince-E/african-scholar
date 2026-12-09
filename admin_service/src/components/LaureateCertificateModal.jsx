@@ -1,46 +1,74 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Trophy, Award, X, Printer, CheckCircle2, ShieldCheck, Copy, Check } from 'lucide-react';
+import { X, Printer, Copy, Check } from 'lucide-react';
 import { LinkedInLogo, XLogo } from './SocialIcons';
+import { QrCodeSvg, EngravedCorner, EngravedCouncilSeal } from './CertificateArtwork';
+import {
+  acquirePrintModalLock,
+  releasePrintModalLock,
+  printWithDocumentTitle
+} from '../utils/printModal';
+
+const USER_PORTAL_BASE =
+  import.meta.env.VITE_USER_CLIENT_URL ||
+  (import.meta.env.PROD ? 'https://www.panafricanscholars.com' : 'http://localhost:3000');
 
 export default function LaureateCertificateModal({ winner, laureateData, onClose }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    document.body.classList.add('has-printable-modal');
+    acquirePrintModalLock();
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.classList.remove('has-printable-modal');
+      releasePrintModalLock();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [onClose]);
 
-  // Normalize data whether passed via winner object or laureateData object
   const data = laureateData || {};
   const profile = winner?.applicant?.profile || {};
   const award = winner?.award || {};
+  const awardYear = String(data.year || award.year || 2027);
 
-  const fullName = data.recipientName || (profile.title
-    ? `${profile.title} ${profile.first_name} ${profile.surname}`
-    : winner?.applicant?.email || 'Esteemed Scholar');
+  const fullName =
+    data.recipientName ||
+    (profile.first_name
+      ? [profile.title, profile.first_name, profile.initials, profile.surname].filter(Boolean).join(' ') +
+        (profile.highest_degree ? `, ${profile.highest_degree}` : '')
+      : winner?.applicant?.email || 'Academic Laureate');
 
-  const university = data.institution 
-    ? `${data.institution}, ${data.country || 'Africa'}`
-    : (profile.university_name ? `${profile.university_name}, ${profile.country}` : 'African Academic Institution');
+  const university = data.institution
+    ? `${data.institution}${data.country ? `, ${data.country}` : ''}`
+    : profile.university_name
+    ? `${profile.university_name}${profile.country ? `, ${profile.country}` : ''}`
+    : 'Affiliated African Institution';
 
-  const awardTitle = data.awardTitle || award.title || 'Academic Scholar of the Year';
-  const awardTier = data.tier || award.tier || 'Continental';
-  const certId = data.certificateCode || `AS-2027-${String(winner?.id || 1).padStart(4, '0')}`;
-  const citation = data.citation || winner?.admin_comments || 'Conferred in recognition of superior scholarly impact, peer-reviewed excellence, doctoral human capacity building, and profound advancement of science across the African Continent.';
+  const awardTitle = data.awardTitle || award.title || 'Pan-African Scholars Excellence Award';
+  const awardTier = data.tier || (award.tier ? `${award.tier} Tier` : 'Continental Tier');
+  const certId =
+    data.certificateCode ||
+    winner?.certificate_code ||
+    `AS-${awardYear}-${String(winner?.id || 1).padStart(4, '0')}`;
 
-  const userClientUrl = import.meta.env.VITE_USER_CLIENT_URL || 'http://localhost:3000';
-  const verifyUrl = `${userClientUrl}/verify/${certId}`;
+  const citation =
+    data.citation ||
+    winner?.admin_comments ||
+    'Conferred in recognition of distinguished scholarship, peer-reviewed research impact, postgraduate mentorship, and enduring contribution to academic excellence across Africa.';
+
+  const rawDate = winner?.updatedAt || winner?.updated_at || winner?.submitted_at;
+  const dateConferred =
+    data.dateConferred ||
+    (rawDate
+      ? new Date(rawDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+      : `Academic Cycle ${awardYear}`);
+
+  const verifyUrl = `${USER_PORTAL_BASE.replace(/\/+$/, '')}/verify/${encodeURIComponent(certId)}`;
 
   const handlePrint = () => {
-    window.print();
+    printWithDocumentTitle(`Pan-African_Scholars_Certificate_${certId}`);
   };
 
   const handleCopyLink = () => {
@@ -50,72 +78,73 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
   };
 
   const handleAddToLinkedIn = () => {
-    const linkedInUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(awardTitle)}&organizationName=African+Scholar+Initiative&issueYear=2027&issueMonth=9&certUrl=${encodeURIComponent(verifyUrl)}&certId=${encodeURIComponent(certId)}`;
-    window.open(linkedInUrl, '_blank');
+    const linkedInUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(awardTitle)}&organizationName=Pan-African+Scholars&issueYear=${awardYear}&issueMonth=9&certUrl=${encodeURIComponent(verifyUrl)}&certId=${encodeURIComponent(certId)}`;
+    window.open(linkedInUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleShareOnX = () => {
-    const text = `Announcing 2027 African Academic Laureate: ${fullName} (${awardTitle}). Verify credential: ${verifyUrl} #AfricanScholar #AcademicExcellence`;
+    const text = `Announcing ${awardYear} Pan-African Academic Laureate: ${fullName} — ${awardTitle}. Verify credential: ${verifyUrl}`;
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-    window.open(twitterUrl, '_blank');
+    window.open(twitterUrl, '_blank', 'noopener,noreferrer');
   };
 
   return createPortal(
-    <div data-printable-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static">
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden my-6 border border-slate-200 print:shadow-none print:border-none print:m-0 print:max-w-none">
-        
-        {/* Top Control Bar (Hidden during print) */}
-        <div className="bg-slate-900 text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div className="flex items-center space-x-2">
-            <Trophy className="w-4 h-4 text-amber-400" />
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-              Official Laureate Diploma • {certId}
-            </span>
+    <div
+      data-printable-modal="true"
+      data-print-landscape="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto"
+    >
+      <div className="relative w-full max-w-5xl max-h-[94vh] overflow-y-auto bg-white rounded-2xl shadow-2xl my-auto border border-slate-200">
+        {/* Screen-Only Action Bar */}
+        <div className="bg-slate-900 text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden sticky top-0 z-20">
+          <div className="text-xs font-semibold tracking-wide text-slate-200">
+            Official Laureate Certificate · <span className="font-mono text-white">{certId}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Add to LinkedIn */}
             <button
+              type="button"
               onClick={handleAddToLinkedIn}
-              className="px-3 py-1.5 rounded-lg bg-[#0077b5] hover:bg-[#006097] text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm"
+              className="px-3 py-1.5 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white font-semibold text-xs transition inline-flex items-center space-x-1.5"
               title="Add this credential to LinkedIn"
             >
               <LinkedInLogo className="w-3.5 h-3.5" />
               <span>LinkedIn</span>
             </button>
 
-            {/* Share on X */}
             <button
+              type="button"
               onClick={handleShareOnX}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition flex items-center space-x-1.5"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition inline-flex items-center space-x-1.5"
               title="Share on X"
             >
               <XLogo className="w-3.5 h-3.5" />
               <span>Share</span>
             </button>
 
-            {/* Copy Link */}
             <button
+              type="button"
               onClick={handleCopyLink}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition flex items-center space-x-1"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition inline-flex items-center space-x-1"
               title="Copy verification link"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied!' : 'Copy Link'}</span>
+              <span>{copied ? 'Copied' : 'Copy Verify Link'}</span>
             </button>
 
-            {/* Print / Save PDF */}
             <button
+              type="button"
               onClick={handlePrint}
-              className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center space-x-1.5 shadow-md shadow-amber-500/20"
+              className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition inline-flex items-center space-x-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / PDF</span>
             </button>
 
-            {/* Close */}
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close certificate preview"
               className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition ml-1"
             >
               <X className="w-5 h-5" />
@@ -123,145 +152,127 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
           </div>
         </div>
 
-        {/* The Certificate Canvas */}
-        <div className="p-6 sm:p-12 bg-gradient-to-b from-amber-50/40 via-white to-amber-50/20 relative select-none">
-          {/* Outer Guilloché Border */}
-          <div className="border-[6px] border-amber-600/70 rounded-2xl p-4 sm:p-8 relative bg-white/80 shadow-xs">
-            {/* Inner Gold Border */}
-            <div className="border-2 border-amber-400/60 rounded-xl p-6 sm:p-10 text-center space-y-6 relative overflow-hidden">
-              {/* Corner Ornaments */}
-              <div className="absolute top-2 left-2 text-amber-500/40 text-xl font-serif">❧</div>
-              <div className="absolute top-2 right-2 text-amber-500/40 text-xl font-serif">☙</div>
-              <div className="absolute bottom-2 left-2 text-amber-500/40 text-xl font-serif">❧</div>
-              <div className="absolute bottom-2 right-2 text-amber-500/40 text-xl font-serif">☙</div>
+        {/* Heirloom Ivory Diploma Sheet */}
+        <div className="p-5 sm:p-8 bg-[#EFECE4] print:p-0 print:bg-[#FAF8F3]">
+          <div className="bg-[#FAF8F3] border-[3px] border-[#061d38] p-2 sm:p-3 print:border-[3px]">
+            <div className="border border-[#9E7B2F] px-6 py-7 sm:px-12 sm:py-9 relative text-center space-y-6">
+              <EngravedCorner className="w-9 h-9 absolute top-2 left-2 pointer-events-none" rotate={0} />
+              <EngravedCorner className="w-9 h-9 absolute top-2 right-2 pointer-events-none" rotate={90} />
+              <EngravedCorner className="w-9 h-9 absolute bottom-2 left-2 pointer-events-none" rotate={270} />
+              <EngravedCorner className="w-9 h-9 absolute bottom-2 right-2 pointer-events-none" rotate={180} />
 
-              {/* Certificate Header */}
-              <div className="space-y-2">
-                <div className="inline-flex items-center px-4 py-1 rounded-full bg-amber-100/80 border border-amber-300 text-amber-900 text-[10px] font-extrabold uppercase tracking-widest">
-                  <span>Pan-African Scholars Academic Directorate</span>
+              <header className="space-y-2.5 pt-1">
+                <img
+                  src="/logo-landscape-navy.png"
+                  alt="Pan-African Scholars"
+                  width="200"
+                  height="69"
+                  className="h-12 sm:h-14 w-auto mx-auto object-contain"
+                />
+                <div className="flex items-center justify-center gap-3 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#7B5E1D]">
+                  <span className="h-px w-10 bg-[#C5A059]" />
+                  <span>Continental Academic Council · Honours Registry</span>
+                  <span className="h-px w-10 bg-[#C5A059]" />
                 </div>
-                <h1 className="text-2xl sm:text-4xl font-serif font-black tracking-tight text-slate-900 uppercase">
+                <h1
+                  className="text-3xl sm:text-4xl font-bold tracking-wide text-[#061d38] uppercase pt-1"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
                   Certificate of Academic Laureate
                 </h1>
-                <p className="text-xs sm:text-sm font-serif italic text-amber-800 tracking-wide">
-                  Celebrating Exceptional Scholarship, Continental Leadership & Societal Impact
-                </p>
-              </div>
+              </header>
 
-              {/* Recipient Declaration */}
-              <div className="py-2 space-y-1.5">
-                <p className="text-xs uppercase font-sans font-bold tracking-widest text-slate-500">
-                  This distinction is solemnly conferred upon
+              <div className="space-y-1.5 py-1">
+                <p
+                  className="text-xs sm:text-sm italic text-slate-600"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  Be it known that the Academic Council hereby confers this honour upon
                 </p>
-                <h2 className="text-2xl sm:text-4xl font-serif font-black text-slate-950 border-b-2 border-amber-400/60 pb-2 max-w-xl mx-auto">
+                <h2
+                  className="text-3xl sm:text-5xl font-bold text-[#061d38] tracking-tight pt-1"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
                   {fullName}
                 </h2>
-                <p className="text-xs sm:text-sm font-sans font-semibold text-brand-700">
+                <p className="text-xs sm:text-sm font-medium tracking-wide text-slate-700">
                   {university}
                 </p>
               </div>
 
-              {/* Conferred Distinction */}
-              <div className="py-2 space-y-1.5">
-                <p className="text-xs uppercase font-sans font-bold tracking-widest text-slate-500">
-                  In formal recognition as the official recipient of
+              <div className="max-w-xl mx-auto border-y border-[#C5A059] py-3 px-4 space-y-0.5">
+                <div
+                  className="text-base sm:text-xl font-bold text-[#061d38] uppercase tracking-wider"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  {awardTitle}
+                </div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7B5E1D]">
+                  {awardTier} · Academic Class of {awardYear}
+                </div>
+              </div>
+
+              <div className="max-w-2xl mx-auto px-2">
+                <p
+                  className="text-sm sm:text-base text-slate-700 italic leading-relaxed"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  “{citation}”
                 </p>
-                <div className="inline-block px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 via-amber-400/30 to-amber-500/20 border border-amber-400">
-                  <h3 className="text-lg sm:text-2xl font-serif font-black text-amber-950">
-                    {awardTitle}
-                  </h3>
-                  <span className="text-[11px] font-sans font-bold uppercase tracking-wider text-amber-800">
-                    {awardTier} Tier • Academic Class of 2027
-                  </span>
-                </div>
               </div>
 
-              {/* Conferred Citation */}
-              <div className="max-w-2xl mx-auto pt-1 pb-3">
-                <p className="text-xs sm:text-sm font-serif italic text-slate-700 leading-relaxed bg-slate-50/70 p-4 rounded-xl border border-slate-200">
-                  "{citation}"
-                </p>
-              </div>
-
-              {/* Signatures & Gold Foil Seal */}
-              <div className="grid grid-cols-3 items-end pt-4 border-t border-amber-200/80 gap-4">
-                {/* Signature 1 */}
-                <div className="text-center space-y-1">
-                  <div className="h-10 border-b border-slate-400 mx-auto w-32 flex items-end justify-center">
-                    <span className="font-serif italic text-xs text-slate-600">Babajide A.</span>
+              <div className="grid grid-cols-3 gap-4 items-end pt-4 max-w-3xl mx-auto">
+                <div className="text-center space-y-1 pb-2">
+                  <div
+                    className="h-9 border-b border-slate-400 mx-auto w-36 flex items-end justify-center pb-1 text-lg italic text-[#061d38]"
+                    style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                  >
+                    Adebayo Ogunlesi
                   </div>
-                  <span className="text-[10px] font-bold uppercase text-slate-700 block">Chairman</span>
-                  <span className="text-[9px] text-slate-400 block">Academic Directorate</span>
+                  <div className="text-[11px] font-bold text-[#061d38]">Prof. Adebayo Ogunlesi</div>
+                  <div className="text-[9px] uppercase tracking-widest text-slate-500">Continental Jury Chair</div>
                 </div>
 
-                {/* Center Embossed Seal */}
-                <div className="flex flex-col items-center">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-amber-600 via-amber-400 to-amber-200 p-1 shadow-lg flex items-center justify-center relative">
-                    <div className="w-full h-full rounded-full border-2 border-dashed border-amber-900/40 flex flex-col items-center justify-center text-center p-1 bg-amber-400/90 text-slate-950">
-                      <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-amber-950 mb-0.5" />
-                      <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-tighter leading-tight">
-                        OFFICIAL LAUREATE SEAL
-                      </span>
-                      <span className="text-[6px] font-bold text-amber-950">★ 2027 ★</span>
+                <div className="flex justify-center">
+                  <EngravedCouncilSeal year={awardYear} className="w-24 h-24 sm:w-28 sm:h-28" />
+                </div>
+
+                <div className="text-center space-y-1 pb-2">
+                  <div
+                    className="h-9 border-b border-slate-400 mx-auto w-36 flex items-end justify-center pb-1 text-lg italic text-[#061d38]"
+                    style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                  >
+                    Amina Touré
+                  </div>
+                  <div className="text-[11px] font-bold text-[#061d38]">Dr. Amina Touré</div>
+                  <div className="text-[9px] uppercase tracking-widest text-slate-500">Secretary-General, Council</div>
+                </div>
+              </div>
+
+              <footer className="pt-4 border-t border-[#D8C593] flex flex-col sm:flex-row items-center justify-between gap-4 text-left print:flex-row">
+                <div className="flex items-center gap-3.5">
+                  <div className="p-1 bg-white border border-slate-300 shrink-0" title={`Scan to verify: ${verifyUrl}`}>
+                    <QrCodeSvg value={verifyUrl} className="w-16 h-16" />
+                  </div>
+                  <div className="space-y-0.5 text-[11px] text-slate-700">
+                    <div>
+                      <span className="text-slate-500 uppercase text-[10px] tracking-wider font-semibold mr-1.5">Credential ID:</span>
+                      <span className="font-mono font-bold text-[#061d38]">{certId}</span>
                     </div>
-                  </div>
-                </div>
-
-                {/* Signature 2 */}
-                <div className="text-center space-y-1">
-                  <div className="h-10 border-b border-slate-400 mx-auto w-32 flex items-end justify-center">
-                    <span className="font-serif italic text-xs text-slate-600">Ngozi O.</span>
-                  </div>
-                  <span className="text-[10px] font-bold uppercase text-slate-700 block">Secretary-General</span>
-                  <span className="text-[9px] text-slate-400 block">Jury Review Board</span>
-                </div>
-              </div>
-
-              {/* Verification & Vector QR Code */}
-              <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] text-slate-500 font-mono">
-                <div className="flex items-center space-x-3 text-left">
-                  {/* Stylized Vector QR Code */}
-                  <div className="w-12 h-12 bg-white border border-slate-300 p-1 rounded-md shrink-0 flex items-center justify-center shadow-xs" title={`Scan to verify: ${verifyUrl}`}>
-                    <svg viewBox="0 0 25 25" className="w-full h-full">
-                      {/* Corner Position Detection Patterns */}
-                      <rect x="1" y="1" width="7" height="7" fill="#0f172a" />
-                      <rect x="2" y="2" width="5" height="5" fill="#ffffff" />
-                      <rect x="3" y="3" width="3" height="3" fill="#0f172a" />
-
-                      <rect x="17" y="1" width="7" height="7" fill="#0f172a" />
-                      <rect x="18" y="2" width="5" height="5" fill="#ffffff" />
-                      <rect x="19" y="3" width="3" height="3" fill="#0f172a" />
-
-                      <rect x="1" y="17" width="7" height="7" fill="#0f172a" />
-                      <rect x="2" y="18" width="5" height="5" fill="#ffffff" />
-                      <rect x="3" y="19" width="3" height="3" fill="#0f172a" />
-
-                      {/* Random Data Elements */}
-                      <rect x="10" y="3" width="2" height="2" fill="#0f172a" />
-                      <rect x="13" y="5" width="2" height="2" fill="#0f172a" />
-                      <rect x="10" y="10" width="4" height="4" fill="#0f172a" />
-                      <rect x="16" y="11" width="2" height="2" fill="#0f172a" />
-                      <rect x="11" y="18" width="2" height="4" fill="#0f172a" />
-                      <rect x="15" y="16" width="3" height="2" fill="#0f172a" />
-                      <rect x="19" y="19" width="4" height="4" fill="#0f172a" />
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-1 font-bold text-slate-700">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Credential ID: {certId}</span>
+                    <div>
+                      <span className="text-slate-500 uppercase text-[10px] tracking-wider font-semibold mr-1.5">Date Conferred:</span>
+                      <span className="font-medium text-slate-800">{dateConferred}</span>
                     </div>
-                    <div className="text-[9px] text-slate-400 truncate max-w-[280px]">
+                    <div className="font-mono text-[10px] text-slate-500 break-all">
                       {verifyUrl}
                     </div>
                   </div>
                 </div>
 
-                <div className="text-right font-sans text-[10px] text-slate-400">
-                  Scan QR code or visit <strong className="text-slate-600 font-mono">/verify</strong> to validate authenticity.
+                <div className="text-center sm:text-right text-[10px] text-slate-500 max-w-[230px] leading-snug print:text-right">
+                  Scan the QR code or visit <span className="font-mono font-semibold text-[#061d38]">panafricanscholars.com/verify</span> to confirm authenticity in the official public registry.
                 </div>
-              </div>
-
+              </footer>
             </div>
           </div>
         </div>
