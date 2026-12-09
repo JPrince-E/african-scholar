@@ -7,7 +7,6 @@ import {
   Globe2,
   BookOpen,
   Award,
-  Sparkles,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -852,7 +851,7 @@ export default function DirectoryPage({ setActiveTab }) {
           {/* Quick Pan-African Scholars Fast-Facts Card */}
           <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-soft-xl space-y-4">
             <div className="flex items-center space-x-2 text-brand-700 font-bold text-xs uppercase tracking-wider">
-              <Sparkles className="w-4 h-4 text-brand-500" />
+              <img src="/logo-mark.svg" alt="" width="16" height="16" className="w-4 h-4 object-contain shrink-0" aria-hidden="true" />
               <span>Pan-African Registry</span>
             </div>
             <h4 className="font-bold text-slate-900 text-sm">Faculty Verification Standards</h4>

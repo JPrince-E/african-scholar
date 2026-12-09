@@ -4,7 +4,6 @@ import {
   Clock,
   Calendar,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   X,
   Send,
@@ -389,8 +388,7 @@ export default function AdvertisementShowcase() {
             >
               {plan.popular && (
                 <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                  <span className="px-3.5 py-1 rounded-full bg-brand-600 text-white font-black text-[10px] uppercase tracking-wider shadow-md whitespace-nowrap inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-amber-300" />
+                  <span className="px-3.5 py-1 rounded-full bg-brand-600 text-white font-black text-[10px] uppercase tracking-wider shadow-md whitespace-nowrap inline-flex items-center">
                     <span>Most Popular</span>
                   </span>
                 </div>
@@ -479,7 +477,7 @@ export default function AdvertisementShowcase() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <div className="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-4 h-4" />
+              <Megaphone className="w-4 h-4" />
               <span>Live Approved Advertisements</span>
             </div>
             <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1">

@@ -7,8 +7,6 @@ import {
   Mic,
   Shield,
   ArrowRight,
-  ExternalLink,
-  Sparkles,
   Layers,
   ChevronDown
 } from 'lucide-react';
@@ -378,7 +376,7 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
 
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start space-x-3 shadow-xs">
                       <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800 shrink-0">
-                        <Sparkles className="w-5 h-5" />
+                        <Shield className="w-5 h-5" />
                       </div>
                       <div>
                         <span className="text-xs font-extrabold text-slate-900 block tracking-tight">Icon Item</span>
@@ -406,8 +404,7 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
                           </h4>
                         </div>
                       </div>
-                      <div className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-amber-300 font-extrabold shrink-0 text-center shadow-xs flex items-center justify-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <div className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-amber-300 font-extrabold shrink-0 text-center shadow-xs">
                         <span>{parseJsonArray(award.evaluation_index).length} Mandatory Verification Milestones</span>
                       </div>
                     </div>

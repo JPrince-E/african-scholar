@@ -6,7 +6,6 @@ import {
   DollarSign,
   Building2,
   Globe2,
-  Sparkles,
   CheckCircle2,
   Calendar
 } from 'lucide-react';
@@ -99,7 +98,7 @@ export default function AdminWinnersPage() {
 
                   <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-slate-700 space-y-2">
                     <span className="font-bold text-amber-800 flex items-center space-x-1.5">
-                      <Sparkles className="w-4 h-4" />
+                      <Award className="w-4 h-4" />
                       <span>Executive Citation:</span>
                     </span>
                     <p className="text-[11px] leading-relaxed italic text-slate-600">

@@ -4,12 +4,10 @@ import {
   BookOpen,
   Users,
   Search,
-  Sparkles,
   TrendingUp,
   Globe2,
   CheckCircle2,
   ArrowRight,
-  ExternalLink,
   GraduationCap,
   Building2,
   Star,
@@ -135,7 +133,14 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               {/* Top Eyebrow Tag Pill with Left Orange Bar Accent */}
               <div className="eyebrow-accent inline-flex w-fit mx-auto lg:mx-0">
-                <Sparkles className="w-4 h-4 text-coral-400" />
+                <img
+                  src="/logo-mark-white.svg"
+                  alt=""
+                  width="16"
+                  height="16"
+                  className="w-4 h-4 object-contain shrink-0"
+                  aria-hidden="true"
+                />
                 <span>Celebrating African Academic Milestones & Excellence</span>
               </div>
 

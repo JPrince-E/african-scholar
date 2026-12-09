@@ -7,7 +7,6 @@ import {
   Building2,
   Globe2,
   ShieldCheck,
-  Sparkles,
   Users
 } from 'lucide-react';
 import api from '../services/api';
@@ -324,7 +323,7 @@ export default function HubPage({ hubType, hubSlug, setActiveTab }) {
 
         {scholars.length === 0 ? (
           <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3">
-            <Sparkles className="w-8 h-8 text-coral-500 mx-auto" />
+            <img src="/logo-mark.svg" alt="" width="40" height="40" className="w-10 h-10 object-contain mx-auto" aria-hidden="true" />
             <h3 className="text-base font-bold text-slate-900">
               Inaugural 2027 Nominations Open in {hub.name}
             </h3>

@@ -11,7 +11,6 @@ import {
   Trash2,
   ArrowRight,
   ArrowLeft,
-  Sparkles,
   ShieldCheck,
   CreditCard
 } from 'lucide-react';
@@ -304,7 +303,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
       {/* Step Tracker Header */}
       <div className="mb-8">
         <div className="flex items-center space-x-2 text-xs font-bold text-azure-700 bg-azure-50 border border-azure-200/80 px-3 py-1 rounded-full w-fit mb-2">
-          <Sparkles className="w-3.5 h-3.5" />
+          <img src="/logo-mark.svg" alt="" width="16" height="16" className="w-4 h-4 object-contain shrink-0" aria-hidden="true" />
           <span>{isEditMode ? 'Faculty Profile & Metrics Editor' : 'Pan-African Scholars Registration Wizard'}</span>
         </div>
         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -1057,7 +1056,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
         {step === 4 && (
           <div className="space-y-6">
             <h3 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
-              <Sparkles className="w-5 h-5 text-brand-600" />
+              <CheckCircle2 className="w-5 h-5 text-brand-600" />
               <span>Section 4: Social/Community Impact & Fee Confirmation</span>
             </h3>
 
@@ -1212,7 +1211,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 border border-slate-100 shadow-2xl text-center space-y-6 relative animate-scale-up my-auto">
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-100 shadow-inner">
-              <Sparkles className="w-8 h-8 text-emerald-500 animate-pulse" />
+              <img src="/logo-mark.svg" alt="Pan-African Scholars" width="40" height="40" className="w-10 h-10 object-contain" />
             </div>
 
             <div className="space-y-2">

@@ -14,7 +14,6 @@ import {
   Building2,
   Globe2,
   ChevronRight,
-  Sparkles,
   Printer,
   BookOpen,
   FileText,
@@ -551,7 +550,7 @@ export default function AdminApplicationsPage() {
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <h5 className="text-xs font-extrabold uppercase tracking-wider text-brand-700 flex items-center space-x-1.5">
-                      <Sparkles className="w-4 h-4 text-brand-600" />
+                      <Scale className="w-4 h-4 text-brand-600" />
                       <span>Jury Scoring Rubric</span>
                     </h5>
                     <div className="flex items-center space-x-2">

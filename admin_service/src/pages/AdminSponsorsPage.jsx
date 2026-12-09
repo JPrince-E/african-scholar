@@ -8,6 +8,7 @@ import {
   AlertCircle,
   X,
   Upload,
+  Clock,
   Image as ImageIcon
 } from 'lucide-react';
 import api from '../services/api';
@@ -173,8 +174,9 @@ export default function AdminSponsorsPage() {
                       )}
                     </div>
                     {sponsor.duration_details && (
-                      <p className="text-[11px] text-slate-500 font-medium">
-                        ⏱ {sponsor.duration_details}
+                      <p className="text-[11px] text-slate-500 font-medium inline-flex items-center space-x-1.5">
+                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span>{sponsor.duration_details}</span>
                       </p>
                     )}
                     {sponsor.business_description && (

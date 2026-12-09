@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Sparkles, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import api from '../services/api';
 
 export default function BannerCarousel({ placement, className = '' }) {
@@ -91,7 +91,6 @@ export default function BannerCarousel({ placement, className = '' }) {
         <div className="max-w-2xl space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40 backdrop-blur-md">
-              <Sparkles className="w-3 h-3 mr-1.5 text-amber-400 animate-pulse" />
               Official Sponsor & Partner
             </span>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 border border-white/15 backdrop-blur-md">

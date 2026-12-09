@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Award, BookOpen, Users, LogOut, Menu, X, Sparkles, ChevronRight, ShieldCheck, User as UserIcon, LayoutDashboard, Settings } from 'lucide-react';
+import { Award, BookOpen, Users, LogOut, Menu, X, ChevronRight, ShieldCheck, User as UserIcon, LayoutDashboard, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from './NotificationBell';
 

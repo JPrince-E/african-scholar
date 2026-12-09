@@ -5,12 +5,10 @@ import {
   AlertCircle,
   Lock,
   ArrowRight,
-  Sparkles,
   Layers,
   FileText,
   Building2,
   Globe2,
-  ExternalLink,
   BookOpen,
   Users
 } from 'lucide-react';
@@ -594,7 +592,7 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
           <div className="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
-                <Sparkles className="w-4 h-4 text-brand-600 shrink-0" />
+                <FileText className="w-4 h-4 text-brand-600 shrink-0" />
                 <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Evaluation Index Benchmarks ({selectedAward.category === 'DOCTORAL' ? 'Doctoral / Ph.D.' : 'Professorial'})
                 </span>
@@ -688,7 +686,7 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
           <div className="p-4 rounded-2xl bg-brand-50/60 border border-brand-200/80 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <Sparkles className="w-4 h-4 text-brand-600" />
+                <CheckCircle2 className="w-4 h-4 text-brand-600 shrink-0" />
                 <span className="text-xs font-bold text-slate-800">
                   Crossref DOI Auto-Verification Assistant
                 </span>

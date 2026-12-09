@@ -8,14 +8,12 @@ import {
   AlertCircle,
   Trophy,
   ArrowRight,
-  ExternalLink,
   Lock,
   Building2,
   MessageSquare,
   Bell,
   Megaphone,
-  FileText,
-  Sparkles
+  FileText
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';

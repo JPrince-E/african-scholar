@@ -6,7 +6,6 @@ import {
   Award,
   AlertCircle,
   ArrowRight,
-  Sparkles,
   User,
   Building2,
   MapPin,
@@ -518,9 +517,8 @@ export default function AuthModal({ setActiveTab }) {
               <button
                 type="button"
                 onClick={handlePrefillScholar}
-                className="text-[11px] font-medium text-slate-500 hover:text-azure-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 transition inline-flex items-center gap-1.5"
+                className="text-[11px] font-medium text-slate-500 hover:text-azure-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 transition inline-flex items-center"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                 <span>Prefill Sample Scholar (Prof. Adebayo)</span>
               </button>
             </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Megaphone, ShieldCheck } from 'lucide-react';
+import { Megaphone, ShieldCheck } from 'lucide-react';
 import api from '../services/api';
 
 export default function SidebarSponsorBanner({ placement = 'SIDEBAR' }) {
@@ -58,8 +58,7 @@ export default function SidebarSponsorBanner({ placement = 'SIDEBAR' }) {
       {/* Header Pill */}
       <div className="flex items-center justify-between text-xs">
         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">
-          <Sparkles className="w-3 h-3 mr-1 text-amber-400 animate-pulse" />
-          Sidebar Sponsor
+          Featured Partner
         </span>
         <span className="text-[10px] text-slate-400 flex items-center">
           <ShieldCheck className="w-3 h-3 mr-1 text-emerald-400" />

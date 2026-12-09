@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Award, Users, Sparkles, Bell } from 'lucide-react';
+import { Award, Users, Megaphone, Bell } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -83,7 +83,7 @@ const NotificationBell = ({ onNavigate }) => {
     switch (type) {
       case 'AWARD': return { icon: <Award className="w-4 h-4" />, bg: 'bg-amber-500/10 text-amber-400 border-amber-500/30' };
       case 'REFEREE': return { icon: <Users className="w-4 h-4" />, bg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' };
-      case 'SPONSOR': return { icon: <Sparkles className="w-4 h-4" />, bg: 'bg-purple-500/10 text-purple-400 border-purple-500/30' };
+      case 'SPONSOR': return { icon: <Megaphone className="w-4 h-4" />, bg: 'bg-purple-500/10 text-purple-400 border-purple-500/30' };
       default: return { icon: <Bell className="w-4 h-4" />, bg: 'bg-blue-500/10 text-blue-400 border-blue-500/30' };
     }
   };

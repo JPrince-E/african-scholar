@@ -8,8 +8,7 @@ import {
   TrendingUp,
   FileCheck,
   ShieldCheck,
-  CheckCircle2,
-  Sparkles
+  CheckCircle2
 } from 'lucide-react';
 import {
   BarChart,
@@ -248,7 +247,7 @@ export default function AdminAnalyticsDashboard() {
 
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft-xl flex items-center space-x-4">
             <div className="p-3 rounded-xl bg-emerald-50 text-emerald-600 font-bold">
-              <Sparkles className="w-6 h-6" />
+              <TrendingUp className="w-6 h-6" />
             </div>
             <div>
               <span className="text-xs text-slate-500 uppercase font-bold block">Research Grants Won</span>
