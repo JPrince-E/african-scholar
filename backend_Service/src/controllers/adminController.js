@@ -28,6 +28,7 @@ const emailService = require('../services/emailService');
 const { toScholarSlug } = require('../utils/slug');
 const { submitIndexNow } = require('../utils/indexNow');
 const { clearSeoCache } = require('./seoController');
+const { createUserNotification } = require('./notificationController');
 
 // Aggregated Platform Analytics for Admin Dashboard
 exports.getAnalytics = async (req, res) => {
@@ -250,7 +251,7 @@ exports.reviewApplication = async (req, res) => {
 
     await application.update(updates);
 
-    // Send email notification to applicant asynchronously
+    // Send email and create in-app notification asynchronously
     if (application.applicant?.email) {
       const profile = application.applicant.profile;
       const scholarName = profile ? `${profile.title} ${profile.first_name} ${profile.surname}` : application.applicant.email;
@@ -263,6 +264,22 @@ exports.reviewApplication = async (req, res) => {
         adminComments: admin_comments || application.admin_comments,
         scoreDetails: score_details || application.score_details
       }).catch(e => console.error('Failed sending verdict email:', e.message));
+    }
+
+    if (status && application.user_id) {
+      const awardTitle = application.award?.title || 'Academic Award';
+      const statusMessages = {
+        UNDER_REVIEW: `Your nomination for ${awardTitle} is now under committee review.`,
+        APPROVED: `Your nomination for ${awardTitle} has been approved.`,
+        REJECTED: `Your nomination for ${awardTitle} requires updates or did not pass review.`
+      };
+      createUserNotification({
+        userId: application.user_id,
+        title: `Application ${status.replace('_', ' ')}`,
+        message: statusMessages[status] || `Status updated to ${status} for ${awardTitle}.`,
+        type: 'REVIEW',
+        link: '/dashboard'
+      });
     }
 
     return res.json({
@@ -324,6 +341,16 @@ exports.declareWinner = async (req, res) => {
         citation: verdictComment,
         certificateCode: certCode
       }).catch(e => console.error('Failed sending laureate award email:', e.message));
+
+      if (application.user_id) {
+        createUserNotification({
+          userId: application.user_id,
+          title: 'Award Winner Selected',
+          message: `Your nomination for ${application.award?.title || 'Academic Award'} has been selected as an official award winner.`,
+          type: 'AWARD',
+          link: '/dashboard'
+        });
+      }
 
       const sSlug = profile ? toScholarSlug(profile) : null;
       clearSeoCache();

@@ -7,12 +7,9 @@ import {
   Clock,
   AlertCircle,
   Trophy,
-  ArrowRight,
   Lock,
   Building2,
   MessageSquare,
-  Bell,
-  Megaphone,
   FileText
 } from 'lucide-react';
 import api from '../services/api';
@@ -27,7 +24,6 @@ import { ShieldCheck, Send, Check } from 'lucide-react';
 export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) {
   const { user, loading: authLoading } = useAuth();
   const [myApplications, setMyApplications] = useState([]);
-  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [certModalWinner, setCertModalWinner] = useState(null);
   const [selectedDossierApp, setSelectedDossierApp] = useState(null);
@@ -54,61 +50,10 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
       }
     };
 
-    const fetchNotifications = async () => {
-      try {
-        const res = await api.get('/notifications');
-        if (res.data.success) {
-          setNotifications(res.data.notifications || []);
-        }
-      } catch (err) {
-        console.error('Failed to load notifications:', err);
-      }
-    };
-
     if (user) {
       fetchMyApplications();
-      fetchNotifications();
     }
-
-    const handleSync = () => fetchNotifications();
-    window.addEventListener('notifications-updated', handleSync);
-    return () => window.removeEventListener('notifications-updated', handleSync);
   }, [user]);
-
-  const handleBulletinNavigation = async (item) => {
-    if (!item) return;
-    const link = typeof item === 'string' ? item : item.link;
-    const id = typeof item === 'object' ? item.id : null;
-
-    if (id) {
-      // Optimistically mark as read immediately
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
-      api.put(`/notifications/${id}/read`).catch(err => {
-        console.warn('Error marking notification read:', err);
-      });
-      window.dispatchEvent(new CustomEvent('notifications-updated'));
-    }
-
-    if (!link) return;
-    if (link.startsWith('http://') || link.startsWith('https://')) {
-      window.open(link, '_blank');
-      return;
-    }
-    const clean = link.replace(/^\//, '');
-    if (clean === 'dashboard') {
-      if (setActiveTab) setActiveTab('dashboard');
-    } else if (clean === 'awards') {
-      if (setActiveTab) setActiveTab('awards');
-    } else if (clean === 'awards/apply' || clean === 'apply') {
-      if (setActiveTab) setActiveTab('awards_apply');
-    } else if (clean === 'directory') {
-      if (setActiveTab) setActiveTab('directory');
-    } else if (clean.includes('register')) {
-      if (setActiveTab) setActiveTab('register_scholar');
-    } else if (setActiveTab) {
-      setActiveTab(clean);
-    }
-  };
 
   if (authLoading) {
     return (
@@ -310,70 +255,6 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
             scholar={profile}
             onOpenPublicProfile={(slug) => setActiveTab('scholar', slug)}
           />
-        </div>
-      )}
-
-      {/* Administrative Announcements & System Notifications */}
-      {notifications.length > 0 && (
-        <div className="bg-slate-900 rounded-3xl p-6 border border-slate-800 shadow-xl text-white space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500/30 flex items-center justify-center text-orange-400">
-                <Megaphone className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-black text-sm text-white">Administrative Bulletins & Alerts</h3>
-                <p className="text-[11px] text-slate-400">Official registry broadcasts and system notices</p>
-              </div>
-            </div>
-            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
-              {notifications.length} Active Bulletin{notifications.length > 1 ? 's' : ''}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {notifications.slice(0, 4).map((item) => (
-              <div
-                key={item.id}
-                onClick={() => handleBulletinNavigation(item)}
-                className={`p-4 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex flex-col justify-between space-y-2 hover:border-slate-500 transition cursor-pointer ${
-                  !item.is_read ? 'ring-1 ring-orange-500/30' : 'opacity-85'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded bg-slate-700 text-slate-300">
-                      {item.type || 'NOTICE'}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      {new Date(item.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <h4 className="text-xs font-bold text-white leading-snug flex items-center justify-between">
-                    <span>{item.title}</span>
-                    {!item.is_read && (
-                      <span className="w-2 h-2 rounded-full bg-orange-400 shrink-0" title="Unread" />
-                    )}
-                  </h4>
-                  <p className="text-[11px] text-slate-300 line-clamp-2 mt-1 leading-relaxed">{item.message}</p>
-                </div>
-
-                {item.link && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleBulletinNavigation(item);
-                    }}
-                    className="inline-flex items-center text-[11px] font-bold text-orange-400 hover:text-orange-300 transition pt-1 cursor-pointer"
-                  >
-                    <span>View details</span>
-                    <ArrowRight className="w-3 h-3 ml-1" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
         </div>
       )}
 

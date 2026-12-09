@@ -1,5 +1,6 @@
 const { Award, AwardApplication, ScholarProfile, User, RefereeEndorsement } = require('../models');
 const emailService = require('../services/emailService');
+const { createUserNotification } = require('./notificationController');
 const { buildCertificateCode, buildVerificationDigest } = require('../utils/certificateAuth');
 
 const safeParseJson = (val, fallback) => {
@@ -137,7 +138,7 @@ exports.applyForAward = async (req, res) => {
       application_fee_usd: isFirstYear ? 0.00 : 1.00
     });
 
-    // Send confirmation email asynchronously
+    // Send confirmation email and create in-app notification asynchronously
     if (user) {
       emailService.sendApplicationSubmittedEmail({
         email: user.email,
@@ -146,6 +147,14 @@ exports.applyForAward = async (req, res) => {
         tier: award.tier,
         applicationId: application.id
       }).catch(err => console.error('Failed sending nomination confirmation email:', err.message));
+
+      createUserNotification({
+        userId,
+        title: 'Nomination Submitted',
+        message: `Your nomination for ${award.title} has been submitted for review.`,
+        type: 'SUBMISSION',
+        link: '/dashboard'
+      });
     }
 
     return res.status(201).json({

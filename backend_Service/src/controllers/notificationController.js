@@ -1,87 +1,80 @@
-const { Notification } = require('../models');
+const { Notification, NotificationRead, User } = require('../models');
 const { Op } = require('sequelize');
+
+const VALID_TYPES = ['SUBMISSION', 'REFEREE', 'REVIEW', 'AWARD', 'SPONSOR', 'INFO'];
+
+exports.createUserNotification = async ({ userId, title, message, type = 'INFO', link = '/dashboard' }) => {
+  try {
+    if (!userId || !title || !message) return null;
+    return await Notification.create({
+      user_id: userId,
+      title,
+      message,
+      type: VALID_TYPES.includes(type) ? type : 'INFO',
+      link,
+      is_read: false,
+      read_by: []
+    });
+  } catch (err) {
+    console.error('Failed creating user notification:', err.message);
+    return null;
+  }
+};
 
 exports.getNotifications = async (req, res) => {
   try {
-    const userId = req.user?.id || null;
-
-    // Seed realistic initial alerts ONLY if the database table itself is completely empty
-    const totalCount = await Notification.count();
-    if (totalCount === 0) {
-      const initialAlerts = [
-        {
-          user_id: null,
-          title: 'Nomination Cycle 2027 Open',
-          message: 'The Continental Academic Jury is now accepting nominations for the 2027 African Academic Laureate Honors.',
-          type: 'AWARD',
-          link: '/awards',
-          is_read: false,
-          read_by: []
-        },
-        {
-          user_id: null,
-          title: 'Crossref & ORCID Sync Active',
-          message: 'You can now auto-verify DOIs and import your research works directly from Crossref and ORCID.',
-          type: 'INFO',
-          link: '/awards/apply',
-          is_read: false,
-          read_by: []
-        },
-        {
-          user_id: null,
-          title: 'Mastercard Foundation Scholars Initiative',
-          message: 'New continental STEM capacity grant partnership launched. Check out the sponsor initiatives.',
-          type: 'SPONSOR',
-          link: '/dashboard',
-          is_read: false,
-          read_by: []
-        }
-      ];
-
-      for (const alert of initialAlerts) {
-        await Notification.create(alert);
-      }
-    }
-
-    // Query notifications:
-    // Logged-in user: get direct personal notifications for this user OR broadcast notifications (user_id is NULL)
-    // Guest: only get broadcast notifications (user_id is NULL)
-    const where = userId
-      ? { [Op.or]: [{ user_id: userId }, { user_id: null }] }
-      : { user_id: null };
+    const userId = req.user.id;
 
     const notifications = await Notification.findAll({
-      where,
+      where: {
+        [Op.or]: [{ user_id: userId }, { user_id: null }]
+      },
       order: [['createdAt', 'DESC']],
-      limit: 20
+      limit: 25
     });
 
-    // Format notifications with personalized is_read status for this specific user
-    const formatted = notifications.map(n => {
+    const broadcastIds = notifications
+      .filter((n) => n.user_id === null)
+      .map((n) => n.id);
+
+    let readBroadcastIds = new Set();
+    if (broadcastIds.length > 0) {
+      const readRows = await NotificationRead.findAll({
+        where: {
+          user_id: userId,
+          notification_id: { [Op.in]: broadcastIds }
+        },
+        attributes: ['notification_id']
+      });
+      readBroadcastIds = new Set(readRows.map((r) => r.notification_id));
+    }
+
+    const formatted = notifications.map((n) => {
       const item = n.toJSON ? n.toJSON() : { ...n };
-      let readList = [];
+      let legacyRead = false;
       if (Array.isArray(item.read_by)) {
-        readList = item.read_by;
+        legacyRead = item.read_by.includes(userId);
       } else if (typeof item.read_by === 'string') {
-        try { readList = JSON.parse(item.read_by); } catch (_) { readList = []; }
-      }
-      
-      let isReadForThisUser = false;
-      if (item.user_id && userId && item.user_id === userId) {
-        // Direct personal notification
-        isReadForThisUser = Boolean(item.is_read);
-      } else if (userId && readList.includes(userId)) {
-        // Broadcast notification read by this user
-        isReadForThisUser = true;
+        try {
+          const parsed = JSON.parse(item.read_by);
+          legacyRead = Array.isArray(parsed) && parsed.includes(userId);
+        } catch (_) {
+          legacyRead = false;
+        }
       }
 
+      const isReadForUser = item.user_id !== null
+        ? Boolean(item.is_read)
+        : (readBroadcastIds.has(item.id) || legacyRead);
+
+      const { read_by: _omitted, ...safeItem } = item;
       return {
-        ...item,
-        is_read: isReadForThisUser
+        ...safeItem,
+        is_read: isReadForUser
       };
     });
 
-    const unreadCount = formatted.filter(n => !n.is_read).length;
+    const unreadCount = formatted.filter((n) => !n.is_read).length;
 
     return res.json({
       success: true,
@@ -97,41 +90,37 @@ exports.getNotifications = async (req, res) => {
 exports.markAsRead = async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user?.id || null;
+    const userId = req.user.id;
     const notification = await Notification.findByPk(id);
 
     if (!notification) {
       return res.status(404).json({ success: false, message: 'Notification not found' });
     }
 
-    if (notification.user_id && userId && notification.user_id === userId) {
-      // Direct personal notification for this user
-      notification.is_read = true;
-      await notification.save();
-    } else if (userId) {
-      // Broadcast notification: record this user in read_by array so others remain unaffected
-      let existing = [];
-      if (Array.isArray(notification.read_by)) {
-        existing = [...notification.read_by];
-      } else if (typeof notification.read_by === 'string') {
-        try { existing = JSON.parse(notification.read_by); } catch (_) { existing = []; }
+    if (notification.user_id !== null) {
+      if (notification.user_id !== userId) {
+        return res.status(403).json({ success: false, message: 'Unauthorized to access this notification' });
       }
-      if (!existing.includes(userId)) {
-        existing.push(userId);
-        notification.read_by = existing;
-        notification.changed('read_by', true);
+      if (!notification.is_read) {
+        notification.is_read = true;
         await notification.save();
       }
     } else {
-      notification.is_read = true;
-      await notification.save();
+      await NotificationRead.findOrCreate({
+        where: { notification_id: notification.id, user_id: userId },
+        defaults: { read_at: new Date() }
+      });
     }
-    
+
+    const { read_by: _omitted, ...safeNotification } = notification.toJSON
+      ? notification.toJSON()
+      : notification;
+
     return res.json({
       success: true,
       message: 'Notification marked as read',
       notification: {
-        ...(notification.toJSON ? notification.toJSON() : notification),
+        ...safeNotification,
         is_read: true
       }
     });
@@ -143,33 +132,29 @@ exports.markAsRead = async (req, res) => {
 
 exports.markAllAsRead = async (req, res) => {
   try {
-    const userId = req.user?.id || null;
-    if (userId) {
-      // 1. Mark personal notifications as read
-      await Notification.update(
-        { is_read: true },
-        { where: { user_id: userId } }
-      );
+    const userId = req.user.id;
 
-      // 2. Add userId to read_by on all broadcast notifications without marking them read for other users
-      const broadcasts = await Notification.findAll({
-        where: { user_id: null }
-      });
-      for (const b of broadcasts) {
-        let existing = [];
-        if (Array.isArray(b.read_by)) {
-          existing = [...b.read_by];
-        } else if (typeof b.read_by === 'string') {
-          try { existing = JSON.parse(b.read_by); } catch (_) { existing = []; }
-        }
-        if (!existing.includes(userId)) {
-          existing.push(userId);
-          b.read_by = existing;
-          b.changed('read_by', true);
-          await b.save();
-        }
-      }
+    await Notification.update(
+      { is_read: true },
+      { where: { user_id: userId, is_read: false } }
+    );
+
+    const broadcasts = await Notification.findAll({
+      where: { user_id: null },
+      attributes: ['id']
+    });
+
+    if (broadcasts.length > 0) {
+      await NotificationRead.bulkCreate(
+        broadcasts.map((b) => ({
+          notification_id: b.id,
+          user_id: userId,
+          read_at: new Date()
+        })),
+        { ignoreDuplicates: true }
+      );
     }
+
     return res.json({ success: true, message: 'All notifications marked as read' });
   } catch (error) {
     console.error('Error in markAllAsRead:', error);
@@ -181,22 +166,36 @@ exports.markAllAsRead = async (req, res) => {
 exports.createNotification = async (req, res) => {
   try {
     const { title, message, type, link, target_user_id } = req.body;
-    if (!title || !message) {
-      return res.status(400).json({ success: false, message: 'Title and Message are required.' });
+    if (!title || !title.trim() || !message || !message.trim()) {
+      return res.status(400).json({ success: false, message: 'Title and message are required.' });
+    }
+
+    let resolvedUserId = null;
+    if (target_user_id !== null && target_user_id !== undefined && String(target_user_id).trim() !== '') {
+      const parsedId = Number(target_user_id);
+      if (!Number.isInteger(parsedId) || parsedId <= 0) {
+        return res.status(400).json({ success: false, message: 'Invalid target user ID.' });
+      }
+      const targetUser = await User.findByPk(parsedId, { attributes: ['id'] });
+      if (!targetUser) {
+        return res.status(404).json({ success: false, message: 'Target user not found.' });
+      }
+      resolvedUserId = parsedId;
     }
 
     const newNotification = await Notification.create({
-      user_id: target_user_id || null, // null means broadcast to all users
-      title,
-      message,
-      type: type || 'INFO',
-      link: link || '/dashboard',
-      is_read: false
+      user_id: resolvedUserId,
+      title: title.trim(),
+      message: message.trim(),
+      type: VALID_TYPES.includes(type) ? type : 'INFO',
+      link: link && link.trim() ? link.trim() : '/dashboard',
+      is_read: false,
+      read_by: []
     });
 
     res.status(201).json({
       success: true,
-      message: 'Notification successfully broadcasted to users!',
+      message: 'Notification published.',
       notification: newNotification
     });
   } catch (error) {

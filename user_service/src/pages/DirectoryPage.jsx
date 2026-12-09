@@ -217,6 +217,7 @@ export default function DirectoryPage({ setActiveTab }) {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(12);
   const [total, setTotal] = useState(0);
+  const [directoryTotal, setDirectoryTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [showRankSheet, setShowRankSheet] = useState(false);
@@ -268,6 +269,7 @@ export default function DirectoryPage({ setActiveTab }) {
       const cached = directoryClientCache.get(cacheKey);
       setScholars(cached.scholars || []);
       setTotal(cached.total || 0);
+      setDirectoryTotal(cached.directoryTotal ?? cached.total ?? 0);
       setTotalPages(cached.totalPages || 1);
       setPage(cached.page || 1);
       setLoading(false);
@@ -288,6 +290,7 @@ export default function DirectoryPage({ setActiveTab }) {
         const payload = {
           scholars: res.data.scholars || [],
           total: res.data.total || 0,
+          directoryTotal: res.data.directoryTotal ?? res.data.total ?? 0,
           totalPages: res.data.totalPages || 1,
           page: res.data.page || 1
         };
@@ -300,6 +303,7 @@ export default function DirectoryPage({ setActiveTab }) {
 
         setScholars(payload.scholars);
         setTotal(payload.total);
+        setDirectoryTotal(payload.directoryTotal);
         setTotalPages(payload.totalPages);
         setPage(payload.page);
       }
@@ -407,9 +411,19 @@ export default function DirectoryPage({ setActiveTab }) {
       {/* Directory Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-            Scholars Directory
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              Scholars Directory
+            </h1>
+            {directoryTotal > 0 && (
+              <span className="text-sm font-bold text-slate-600 tabular-nums">
+                {directoryTotal.toLocaleString()} {directoryTotal === 1 ? 'scholar' : 'scholars'}
+                {(country || university || search || category !== 'ALL' || citationTier) && total !== directoryTotal
+                  ? ` · ${total.toLocaleString()} matching`
+                  : ''}
+              </span>
+            )}
+          </div>
           <p className="text-sm text-slate-600 mt-1">
             Verified researchers, department heads, and faculty chairs across African universities.
           </p>

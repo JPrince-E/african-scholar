@@ -167,9 +167,11 @@ exports.getMyProfile = async (req, res) => {
 // Directory in-memory caching for ultra-fast response times
 const directoryCache = new Map();
 const DIRECTORY_CACHE_TTL = 20 * 1000; // 20 seconds
+let directoryTotalCache = { value: null, timestamp: 0 };
 
 exports.clearDirectoryCache = () => {
   directoryCache.clear();
+  directoryTotalCache = { value: null, timestamp: 0 };
 };
 
 
@@ -337,6 +339,19 @@ exports.getPublicDirectory = async (req, res) => {
       ]
     });
 
+    let directoryTotal = count;
+    const hasFilters = Reflect.ownKeys(where).length > 0;
+    if (hasFilters) {
+      if (directoryTotalCache.value !== null && Date.now() - directoryTotalCache.timestamp < DIRECTORY_CACHE_TTL) {
+        directoryTotal = directoryTotalCache.value;
+      } else {
+        directoryTotal = await ScholarProfile.count();
+        directoryTotalCache = { value: directoryTotal, timestamp: Date.now() };
+      }
+    } else {
+      directoryTotalCache = { value: count, timestamp: Date.now() };
+    }
+
     const formattedScholars = scholars.map((s, idx) => ({
       ...formatProfile(s),
       rank: offset + idx + 1
@@ -345,6 +360,7 @@ exports.getPublicDirectory = async (req, res) => {
     const responseData = {
       success: true,
       total: count,
+      directoryTotal,
       page: safePage,
       totalPages: Math.max(1, Math.ceil(count / safeLimit)),
       scholars: formattedScholars

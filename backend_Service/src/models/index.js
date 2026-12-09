@@ -8,6 +8,7 @@ const Advertisement = require('./Advertisement');
 const RefereeEndorsement = require('./RefereeEndorsement');
 const JuryReview = require('./JuryReview');
 const Notification = require('./Notification');
+const NotificationRead = require('./NotificationRead');
 
 // Relationships
 User.hasOne(ScholarProfile, { foreignKey: 'user_id', as: 'profile', onDelete: 'CASCADE' });
@@ -28,6 +29,11 @@ JuryReview.belongsTo(AwardApplication, { foreignKey: 'application_id', as: 'appl
 User.hasMany(Notification, { foreignKey: 'user_id', as: 'notifications', onDelete: 'CASCADE' });
 Notification.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
+Notification.hasMany(NotificationRead, { foreignKey: 'notification_id', as: 'reads', onDelete: 'CASCADE' });
+NotificationRead.belongsTo(Notification, { foreignKey: 'notification_id', as: 'notification' });
+User.hasMany(NotificationRead, { foreignKey: 'user_id', as: 'notificationReads', onDelete: 'CASCADE' });
+NotificationRead.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
 User.hasMany(Advertisement, { foreignKey: 'user_id', as: 'advertisements', onDelete: 'SET NULL' });
 Advertisement.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
@@ -41,6 +47,7 @@ module.exports = {
   Advertisement,
   RefereeEndorsement,
   JuryReview,
-  Notification
+  Notification,
+  NotificationRead
 };
 
