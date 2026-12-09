@@ -588,9 +588,7 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {topScholars.map((scholar, idx) => {
-            const scholarRank = scholar.rank || idx + 1;
-            return (
+          {topScholars.map((scholar) => (
             <div
               key={scholar.id}
               className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft-xl hover:shadow-xl transition flex flex-col justify-between"
@@ -607,15 +605,10 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     className="w-16 h-16 rounded-2xl object-cover border-2 border-brand-100 shadow-md bg-slate-900"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-mono font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
-                        Rank #{scholarRank}
-                      </span>
-                      <span className="text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
-                        {scholar.title} ({scholar.highest_degree})
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-slate-900 mt-1 truncate">
+                    <span className="text-[11px] font-semibold text-brand-700">
+                      {scholar.title} · {scholar.highest_degree}
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900 mt-0.5 truncate">
                       {scholar.first_name} {scholar.surname}
                     </h3>
                     <p className="text-xs text-slate-600 truncate">{scholar.university_name}</p>
@@ -653,8 +646,7 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                 </button>
               </div>
             </div>
-            );
-          })}
+          ))}
         </div>
       </section>
 

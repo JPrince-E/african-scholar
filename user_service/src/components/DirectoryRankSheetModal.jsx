@@ -163,10 +163,10 @@ export default function DirectoryRankSheetModal({
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold">
-                Ranked Scholar Index Sheet — Grouped by 1,000s
+                Scholars Directory — Full Index
               </h2>
               <p className="text-[11px] text-slate-400">
-                Ranked by <span className="text-slate-200 font-semibold">{sortLabel}</span> · Showing ranks{' '}
+                Sorted by <span className="text-slate-200 font-semibold">{sortLabel}</span> · Showing{' '}
                 <span className="text-white font-semibold">
                   {sheetData.startRank.toLocaleString()}–{sheetData.endRank.toLocaleString()}
                 </span>{' '}
@@ -183,7 +183,7 @@ export default function DirectoryRankSheetModal({
               className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-slate-200 inline-flex items-center space-x-1.5 border border-slate-700 transition"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export Band CSV</span>
+              <span>Export CSV</span>
             </button>
             <button
               type="button"
@@ -199,10 +199,10 @@ export default function DirectoryRankSheetModal({
         {/* 1,000-Scholar Band Selector & Quick Filter Toolbar */}
         <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-3 space-y-2.5 shrink-0 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Band Picker (Thousands Groups) */}
+            {/* Band Picker */}
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1">
-                Rank Band (1,000s):
+                Range:
               </span>
 
               {totalBands <= 8 ? (
@@ -297,7 +297,7 @@ export default function DirectoryRankSheetModal({
                 type="text"
                 value={quickFilter}
                 onChange={(e) => setQuickFilter(e.target.value)}
-                placeholder="Filter inside this 1,000-scholar band (name, university, country)..."
+                placeholder="Filter list by name, university, or country..."
                 className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-hidden focus:border-azure-500"
               />
             </div>
