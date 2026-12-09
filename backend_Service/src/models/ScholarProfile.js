@@ -199,7 +199,14 @@ const ScholarProfile = sequelize.define('ScholarProfile', {
 }, {
   timestamps: true,
   underscored: true,
-  tableName: 'scholar_profiles'
+  tableName: 'scholar_profiles',
+  indexes: [
+    { name: 'idx_scholar_profiles_citations', fields: [{ name: 'citations_count', order: 'DESC' }] },
+    { name: 'idx_scholar_profiles_hindex', fields: [{ name: 'google_h_index', order: 'DESC' }] },
+    { name: 'idx_scholar_profiles_pubs', fields: [{ name: 'publications_count', order: 'DESC' }] },
+    { name: 'idx_scholar_profiles_country', fields: ['country'] },
+    { name: 'idx_scholar_profiles_university', fields: ['university_name'] }
+  ]
 });
 
 module.exports = ScholarProfile;

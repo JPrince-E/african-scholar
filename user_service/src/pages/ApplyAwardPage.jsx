@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from './AwardsPage';
+import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from '../utils/awardsData';
 import { ensurePaystackLoaded } from '../utils/paystack';
 
 const parseJsonArray = (val) => {

@@ -1,4 +1,5 @@
 const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
@@ -24,6 +25,9 @@ const seoRoutes = require('./routes/seoRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Compress all JSON/text responses for fast page & directory loading
+app.use(compression({ threshold: 1024 }));
 
 // CORS setup supporting both user and admin portals and subdomains
 const allowedOrigins = [
@@ -65,6 +69,14 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Public read-only catalog cache headers for fast client & CDN repeat loads
+app.use(['/api/awards', '/api/sponsors', '/api/analytics/continental-stats'], (req, res, next) => {
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+  }
+  next();
+});
+
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/profiles', profileRoutes);
@@ -101,6 +113,23 @@ const startServer = async () => {
     // Sync database schema (alter ensures columns and tables are created without dropping)
     await sequelize.sync({ alter: false });
     console.log('✅ Database models synchronized.');
+
+    // Ensure high-speed ranking & directory filter indexes exist without blocking boot
+    const dialect = sequelize.getDialect();
+    if (dialect === 'postgres' || dialect === 'sqlite') {
+      const indexSqls = [
+        'CREATE INDEX IF NOT EXISTS idx_scholar_profiles_citations ON scholar_profiles (citations_count DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_scholar_profiles_hindex ON scholar_profiles (google_h_index DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_scholar_profiles_pubs ON scholar_profiles (publications_count DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_scholar_profiles_country ON scholar_profiles (country)',
+        'CREATE INDEX IF NOT EXISTS idx_scholar_profiles_university ON scholar_profiles (university_name)'
+      ];
+      for (const sql of indexSqls) {
+        await sequelize.query(sql).catch((err) => {
+          console.warn('Index setup notice:', err.message);
+        });
+      }
+    }
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Pan-African Scholars API running on http://0.0.0.0:${PORT}`);

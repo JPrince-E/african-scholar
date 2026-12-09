@@ -173,7 +173,95 @@ exports.clearDirectoryCache = () => {
 };
 
 
-// Public directory of scholars with search and filters
+const VALID_SORT_FIELDS = ['citations_count', 'publications_count', 'google_h_index', 'created_at'];
+
+function buildDirectoryWhere({
+  search = '',
+  country = '',
+  university = '',
+  discipline = '',
+  title = '',
+  category = '',
+  citationTier = '',
+  sdg = ''
+}) {
+  const isPostgres = ScholarProfile.sequelize.getDialect() === 'postgres';
+  const matchOp = isPostgres ? Op.iLike : Op.like;
+  const conditions = [];
+
+  if (country && country.trim()) {
+    conditions.push({ country: { [matchOp]: `%${country.trim()}%` } });
+  }
+  if (university && university.trim()) {
+    conditions.push({ university_name: { [matchOp]: `%${university.trim()}%` } });
+  }
+  if (discipline && discipline.trim()) {
+    conditions.push({ discipline: { [matchOp]: `%${discipline.trim()}%` } });
+  }
+  if (title && title.trim()) {
+    conditions.push({ title: title.trim() });
+  }
+
+  if (citationTier === '10000') {
+    conditions.push({ citations_count: { [Op.gte]: 10000 } });
+  } else if (citationTier === '5000') {
+    conditions.push({ citations_count: { [Op.gte]: 5000 } });
+  } else if (citationTier === '1000') {
+    conditions.push({ citations_count: { [Op.gte]: 1000 } });
+  } else if (citationTier === 'H20') {
+    conditions.push({ google_h_index: { [Op.gte]: 20 } });
+  }
+
+  if (category === 'PROFESSORIAL') {
+    conditions.push({
+      title: { [Op.in]: ['Full Prof', 'Associate Prof', 'Assistant Prof'] }
+    });
+  } else if (category === 'DOCTORAL') {
+    conditions.push({
+      [Op.or]: [
+        { title: 'Dr' },
+        { highest_degree: { [Op.in]: ['PhD', 'DSc'] } }
+      ]
+    });
+  }
+
+  if (sdg && sdg.trim()) {
+    conditions.push({
+      [Op.or]: [
+        { discipline: { [matchOp]: `%${sdg.trim()}%` } },
+        { research_focus: { [matchOp]: `%${sdg.trim()}%` } }
+      ]
+    });
+  }
+
+  if (search && search.trim()) {
+    const q = search.trim();
+    conditions.push({
+      [Op.or]: [
+        { first_name: { [matchOp]: `%${q}%` } },
+        { surname: { [matchOp]: `%${q}%` } },
+        { university_name: { [matchOp]: `%${q}%` } },
+        { discipline: { [matchOp]: `%${q}%` } },
+        { research_focus: { [matchOp]: `%${q}%` } }
+      ]
+    });
+  }
+
+  return conditions.length > 0 ? { [Op.and]: conditions } : {};
+}
+
+function buildDirectoryOrder(sortBy = 'citations_count', order = 'DESC') {
+  const sortField = VALID_SORT_FIELDS.includes(sortBy) ? sortBy : 'citations_count';
+  const sortOrder = String(order).toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+  return [
+    [sortField, sortOrder],
+    ['google_h_index', 'DESC'],
+    ['publications_count', 'DESC'],
+    ['id', 'ASC']
+  ];
+}
+
+// Public directory of scholars with search, filters, and citation ranking
 exports.getPublicDirectory = async (req, res) => {
   try {
     const {
@@ -191,89 +279,55 @@ exports.getPublicDirectory = async (req, res) => {
       limit = 12
     } = req.query;
 
-    const cacheKey = JSON.stringify({ search, country, university, discipline, title, category, citationTier, sdg, sortBy, order, page, limit });
+    const safePage = Math.max(1, parseInt(page, 10) || 1);
+    const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 12));
+
+    const cacheKey = JSON.stringify({ search, country, university, discipline, title, category, citationTier, sdg, sortBy, order, page: safePage, limit: safeLimit });
     const cached = directoryCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     if (cached && Date.now() - cached.timestamp < DIRECTORY_CACHE_TTL) {
       return res.json(cached.data);
     }
 
-    const isPostgres = ScholarProfile.sequelize.getDialect() === 'postgres';
-    const matchOp = isPostgres ? Op.iLike : Op.like;
-    const conditions = [];
-
-    if (country && country.trim()) {
-      conditions.push({ country: { [matchOp]: `%${country.trim()}%` } });
-    }
-    if (university && university.trim()) {
-      conditions.push({ university_name: { [matchOp]: `%${university.trim()}%` } });
-    }
-    if (discipline && discipline.trim()) {
-      conditions.push({ discipline: { [matchOp]: `%${discipline.trim()}%` } });
-    }
-    if (title && title.trim()) {
-      conditions.push({ title: title.trim() });
-    }
-
-    if (citationTier === '10000') {
-      conditions.push({ citations_count: { [Op.gte]: 10000 } });
-    } else if (citationTier === '5000') {
-      conditions.push({ citations_count: { [Op.gte]: 5000 } });
-    } else if (citationTier === '1000') {
-      conditions.push({ citations_count: { [Op.gte]: 1000 } });
-    } else if (citationTier === 'H20') {
-      conditions.push({ google_h_index: { [Op.gte]: 20 } });
-    }
-
-    // Category filter: 'title' and 'highest_degree' are Postgres ENUM types
-    // Use Op.in with valid enum literals to prevent operator does not exist errors
-    if (category === 'PROFESSORIAL') {
-      conditions.push({
-        title: { [Op.in]: ['Full Prof', 'Associate Prof', 'Assistant Prof'] }
-      });
-    } else if (category === 'DOCTORAL') {
-      conditions.push({
-        [Op.or]: [
-          { title: 'Dr' },
-          { highest_degree: { [Op.in]: ['PhD', 'DSc'] } }
-        ]
-      });
-    }
-
-    if (sdg && sdg.trim()) {
-      conditions.push({
-        [Op.or]: [
-          { discipline: { [matchOp]: `%${sdg.trim()}%` } },
-          { research_focus: { [matchOp]: `%${sdg.trim()}%` } }
-        ]
-      });
-    }
-
-    if (search && search.trim()) {
-      const q = search.trim();
-      conditions.push({
-        [Op.or]: [
-          { first_name: { [matchOp]: `%${q}%` } },
-          { surname: { [matchOp]: `%${q}%` } },
-          { university_name: { [matchOp]: `%${q}%` } },
-          { discipline: { [matchOp]: `%${q}%` } },
-          { research_focus: { [matchOp]: `%${q}%` } }
-        ]
-      });
-    }
-
-    const where = conditions.length > 0 ? { [Op.and]: conditions } : {};
-
-    const offset = (Math.max(1, parseInt(page)) - 1) * parseInt(limit);
-    const validSortFields = ['citations_count', 'publications_count', 'google_h_index', 'created_at'];
-    const sortField = validSortFields.includes(sortBy) ? sortBy : 'citations_count';
-    const sortOrder = order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+    const where = buildDirectoryWhere({ search, country, university, discipline, title, category, citationTier, sdg });
+    const offset = (safePage - 1) * safeLimit;
+    const orderClause = buildDirectoryOrder(sortBy, order);
 
     const { count, rows: scholars } = await ScholarProfile.findAndCountAll({
       where,
-      limit: parseInt(limit),
+      limit: safeLimit,
       offset,
-      order: [[sortField, sortOrder]],
+      order: orderClause,
       distinct: true,
+      attributes: [
+        'id',
+        'user_id',
+        'title',
+        'highest_degree',
+        'first_name',
+        'initials',
+        'surname',
+        'nationality',
+        'official_email',
+        'bio',
+        'university_name',
+        'campus',
+        'city',
+        'country',
+        'discipline',
+        'research_focus',
+        'citations_count',
+        'publications_count',
+        'google_h_index',
+        'google_i10_index',
+        'phd_count',
+        'msc_count',
+        'mentees_count',
+        'postdocs_count',
+        'conferences_count',
+        'patents_count',
+        'created_at'
+      ],
       include: [
         {
           model: User,
@@ -283,16 +337,20 @@ exports.getPublicDirectory = async (req, res) => {
       ]
     });
 
+    const formattedScholars = scholars.map((s, idx) => ({
+      ...formatProfile(s),
+      rank: offset + idx + 1
+    }));
+
     const responseData = {
       success: true,
       total: count,
-      page: parseInt(page),
-      totalPages: Math.ceil(count / parseInt(limit)),
-      scholars: scholars.map(formatProfile)
+      page: safePage,
+      totalPages: Math.max(1, Math.ceil(count / safeLimit)),
+      scholars: formattedScholars
     };
 
     directoryCache.set(cacheKey, { timestamp: Date.now(), data: responseData });
-    // Keep directory cache size reasonable
     if (directoryCache.size > 200) {
       const oldestKey = directoryCache.keys().next().value;
       directoryCache.delete(oldestKey);
@@ -301,6 +359,103 @@ exports.getPublicDirectory = async (req, res) => {
     return res.json(responseData);
   } catch (error) {
     console.error('Error fetching directory:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Lightweight Ranked Sheet Endpoint grouped in bands of 1,000 for 100k+ scholar scalability
+exports.getDirectorySheet = async (req, res) => {
+  try {
+    const {
+      search = '',
+      country = '',
+      university = '',
+      discipline = '',
+      title = '',
+      category = '',
+      citationTier = '',
+      sdg = '',
+      sortBy = 'citations_count',
+      order = 'DESC',
+      band = 1,
+      bandSize = 1000
+    } = req.query;
+
+    const safeBand = Math.max(1, parseInt(band, 10) || 1);
+    const safeBandSize = Math.min(1000, Math.max(50, parseInt(bandSize, 10) || 1000));
+    const cacheKey = `sheet:${JSON.stringify({ search, country, university, discipline, title, category, citationTier, sdg, sortBy, order, band: safeBand, bandSize: safeBandSize })}`;
+
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    const cached = directoryCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < DIRECTORY_CACHE_TTL) {
+      return res.json(cached.data);
+    }
+
+    const where = buildDirectoryWhere({ search, country, university, discipline, title, category, citationTier, sdg });
+    const offset = (safeBand - 1) * safeBandSize;
+    const orderClause = buildDirectoryOrder(sortBy, order);
+
+    const [total, rows] = await Promise.all([
+      ScholarProfile.count({ where }),
+      ScholarProfile.findAll({
+        where,
+        limit: safeBandSize,
+        offset,
+        order: orderClause,
+        raw: true,
+        nest: true,
+        attributes: [
+          'id',
+          'user_id',
+          'title',
+          'highest_degree',
+          'first_name',
+          'initials',
+          'surname',
+          'official_email',
+          'university_name',
+          'country',
+          'discipline',
+          'citations_count',
+          'publications_count',
+          'google_h_index',
+          'google_i10_index'
+        ],
+        include: [
+          {
+            model: User,
+            as: 'user',
+            attributes: ['email', 'is_verified']
+          }
+        ]
+      })
+    ]);
+
+    const rankedRows = rows.map((r, idx) => ({
+      ...r,
+      rank: offset + idx + 1
+    }));
+
+    const responseData = {
+      success: true,
+      total,
+      band: safeBand,
+      bandSize: safeBandSize,
+      totalBands: Math.max(1, Math.ceil(total / safeBandSize)),
+      startRank: total > 0 ? offset + 1 : 0,
+      endRank: offset + rankedRows.length,
+      scholars: rankedRows
+    };
+
+    directoryCache.set(cacheKey, { timestamp: Date.now(), data: responseData });
+    if (directoryCache.size > 200) {
+      const oldestKey = directoryCache.keys().next().value;
+      directoryCache.delete(oldestKey);
+    }
+
+    return res.json(responseData);
+  } catch (error) {
+    console.error('Error fetching directory sheet:', error);
     return res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -392,6 +547,7 @@ const FILTER_OPTIONS_TTL = 10 * 60 * 1000; // 10 minutes
 // Summary metrics of professors by country and universities for directory filters
 exports.getFilterOptions = async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=600');
     if (cachedFilterOptions && Date.now() - cachedFilterOptionsTime < FILTER_OPTIONS_TTL) {
       return res.json(cachedFilterOptions);
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import {
   Search,
   Filter,
@@ -22,13 +22,16 @@ import {
   List,
   SlidersHorizontal,
   ArrowUpDown,
-  RotateCcw
+  RotateCcw,
+  Table
 } from 'lucide-react';
 import api from '../services/api';
 import SponsorBanner from '../components/SponsorBanner';
 import SidebarSponsorBanner from '../components/SidebarSponsorBanner';
 import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
 import { toScholarSlug } from '../utils/seo';
+
+const DirectoryRankSheetModal = lazy(() => import('../components/DirectoryRankSheetModal'));
 
 export const isAcademicVerified = (email) => {
   if (!email) return false;
@@ -216,6 +219,8 @@ export default function DirectoryPage({ setActiveTab }) {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [showRankSheet, setShowRankSheet] = useState(false);
+  const [jumpPageInput, setJumpPageInput] = useState('');
 
   // Filters (Priority Themes completely removed)
   const [search, setSearch] = useState('');
@@ -372,6 +377,31 @@ export default function DirectoryPage({ setActiveTab }) {
     setPage(1);
   };
 
+  const handleOpenScholarBio = async (scholar) => {
+    setSelectedScholar(scholar);
+    // Hydrate full profile details if opened from a slim record (e.g. Rank Sheet)
+    if (!scholar.present_positions && !scholar.bio && scholar.id) {
+      try {
+        const res = await api.get(`/profiles/${scholar.id}`);
+        if (res.data?.success && res.data.scholar) {
+          setSelectedScholar((prev) =>
+            prev && prev.id === scholar.id ? { ...prev, ...res.data.scholar } : prev
+          );
+        }
+      } catch (err) {
+        console.error('Failed hydrating full scholar bio:', err);
+      }
+    }
+  };
+
+  const handleJumpPage = (e) => {
+    e.preventDefault();
+    const target = parseInt(jumpPageInput, 10);
+    if (!target || target < 1 || target > totalPages) return;
+    handlePageChange(target);
+    setJumpPageInput('');
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8" ref={directoryTopRef}>
       {/* Directory Page Header */}
@@ -389,7 +419,17 @@ export default function DirectoryPage({ setActiveTab }) {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Quick Rank Sheet (Grouped by 1,000s) Button */}
+          <button
+            type="button"
+            onClick={() => setShowRankSheet(true)}
+            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition inline-flex items-center space-x-1.5 shadow-xs"
+          >
+            <Table className="w-3.5 h-3.5 text-coral-400" />
+            <span>View All in Sheet (By 1,000s)</span>
+          </button>
+
           {/* View Mode Toggle: Grid vs Compact List */}
           <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
             <button
@@ -571,7 +611,16 @@ export default function DirectoryPage({ setActiveTab }) {
           )}
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowRankSheet(true)}
+            className="text-xs font-bold text-azure-700 hover:text-azure-800 underline underline-offset-2 inline-flex items-center gap-1"
+          >
+            <Table className="w-3.5 h-3.5" />
+            <span>Open Ranked Sheet (1,000s)</span>
+          </button>
+          <span className="text-slate-300">|</span>
           <span className="text-slate-400 font-semibold">Per page:</span>
           {[12, 24, 48].map((size) => (
             <button
@@ -614,23 +663,38 @@ export default function DirectoryPage({ setActiveTab }) {
             /* COMPACT LIST / TABLE VIEW (Fast Scanning for Voluminous Records) */
             <div className="bg-white rounded-3xl border border-slate-200 shadow-soft-xl overflow-hidden divide-y divide-slate-100">
               <div className="bg-slate-50/80 px-5 py-3 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider grid grid-cols-12 gap-3 items-center">
-                <div className="col-span-12 sm:col-span-5">Scholar & Institution</div>
+                <div className="col-span-2 sm:col-span-1">Rank</div>
+                <div className="col-span-10 sm:col-span-4">Scholar & Institution</div>
                 <div className="hidden sm:block col-span-3">Discipline</div>
                 <div className="hidden sm:block col-span-2 text-right">Metrics</div>
                 <div className="hidden sm:block col-span-2 text-right">Action</div>
               </div>
 
-              {scholars.map((scholar) => (
+              {scholars.map((scholar, idx) => {
+                const scholarRank = scholar.rank || (page - 1) * limit + idx + 1;
+                return (
                 <div
                   key={scholar.id}
                   className="px-5 py-3.5 hover:bg-slate-50/80 transition grid grid-cols-12 gap-3 items-center group"
                 >
+                  {/* Citation Rank */}
+                  <div className="col-span-2 sm:col-span-1">
+                    <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-md font-mono text-xs font-black ${
+                      scholarRank <= 3
+                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}>
+                      #{scholarRank.toLocaleString()}
+                    </span>
+                  </div>
+
                   {/* Scholar Identity */}
-                  <div className="col-span-12 sm:col-span-5 flex items-center space-x-3 min-w-0">
+                  <div className="col-span-10 sm:col-span-4 flex items-center space-x-3 min-w-0">
                     <img
                       src={scholar.user?.avatar_url || '/default-avatar.svg'}
                       alt={scholar.surname}
                       loading="lazy"
+                      decoding="async"
                       onError={(e) => { e.currentTarget.src = '/default-avatar.svg'; }}
                       className="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-900"
                     />
@@ -678,19 +742,22 @@ export default function DirectoryPage({ setActiveTab }) {
                   <div className="col-span-12 sm:col-span-2 text-right">
                     <button
                       type="button"
-                      onClick={() => setSelectedScholar(scholar)}
+                      onClick={() => handleOpenScholarBio(scholar)}
                       className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-bold transition inline-flex items-center justify-center"
                     >
                       <span>View Profile</span>
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             /* GRID CARD VIEW */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {scholars.map((scholar) => (
+              {scholars.map((scholar, idx) => {
+                const scholarRank = scholar.rank || (page - 1) * limit + idx + 1;
+                return (
                 <div
                   key={scholar.id}
                   className="bg-white rounded-3xl p-6 border border-slate-200 shadow-soft-xl hover:shadow-xl hover:border-azure-300 transition-all flex flex-col justify-between group"
@@ -702,11 +769,19 @@ export default function DirectoryPage({ setActiveTab }) {
                         src={scholar.user?.avatar_url || '/default-avatar.svg'}
                         alt={scholar.surname}
                         loading="lazy"
+                        decoding="async"
                         onError={(e) => { e.currentTarget.src = '/default-avatar.svg'; }}
                         className="w-16 h-16 rounded-2xl object-cover border-2 border-azure-100 shadow-md group-hover:scale-105 transition bg-slate-900 shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                          <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded-full border ${
+                            scholarRank <= 3
+                              ? 'bg-amber-100 text-amber-900 border-amber-300'
+                              : 'bg-slate-900 text-white border-slate-900'
+                          }`}>
+                            Rank #{scholarRank.toLocaleString()}
+                          </span>
                           <span className="text-[10px] font-bold text-azure-700 bg-azure-50 border border-azure-200 px-2 py-0.5 rounded-full inline-block">
                             {scholar.title} • {scholar.highest_degree}
                           </span>
@@ -771,14 +846,15 @@ export default function DirectoryPage({ setActiveTab }) {
                   {/* Action Button */}
                   <div className="mt-5 pt-4 border-t border-slate-100">
                     <button
-                      onClick={() => setSelectedScholar(scholar)}
+                      onClick={() => handleOpenScholarBio(scholar)}
                       className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-coral-500 text-white text-xs font-bold transition flex items-center justify-center"
                     >
                       <span>View Comprehensive Bio</span>
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -840,6 +916,27 @@ export default function DirectoryPage({ setActiveTab }) {
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
+
+              {/* Direct Page Jump for Large Scale */}
+              {totalPages > 5 && (
+                <form onSubmit={handleJumpPage} className="flex items-center space-x-1.5 text-xs">
+                  <input
+                    type="number"
+                    min="1"
+                    max={totalPages}
+                    value={jumpPageInput}
+                    onChange={(e) => setJumpPageInput(e.target.value)}
+                    placeholder={`Go page (1–${totalPages})`}
+                    className="w-32 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-hidden focus:border-azure-500"
+                  />
+                  <button
+                    type="submit"
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800"
+                  >
+                    Go
+                  </button>
+                </form>
+              )}
             </div>
           )}
         </div>
@@ -868,6 +965,25 @@ export default function DirectoryPage({ setActiveTab }) {
 
       {/* Bottom Sponsor Banner */}
       <SponsorBanner placement="FOOTER" />
+
+      {/* Ranked Directory Sheet Modal (Grouped by 1,000s) */}
+      {showRankSheet && (
+        <Suspense fallback={null}>
+          <DirectoryRankSheetModal
+            filters={{ search, country, university, category, citationTier, sortBy }}
+            totalScholars={total}
+            onSelectScholar={(scholar) => {
+              setShowRankSheet(false);
+              handleOpenScholarBio(scholar);
+            }}
+            onNavigateProfile={(slug) => {
+              setShowRankSheet(false);
+              if (setActiveTab) setActiveTab('scholar', slug);
+            }}
+            onClose={() => setShowRankSheet(false)}
+          />
+        </Suspense>
+      )}
 
       {/* SCHOLAR PROFILE MODAL (With full document fields) */}
       {selectedScholar && (

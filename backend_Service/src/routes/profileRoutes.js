@@ -5,6 +5,7 @@ const authMiddleware = require('../middlewares/authMiddleware');
 
 // Public directory & filters
 router.get('/directory', profileController.getPublicDirectory);
+router.get('/directory-sheet', profileController.getDirectorySheet);
 router.get('/filter-options', profileController.getFilterOptions);
 router.get('/external-universities', profileController.getExternalUniversities);
 router.get('/:id/avatar', profileController.getScholarAvatar);

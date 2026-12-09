@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import {
   Award,
   BookOpen,
@@ -16,10 +16,11 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import SponsorBanner from '../components/SponsorBanner';
-import AfricanExcellenceMap from '../components/AfricanExcellenceMap';
-import UniversityLeaderboard from '../components/UniversityLeaderboard';
-import AdvertisementShowcase from '../components/AdvertisementShowcase';
-import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from './AwardsPage';
+import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from '../utils/awardsData';
+
+const AfricanExcellenceMap = lazy(() => import('../components/AfricanExcellenceMap'));
+const UniversityLeaderboard = lazy(() => import('../components/UniversityLeaderboard'));
+const AdvertisementShowcase = lazy(() => import('../components/AdvertisementShowcase'));
 
 const LAUREATE_IMAGES = [
   {
@@ -560,8 +561,10 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
 
       {/* 5b. CONTINENTAL EXCELLENCE RADAR & UNIVERSITY LEADERBOARD */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <AfricanExcellenceMap />
-        <UniversityLeaderboard />
+        <Suspense fallback={<div className="h-80 rounded-3xl bg-slate-100 animate-pulse" />}>
+          <AfricanExcellenceMap />
+          <UniversityLeaderboard />
+        </Suspense>
       </section>
 
       {/* 6. FEATURED SCHOLARS SHOWCASE */}
@@ -585,7 +588,9 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {topScholars.map((scholar) => (
+          {topScholars.map((scholar, idx) => {
+            const scholarRank = scholar.rank || idx + 1;
+            return (
             <div
               key={scholar.id}
               className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-soft-xl hover:shadow-xl transition flex flex-col justify-between"
@@ -602,9 +607,14 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     className="w-16 h-16 rounded-2xl object-cover border-2 border-brand-100 shadow-md bg-slate-900"
                   />
                   <div className="flex-1 min-w-0">
-                    <span className="text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
-                      {scholar.title} ({scholar.highest_degree})
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-mono font-black px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
+                        Rank #{scholarRank}
+                      </span>
+                      <span className="text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
+                        {scholar.title} ({scholar.highest_degree})
+                      </span>
+                    </div>
                     <h3 className="text-base font-bold text-slate-900 mt-1 truncate">
                       {scholar.first_name} {scholar.surname}
                     </h3>
@@ -643,13 +653,16 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
       {/* 7. ADVERTISE WITH US / BUSINESS & SPONSOR SHOWCASE (Requirement 16) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 !mt-6">
-        <AdvertisementShowcase />
+        <Suspense fallback={<div className="h-64 rounded-3xl bg-slate-100 animate-pulse" />}>
+          <AdvertisementShowcase />
+        </Suspense>
       </section>
     </div>
   );
