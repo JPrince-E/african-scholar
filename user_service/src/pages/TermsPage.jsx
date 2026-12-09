@@ -31,15 +31,11 @@ export default function TermsPage({ setActiveTab, initialSection = 'all' }) {
       {/* Top Breadcrumb & Metadata */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div className="space-y-1">
-          <div className="inline-flex items-center space-x-2 text-xs font-bold text-coral-600 bg-coral-50 border border-coral-200 px-3 py-1 rounded-full">
-            <Scale className="w-3.5 h-3.5 text-coral-500" />
-            <span>Pan-African Scholars Legal & Regulatory Framework</span>
-          </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            Terms & Conditions
+            Terms &amp; Conditions
           </h1>
           <p className="text-sm text-slate-600">
-            Binding legal provisions governing Advertisements, Sponsorships, Partnerships, and Academic Awards.
+            Terms governing Advertisements, Sponsorships, Partnerships, and Academic Awards.
           </p>
         </div>
 

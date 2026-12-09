@@ -432,15 +432,11 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header */}
       <div>
-        <div className="inline-flex items-center space-x-2 text-xs font-bold text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-2">
-          <Award className="w-3.5 h-3.5" />
-          <span>Nomination Station</span>
-        </div>
         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
           Award Nomination Application
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Submit verifiable evidence matching the Evaluation Index for your chosen award tier.
+          Submit supporting evidence matching the criteria for your chosen award tier.
         </p>
       </div>
 

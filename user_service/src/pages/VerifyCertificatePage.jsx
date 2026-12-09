@@ -74,19 +74,14 @@ const VerifyCertificatePage = ({ setActiveTab }) => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-amber-500 selection:text-white">
-      {/* Top Banner (Academic Dark Header with Dot Pattern) */}
+      {/* Top Banner */}
       <div className="hero-solid-bg bg-dot-pattern border-b border-slate-800 py-14 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden text-white">
         <div className="max-w-4xl mx-auto relative z-10">
-          <div className="inline-flex items-center gap-2 bg-coral-500/10 border border-coral-500/30 text-coral-300 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-5 shadow-xs">
-            <ShieldCheck className="w-4 h-4 text-coral-400" />
-            Official Continental Public Registry
-          </div>
-
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-3">
-            Academic Laureate & Credential Verification
+            Credential Verification
           </h1>
-          <p className="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-            Verify the authenticity of Pan-African Scholars honors, laureate degrees, and institutional peer-review citations issued by the Continental Academic Council.
+          <p className="text-slate-300 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
+            Verify Pan-African Scholars award certificates and credential codes.
           </p>
 
           {/* Verification Search Bar */}

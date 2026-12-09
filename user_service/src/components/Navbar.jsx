@@ -96,7 +96,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
                   <img
                     src={user.avatar_url || '/default-avatar.svg'}
                     alt="profile avatar"
-                    className="w-10 h-10 rounded-full object-cover bg-slate-900"
+                    className="w-10 h-10 rounded-full object-cover bg-slate-100"
                   />
                   <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
                 </button>
@@ -110,7 +110,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
                         <img
                           src={user.avatar_url || '/default-avatar.svg'}
                           alt="profile avatar"
-                          className="w-11 h-11 rounded-xl object-cover border border-coral-500 bg-slate-800"
+                          className="w-11 h-11 rounded-xl object-cover border border-slate-700 bg-slate-100"
                         />
                         <div className="min-w-0">
                           <h4 className="font-bold text-sm text-white truncate">

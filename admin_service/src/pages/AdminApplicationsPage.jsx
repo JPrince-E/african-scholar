@@ -248,9 +248,8 @@ export default function AdminApplicationsPage() {
         );
       case 'AWARDED':
         return (
-          <span className="px-3 py-1 rounded-full text-[11px] font-black bg-gradient-to-r from-amber-400 to-amber-500 text-slate-900 shadow-xs flex items-center space-x-1">
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Winner of Year</span>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+            Awarded
           </span>
         );
       case 'REJECTED':

@@ -103,15 +103,11 @@ export default function AdminNotificationsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 bg-slate-900 text-white text-xs font-bold uppercase tracking-widest px-3.5 py-1 rounded-full mb-2">
-            <Bell className="w-3.5 h-3.5 text-amber-400" />
-            <span>Administrative Control Center</span>
-          </div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-            User Dashboard Notification Broadcasts
+            Notification Broadcasts
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Create, broadcast, and control real-time alerts displayed across user dashboards and the notification bell.
+            Create and manage alerts displayed on scholar dashboards.
           </p>
         </div>
 

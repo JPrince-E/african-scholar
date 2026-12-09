@@ -126,15 +126,11 @@ const RefereeEndorsePage = ({ setActiveTab }) => {
       <div className="max-w-3xl mx-auto">
         {/* Header Branding */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-coral-500/10 border border-coral-500/30 text-coral-300 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-4">
-            <ShieldCheck className="w-3.5 h-3.5 text-coral-400" />
-            <span>Confidential Peer Review System</span>
-          </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
             Academic Referee Endorsement
           </h1>
           <p className="text-slate-400 text-sm sm:text-base mt-2">
-            Pan-African Academic Honors & Laureate Selection Committee
+            Confidential referee review for Pan-African Scholars award nominations
           </p>
         </div>
 

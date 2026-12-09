@@ -189,24 +189,22 @@ export default function HubPage({ hubType, hubSlug, setActiveTab }) {
       </nav>
 
       {/* Hero Summary Card */}
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-soft-xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-brand-100 text-brand-800 text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5">
-            {hubType === 'country' && <Globe2 className="w-3.5 h-3.5" />}
-            {hubType === 'university' && <Building2 className="w-3.5 h-3.5" />}
-            {hubType === 'discipline' && <BookOpen className="w-3.5 h-3.5" />}
-            <span>
-              {hubType === 'country'
-                ? 'National Academic Registry'
-                : hubType === 'university'
-                ? 'Institution Impact Profile'
-                : 'Continental Discipline Hub'}
-            </span>
+      <section className="bg-white rounded-3xl border border-slate-200 shadow-soft-xl p-6 sm:p-8 space-y-4">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+          <span>
+            {hubType === 'country'
+              ? 'Country Directory'
+              : hubType === 'university'
+              ? 'Institution Profile'
+              : 'Discipline Hub'}
           </span>
           {hub.benchmark && (
-            <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-              Africa Rank #{hub.benchmark.rank} • Impact Score {hub.benchmark.impactScore}
-            </span>
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="text-amber-700">
+                Rank #{hub.benchmark.rank} · Impact Score {hub.benchmark.impactScore}
+              </span>
+            </>
           )}
         </div>
 

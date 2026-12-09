@@ -151,8 +151,8 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
         );
       case 'AWARDED':
         return (
-          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-xs">
-            <Trophy className="w-3.5 h-3.5 mr-1" /> Laureate / Winner
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">
+            Awarded
           </span>
         );
       case 'REJECTED':
@@ -174,17 +174,12 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
           <img
             src={user.avatar_url || '/default-avatar.svg'}
             alt="avatar"
-            className="w-20 h-20 rounded-2xl object-cover border-2 border-coral-500 shadow-md bg-slate-900"
+            className="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm bg-slate-100"
           />
           <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <span className="text-xs font-bold text-azure-700 bg-azure-50 px-2.5 py-0.5 rounded-full border border-azure-200/60">
-                {profile ? `${profile.title} (${profile.highest_degree})` : 'Scholar'}
-              </span>
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60">
-                Verified Faculty
-              </span>
-            </div>
+            <p className="text-xs font-semibold text-slate-600">
+              {profile ? `${profile.title} (${profile.highest_degree})` : 'Scholar'} · <span className="text-emerald-700">Verified Faculty</span>
+            </p>
             <h1 className="text-2xl font-black text-slate-900">
               {profile ? `${profile.first_name} ${profile.surname}` : user.email}
             </h1>
@@ -200,7 +195,7 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
             onClick={() => setActiveTab('register_scholar')}
             className="px-5 py-2.5 rounded-xl bg-azure-50 hover:bg-azure-100 text-azure-700 font-bold text-xs border border-azure-200/80 transition"
           >
-            Update Scholar Metrics (Ph.D. / Prof.)
+            Edit Profile
           </button>
           <button
             onClick={() => setActiveTab('awards')}
@@ -214,24 +209,17 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
 
       {/* 1-Year Free Trial Status & Expiry Countdown Banner */}
       {profile && (
-        <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-7 border border-slate-700/80 shadow-xl text-white relative overflow-hidden">
-          <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative z-10">
-            <div className="space-y-3 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-400" />
-                  1-Year Free Trial Active
-                </span>
-                <span className="text-xs font-semibold text-slate-400">
-                  Inaugural Faculty Registry • $0.00 Annual Fee Waived
-                </span>
+        <div className="bg-slate-900 rounded-3xl p-6 sm:p-7 border border-slate-800 shadow-xl text-white">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>Free Trial Active · Annual fee waived for year one</span>
               </div>
 
               <div>
-                <h3 className="text-xl font-black text-white flex items-center gap-2">
-                  <span>Scholar Trial Countdown</span>
+                <h3 className="text-xl font-black text-white">
+                  Trial Countdown
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed mt-1">
                   Your complimentary 1-year free trial started at registration on{' '}

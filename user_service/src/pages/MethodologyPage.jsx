@@ -73,15 +73,11 @@ export default function MethodologyPage({ setActiveTab }) {
     <article className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       {/* Header */}
       <header className="bg-white rounded-3xl border border-slate-200 shadow-soft-xl p-6 sm:p-10 space-y-4">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-extrabold uppercase tracking-wider border border-brand-200">
-          <FileCheck2 className="w-3.5 h-3.5" />
-          <span>Academic Standards &amp; Transparency</span>
-        </span>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
           Verification &amp; Ranking Methodology
         </h1>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl">
-          Pan-African Scholars tracks, verifies, and recognizes academic excellence across all 54 African countries using transparent bibliometric standards, DOI/ORCID metadata checks, independent referee endorsements, and Continental Academic Council audits.
+          How Pan-African Scholars verifies academic profiles, DOI/ORCID records, and award nominations across 54 African countries.
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
           <button

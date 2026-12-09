@@ -88,17 +88,13 @@ export default function BannerCarousel({ placement, className = '' }) {
 
       {/* Slide Content */}
       <div className="relative z-10 p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 min-h-[200px]">
-        <div className="max-w-2xl space-y-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40 backdrop-blur-md">
-              Official Sponsor & Partner
+        <div className="max-w-2xl space-y-2.5">
+          <div className="flex items-center gap-3 text-xs">
+            <span className="font-bold uppercase tracking-wider text-amber-300">
+              Official Partner
             </span>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 border border-white/15 backdrop-blur-md">
-              <ShieldCheck className="w-3 h-3 mr-1 text-emerald-400" />
-              Verified Initiative
-            </span>
-            <span className="text-[11px] font-semibold text-slate-400">
-              {currentIndex + 1} of {sponsors.length}
+            <span className="text-slate-400">
+              {currentIndex + 1} / {sponsors.length}
             </span>
           </div>
 
@@ -106,8 +102,8 @@ export default function BannerCarousel({ placement, className = '' }) {
             <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight leading-tight drop-shadow-md">
               {currentSponsor.sponsor_name}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1.5 line-clamp-2 max-w-xl">
-              Supporting academic excellence, pan-African research dissemination, and scientific discovery across universities in Africa.
+            <p className="text-xs sm:text-sm text-slate-300 mt-1 line-clamp-2 max-w-xl">
+              Supporting pan-African research and university faculty.
             </p>
           </div>
         </div>

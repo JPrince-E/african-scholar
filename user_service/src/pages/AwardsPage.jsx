@@ -76,57 +76,46 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Header */}
-      <div className="text-center max-w-4xl lg:max-w-5xl mx-auto space-y-4">
-        <div className="inline-flex items-center space-x-2 text-xs font-extrabold text-coral-900 bg-coral-100 border-2 border-coral-300 px-4 py-2 rounded-full shadow-xs">
-          <Award className="w-4 h-4 text-coral-600" />
-          <span>Pan-African Scholars 2027 Honors & Laureate Series</span>
-        </div>
+      <div className="text-center max-w-3xl mx-auto space-y-3">
         <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
           Pan-African Academic Awards
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl mx-auto font-medium">
-          Rewarding academic integrity, high citation density, international peer esteem, and impactful doctoral mentorship across Africa.
+        <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto font-medium">
+          Select a category to inspect tier criteria before submitting a nomination.
         </p>
 
-        {/* Category Switcher Pill (Professorial vs Doctoral) */}
+        {/* Category Switcher (Professorial vs Doctoral) */}
         <div className="pt-2 flex justify-center">
           <div className="bg-slate-200/80 p-1.5 rounded-2xl border border-slate-300 flex items-center gap-1.5 shadow-inner">
             <button
               onClick={() => setSelectedCategory('PROFESSORIAL')}
-              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center space-x-2 ${
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition ${
                 selectedCategory === 'PROFESSORIAL'
                   ? 'bg-white text-slate-900 shadow-md border border-slate-200/80 font-black'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className={`w-2.5 h-2.5 rounded-full ${selectedCategory === 'PROFESSORIAL' ? 'bg-coral-500 ring-2 ring-coral-300' : 'bg-slate-400'}`}></span>
-              <span>Professorial Category (Professors)</span>
+              Professorial
             </button>
             <button
               onClick={() => setSelectedCategory('DOCTORAL')}
-              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center space-x-2 ${
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition ${
                 selectedCategory === 'DOCTORAL'
                   ? 'bg-white text-slate-900 shadow-md border border-slate-200/80 font-black'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className={`w-2.5 h-2.5 rounded-full ${selectedCategory === 'DOCTORAL' ? 'bg-emerald-500 ring-2 ring-emerald-300' : 'bg-slate-400'}`}></span>
-              <span>Doctoral Category (PhDs / Dr.)</span>
+              Doctoral (Ph.D.)
             </button>
           </div>
         </div>
 
-        {/* Selected Category Highlights Notice */}
-        <div className="inline-flex items-center space-x-3 px-4 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700">
-          <span className="font-bold text-slate-900">
-            {selectedCategory === 'PROFESSORIAL' ? 'Professorial Honors Pool' : 'Doctoral (PhD) Honors Pool'}:
-          </span>
-          <span>
-            {selectedCategory === 'PROFESSORIAL'
-              ? 'National: $5,000 • Continental: $15,000 • Global: $30,000'
-              : 'National: $2,500 • African: $7,500 • Global: $15,000'}
-          </span>
-        </div>
+        {/* Selected Category Summary */}
+        <p className="text-xs font-medium text-slate-600">
+          {selectedCategory === 'PROFESSORIAL'
+            ? 'Professorial Awards: National $5,000 · Continental $15,000 · Global $30,000'
+            : 'Doctoral Awards: National $2,500 · Continental $7,500 · Global $15,000'}
+        </p>
       </div>
 
       {/* Award Tiers Comparison */}
@@ -159,17 +148,17 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex items-center space-x-3">
                       <span
-                        className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${
+                        className={`text-xs font-bold uppercase tracking-wider ${
                           award.tier === 'NATIONAL'
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            ? 'text-emerald-300'
                             : award.tier === 'CONTINENTAL'
-                            ? 'bg-coral-500/20 text-coral-300 border border-coral-500/30'
-                            : 'bg-azure-500/20 text-azure-300 border border-azure-500/30'
+                            ? 'text-coral-300'
+                            : 'text-azure-300'
                         }`}
                       >
-                        {award.tier} LAUREATE TIER
+                        {award.tier} Tier
                       </span>
-                      <span className="text-xs text-slate-400 font-medium">Evaluation Cycle: {award.year}</span>
+                      <span className="text-xs text-slate-400 font-medium">· {award.year}</span>
                     </div>
 
                     <h2 className="text-2xl sm:text-3xl font-black">{award.title}</h2>
@@ -225,49 +214,31 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
                     </div>
                   </div>
 
-                  {/* Comprehensive Evaluation Index Checklist (Requirement 13: Catchy & Prominent Redesign) */}
+                  {/* Evaluation Index Checklist */}
                   <div className="space-y-4 pt-4">
-                    <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-navy-900 to-slate-900 text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg border border-slate-800">
-                      <div className="flex items-center space-x-3.5">
-                        <div className="w-11 h-11 rounded-2xl bg-coral-500/20 border border-coral-500/40 text-coral-400 flex items-center justify-center font-black shrink-0">
-                          <Layers className="w-6 h-6 text-coral-400" />
-                        </div>
-                        <div>
-                          <div className="flex items-center space-x-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                              Continental Benchmark Matrix
-                            </span>
-                            <span className="text-xs text-slate-400 font-medium">Peer-Reviewed Verification</span>
-                          </div>
-                          <h4 className="text-lg sm:text-xl font-black text-white tracking-tight mt-0.5">
-                            Official Evaluation Index & Benchmark Rules
-                          </h4>
-                        </div>
-                      </div>
-                      <div className="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-amber-300 font-extrabold shrink-0 text-center shadow-xs">
-                        <span>{parseJsonArray(award.evaluation_index).length} Mandatory Verification Milestones</span>
-                      </div>
+                    <div className="flex items-center justify-between gap-4 pb-2 border-b border-slate-200">
+                      <h4 className="text-lg font-bold text-slate-900 tracking-tight">
+                        Evaluation Criteria
+                      </h4>
+                      <span className="text-xs font-semibold text-slate-500">
+                        {parseJsonArray(award.evaluation_index).length} criteria
+                      </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       {parseJsonArray(award.evaluation_index).map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-5 rounded-2xl bg-white hover:bg-slate-50/80 border-2 border-slate-200 hover:border-slate-300 shadow-md hover:shadow-lg transition-all duration-300 flex items-start space-x-4 group"
+                          className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start space-x-3"
                         >
-                          <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/30 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
-                            <CheckCircle2 className="w-5 h-5" />
+                          <div className="w-6 h-6 rounded-md bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            {idx + 1}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[10px] uppercase font-black tracking-wider text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                                Milestone #{idx + 1}
-                              </span>
-                              <span className="font-black text-slate-900 text-sm group-hover:text-coral-600 transition">
-                                {item.benchmark}
-                              </span>
-                            </div>
-                            <p className="text-slate-700 text-xs sm:text-sm mt-1.5 leading-relaxed font-medium">
+                            <span className="font-bold text-slate-900 text-sm block">
+                              {item.benchmark}
+                            </span>
+                            <p className="text-slate-600 text-xs mt-1 leading-relaxed">
                               {item.rule}
                             </p>
                           </div>
@@ -286,15 +257,11 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
       <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-soft-xl space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
           <div className="space-y-1">
-            <div className="inline-flex items-center space-x-2 text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-              <Shield className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Official Governance & Award Terms</span>
-            </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               General Award Conditions
             </h2>
             <p className="text-sm text-slate-600">
-              Essential conditions, eligibility categories, and participant rights for the Pan-African Scholars Honours series.
+              Eligibility categories and participant terms for the Pan-African Scholars Honours cycle.
             </p>
           </div>
 

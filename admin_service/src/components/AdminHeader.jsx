@@ -10,11 +10,6 @@ export default function AdminHeader({ title, subtitle, onRefresh }) {
       </div>
 
       <div className="flex items-center space-x-3">
-        <div className="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
-          <ShieldCheck className="w-4 h-4 text-emerald-600" />
-          <span>Super Admin Access Node</span>
-        </div>
-
         {onRefresh && (
           <button
             onClick={onRefresh}

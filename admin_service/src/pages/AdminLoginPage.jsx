@@ -30,9 +30,6 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
-      {/* Background soft glow */}
-      <div className="w-96 h-96 bg-brand-500/10 rounded-full blur-3xl absolute pointer-events-none"></div>
-
       <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-soft-xl space-y-6">
         {/* Brand */}
         <div className="text-center space-y-2">
@@ -43,11 +40,9 @@ export default function AdminLoginPage() {
             height="175"
             className="h-28 w-auto mx-auto object-contain"
           />
-          <span className="inline-block text-[11px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-            Administrative Station Subdomain
-          </span>
-          <p className="text-xs text-slate-500 max-w-xs mx-auto pt-1">
-            Access analytics, doctoral scholar (PhD) & professor registries, index benchmark reviews, and sponsor controls.
+          <h1 className="text-base font-bold text-slate-900">Admin Portal</h1>
+          <p className="text-xs text-slate-500 max-w-xs mx-auto">
+            Sign in to manage scholar registries, awards, and reviews.
           </p>
         </div>
 

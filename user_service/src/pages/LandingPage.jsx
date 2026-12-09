@@ -167,7 +167,7 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                   }}
                   className="px-7 py-3.5 rounded-xl btn-coral text-white font-bold text-sm shadow-md transition flex items-center space-x-2"
                 >
-                  <span>Register Scholar Metrics (Ph.D. & Prof.)</span>
+                  <span>Register Profile</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
 
@@ -255,10 +255,7 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     </div>
 
                     <div className="absolute bottom-4 left-4 right-4">
-                      <span className="px-2.5 py-1 rounded-full bg-[#c93800] text-white font-bold text-[11px] uppercase tracking-wider shadow-sm">
-                        Continental Laureate
-                      </span>
-                      <h2 className="text-lg font-bold text-white mt-1 leading-snug">
+                      <h2 className="text-lg font-bold text-white leading-snug">
                         {LAUREATE_IMAGES[currentImageIndex].title}
                       </h2>
                       <p className="text-xs text-slate-200 mt-0.5">
@@ -370,15 +367,11 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
       {/* 4. FEATURED UNIVERSITIES STRIP (Requirement 7: Big & Bold Heading) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 bg-brand-50 border border-brand-200 text-brand-700 text-xs font-black uppercase tracking-widest px-4 py-1.5 rounded-full">
-            <GraduationCap className="w-4 h-4 text-brand-600" />
-            <span>Continental Academic Network</span>
-          </div>
           <h3 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
             Faculty Networked from Leading African Universities
           </h3>
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-medium">
-            Active doctoral researchers (Ph.D.), deans, and professors collaborating across premier African tertiary institutions.
+            Doctoral researchers, deans, and professors across African institutions.
           </p>
         </div>
 
@@ -406,23 +399,15 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
 
       {/* 5. 2027 ACADEMIC AWARD TIERS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="text-center max-w-4xl lg:max-w-5xl mx-auto space-y-4">
-          <div className="eyebrow-accent-dark inline-flex w-fit mx-auto">
-            <Award className="w-3.5 h-3.5 text-coral-500" />
-            <span>2027 Honours Cycle & Criteria</span>
-          </div>
-          <div>
-            <div className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-2xl bg-gradient-to-r from-coral-50 via-amber-50/70 to-coral-50 border-2 border-coral-500 shadow-md shadow-coral-500/10">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Academic Excellence Awards
-              </h2>
-            </div>
-          </div>
-          <p className="text-slate-600 text-sm sm:text-base lg:whitespace-nowrap">
-            Benchmarked against verified publication indices, international citation spread, and post-graduate mentorship.
+        <div className="text-center max-w-4xl lg:max-w-5xl mx-auto space-y-3">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Academic Excellence Awards
+          </h2>
+          <p className="text-slate-600 text-sm sm:text-base">
+            Recognising faculty and doctoral researchers by verified publication indices, citation spread, and mentorship.
           </p>
 
-          {/* Category Switcher Pill: Professorial vs Doctoral Honors */}
+          {/* Category Switcher: Professorial vs Doctoral Honors */}
           <div className="flex justify-center pt-2">
             <div className="inline-flex p-1.5 rounded-2xl bg-slate-100 border border-slate-200/80 shadow-inner">
               <button
@@ -434,11 +419,11 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <span>Professorial Category (Professors)</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                  awardCategory === 'PROFESSORIAL' ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'
+                <span>Professorial</span>
+                <span className={`text-[11px] font-semibold ${
+                  awardCategory === 'PROFESSORIAL' ? 'text-amber-300' : 'text-slate-500'
                 }`}>
-                  Up to $30k
+                  · Up to $30k
                 </span>
               </button>
               <button
@@ -450,11 +435,11 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <span>Doctoral Category (PhDs / Dr.)</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                  awardCategory === 'DOCTORAL' ? 'bg-white text-coral-600' : 'bg-slate-200 text-slate-700'
+                <span>Doctoral (Ph.D.)</span>
+                <span className={`text-[11px] font-semibold ${
+                  awardCategory === 'DOCTORAL' ? 'text-white/90' : 'text-slate-500'
                 }`}>
-                  Up to $15k
+                  · Up to $15k
                 </span>
               </button>
             </div>
@@ -478,24 +463,18 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     : 'border-slate-200 shadow-soft-xl hover:shadow-xl'
                 }`}
               >
-                {isContinental && (
-                  <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-coral-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-md">
-                    Flagship Continental
-                  </span>
-                )}
-
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span
-                      className={`text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full ${
+                      className={`text-xs font-bold uppercase tracking-wider ${
                         award.tier === 'NATIONAL'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'text-emerald-700'
                           : award.tier === 'CONTINENTAL'
-                          ? 'bg-coral-100 text-coral-800'
-                          : 'bg-azure-100 text-azure-800'
+                          ? 'text-coral-600'
+                          : 'text-azure-700'
                       }`}
                     >
-                      {award.tier} TIER
+                      {award.tier} Tier
                     </span>
                     <span className="text-xl font-black text-slate-900">
                       {awardVal.prize_amount || (award.category === 'DOCTORAL' ? (award.tier === 'NATIONAL' ? '$2,500' : award.tier === 'CONTINENTAL' ? '$7,500' : '$15,000') : '$5,000')}
@@ -602,7 +581,7 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     height="64"
                     loading="lazy"
                     decoding="async"
-                    className="w-16 h-16 rounded-2xl object-cover border-2 border-brand-100 shadow-md bg-slate-900"
+                    className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shadow-sm bg-slate-100"
                   />
                   <div className="flex-1 min-w-0">
                     <span className="text-[11px] font-semibold text-brand-700">

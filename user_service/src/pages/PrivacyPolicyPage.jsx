@@ -51,15 +51,11 @@ export default function PrivacyPolicyPage({ setActiveTab }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div className="space-y-1 max-w-3xl">
-          <div className="inline-flex items-center space-x-2 text-xs font-bold text-azure-600 bg-azure-50 border border-azure-200 px-3 py-1 rounded-full">
-            <ShieldCheck className="w-3.5 h-3.5 text-azure-600" />
-            <span>Bluespectrum Innovative Limited • Data Protection Framework</span>
-          </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
             Privacy Policy
           </h1>
           <p className="text-sm text-slate-600">
-            How Pan-African Scholars and Bluespectrum Innovative Limited collect, process, protect, and manage your personal data across our pan-African scholarly index.
+            How Pan-African Scholars and Bluespectrum Innovative Limited collect and manage personal data.
           </p>
         </div>
 

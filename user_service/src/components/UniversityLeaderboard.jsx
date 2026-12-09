@@ -220,15 +220,11 @@ const UniversityLeaderboard = () => {
     <div className="hero-solid-bg bg-dot-pattern border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <div className="inline-flex items-center gap-2 bg-azure-500/10 border border-azure-500/30 text-azure-400 text-xs font-bold uppercase tracking-widest px-3.5 py-1 rounded-full mb-3">
-            <Trophy className="w-3.5 h-3.5 text-azure-400" />
-            <span>Continental Rankings 2027</span>
-          </div>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
             Pan-African University Impact Index
           </h2>
           <p className="text-slate-400 text-sm sm:text-base mt-1">
-            Top tertiary institutions ranked by peer-reviewed laureates, continental citations, and patent innovations. Click any university to inspect faculty breakdown.
+            Institutions ranked by laureates, citations, and patent output. Select a row to view faculty details.
           </p>
         </div>
 

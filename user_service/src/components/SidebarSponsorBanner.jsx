@@ -52,18 +52,8 @@ export default function SidebarSponsorBanner({ placement = 'SIDEBAR' }) {
 
   return (
     <div className="hero-solid-bg bg-dot-pattern text-white rounded-3xl p-5 border border-slate-800 shadow-xl overflow-hidden relative space-y-4">
-      {/* Background Accent Glow */}
-      <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
-
-      {/* Header Pill */}
-      <div className="flex items-center justify-between text-xs">
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">
-          Featured Partner
-        </span>
-        <span className="text-[10px] text-slate-400 flex items-center">
-          <ShieldCheck className="w-3 h-3 mr-1 text-emerald-400" />
-          Verified Partner
-        </span>
+      <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+        Featured Partner
       </div>
 
       {/* Banner Image */}
@@ -77,12 +67,12 @@ export default function SidebarSponsorBanner({ placement = 'SIDEBAR' }) {
       </div>
 
       {/* Content */}
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <h4 className="font-bold text-base text-white tracking-tight leading-snug">
           {sponsor.sponsor_name}
         </h4>
         <p className="text-xs text-slate-400 leading-relaxed">
-          Empowering African academic researchers, STEM scholars, and university labs through competitive grants and sponsorships.
+          Supporting African researchers and academic institutions.
         </p>
       </div>
 

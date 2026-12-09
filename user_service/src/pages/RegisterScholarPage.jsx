@@ -302,17 +302,13 @@ export default function RegisterScholarPage({ setActiveTab }) {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Step Tracker Header */}
       <div className="mb-8">
-        <div className="flex items-center space-x-2 text-xs font-bold text-azure-700 bg-azure-50 border border-azure-200/80 px-3 py-1 rounded-full w-fit mb-2">
-          <img src="/logo-mark.svg" alt="" width="16" height="16" className="w-4 h-4 object-contain shrink-0" aria-hidden="true" />
-          <span>{isEditMode ? 'Faculty Profile & Metrics Editor' : 'Pan-African Scholars Registration Wizard'}</span>
-        </div>
         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-          {isEditMode ? 'Update Scholar Metrics & Faculty Profile' : 'Scholar Metrics & Profile Registration (Ph.D. & Professors)'}
+          {isEditMode ? 'Update Scholar Profile' : 'Scholar Profile Registration'}
         </h1>
         <p className="text-sm text-slate-500 mt-1">
           {isEditMode
-            ? 'Update your academic milestones, publications, and supervised degrees.'
-            : 'Complete the official fields specified for the Pan-African Scholars faculty registry and annual academic awards.'}
+            ? 'Update your academic metrics, publications, and supervised degrees.'
+            : 'Complete your faculty profile and publication metrics for the Pan-African Scholars directory.'}
         </p>
 
         {/* Active Free Trial Status for Existing Profile */}
@@ -391,7 +387,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
 
             {/* Avatar Upload */}
             <div className="flex items-center space-x-6">
-              <div className="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-coral-500 shadow-md bg-slate-900 flex items-center justify-center shrink-0">
+              <div className="relative w-20 h-20 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100 flex items-center justify-center shrink-0">
                 <img
                   src={formData.avatar_url || '/default-avatar.svg'}
                   alt="avatar"
@@ -427,7 +423,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
                   )}
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  Default profile avatar is active until you upload an official faculty portrait.
+                  Optional portrait photo (recommended JPG/PNG).
                 </p>
               </div>
             </div>

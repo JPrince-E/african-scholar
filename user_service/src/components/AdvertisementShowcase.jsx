@@ -345,33 +345,16 @@ export default function AdvertisementShowcase() {
   return (
     <section className="space-y-12 pt-2 pb-10" id="advertisements-section">
       {/* Section Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/30 text-brand-600 text-xs font-extrabold uppercase tracking-widest px-4 py-1.5 rounded-full">
-          <Megaphone className="w-4 h-4 text-brand-500" />
-          <span>Advertise With Us • Pan-African Visibility</span>
-        </div>
+      <div className="text-center max-w-3xl mx-auto space-y-3">
         <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-          Promote Your Business, Products & Grants
+          Promote Your Business, Products &amp; Grants
         </h2>
         <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-          Reach over <strong>1.5 Million+</strong> university professors, researchers, academic deans, and institutions across all 54 African countries.
+          Reach professors, researchers, and academic institutions across all 54 African countries.
         </p>
-
-        {/* Workflow Info Banner */}
-        <div className="mt-4 p-4 rounded-2xl bg-slate-100 border border-slate-200/90 text-left flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-700">
-          <div className="flex items-start gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold text-slate-900 block">How Advertising Works on Pan-African Scholars:</span>
-              <span className="text-slate-600">
-                1. Select your preferred ad duration &bull; 2. Complete secure payment &bull; 3. Admin Board reviews & approves before broadcast goes live.
-              </span>
-            </div>
-          </div>
-          <span className="shrink-0 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] border border-emerald-200">
-            Editorial Quality Guarantee
-          </span>
-        </div>
+        <p className="text-xs text-slate-500">
+          Select a package, complete payment, and the team will schedule your placement upon review.
+        </p>
       </div>
 
       {/* Pricing Packages Grid */}
@@ -386,19 +369,16 @@ export default function AdvertisementShowcase() {
                   : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-md hover:shadow-lg'
               }`}
             >
-              {plan.popular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                  <span className="px-3.5 py-1 rounded-full bg-brand-600 text-white font-black text-[10px] uppercase tracking-wider shadow-md whitespace-nowrap inline-flex items-center">
-                    <span>Most Popular</span>
-                  </span>
-                </div>
-              )}
-
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${plan.badgeColor}`}>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {plan.tier} Plan
                   </span>
+                  {plan.popular && (
+                    <span className="text-[11px] font-bold text-brand-700">
+                      Popular
+                    </span>
+                  )}
                 </div>
 
                 <div>
@@ -446,22 +426,12 @@ export default function AdvertisementShowcase() {
 
       {/* Advertising Terms and Conditions (T&Cs) Policy Banner */}
       <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-soft-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-coral-500 text-white flex items-center justify-center font-bold shadow-md shadow-coral-500/20">
-              <Scale className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-coral-700">
-                Official Commercial Directive
-              </span>
-              <h3 className="text-lg font-black text-slate-900">
-                Advertising Terms and Conditions (T&Cs)
-              </h3>
-            </div>
-          </div>
-          <span className="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full w-fit">
-            Applies to Sponsorships (S), Partnerships (P) & Advertisements (A)
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <h3 className="text-lg font-bold text-slate-900">
+            Advertising Terms and Conditions (T&amp;Cs)
+          </h3>
+          <span className="text-xs font-medium text-slate-500">
+            Sponsorships, Partnerships &amp; Advertisements
           </span>
         </div>
 
