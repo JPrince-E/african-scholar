@@ -36,12 +36,13 @@ export default function AdminLoginPage() {
       <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-soft-xl space-y-6">
         {/* Brand */}
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white mx-auto shadow-lg shadow-brand-500/30">
-            <Award className="w-7 h-7" />
-          </div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            Pan-African Scholars
-          </h2>
+          <img
+            src="/logo-portrait.png"
+            alt="Pan-African Scholars"
+            width="180"
+            height="175"
+            className="h-28 w-auto mx-auto object-contain"
+          />
           <span className="inline-block text-[11px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
             Administrative Station Subdomain
           </span>

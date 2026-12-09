@@ -33,9 +33,13 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
         {/* Brand */}
         <div className="p-6 border-b border-slate-100">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
-              <Award className="w-5 h-5" />
-            </div>
+            <img
+              src="/logo-mark.svg"
+              alt="Pan-African Scholars emblem"
+              width="40"
+              height="40"
+              className="w-10 h-10 object-contain shrink-0"
+            />
             <div>
               <span className="font-extrabold text-base tracking-tight text-slate-900 block">
                 Pan-African Scholars

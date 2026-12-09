@@ -8,12 +8,15 @@ export default function Footer({ setActiveTab }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-12 border-b border-slate-800/80">
           {/* Col 1: Platform Overview */}
           <div className="space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-coral-500 flex items-center justify-center text-white shadow-md shadow-coral-500/25">
-                <Award className="w-5 h-5" />
-              </div>
-              <span className="text-xl font-bold text-white tracking-tight">Pan-African Scholars</span>
-            </div>
+            <img
+              src="/logo-landscape-white.png"
+              alt="Pan-African Scholars — Celebrating African Scholars"
+              width="240"
+              height="83"
+              loading="lazy"
+              decoding="async"
+              className="h-12 w-auto object-contain"
+            />
             <p className="text-sm text-slate-300 leading-relaxed">
               The premier pan-African platform celebrating academic excellence, tracking research citations, and awarding university professors and doctoral scholars (Ph.D. / Dr.) across Africa.
             </p>

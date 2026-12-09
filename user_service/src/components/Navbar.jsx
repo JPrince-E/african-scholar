@@ -36,9 +36,13 @@ export default function Navbar({ activeTab, setActiveTab }) {
             onClick={() => setActiveTab('landing')}
             className="flex items-center space-x-3 cursor-pointer group"
           >
-            <div className="w-10 h-10 rounded-xl bg-coral-500 flex items-center justify-center text-white shadow-md shadow-coral-500/25 group-hover:scale-105 transition-transform duration-200">
-              <Award className="w-5 h-5" />
-            </div>
+            <img
+              src="/logo-mark.svg"
+              alt="Pan-African Scholars emblem"
+              width="44"
+              height="44"
+              className="w-11 h-11 object-contain group-hover:scale-105 transition-transform duration-200 shrink-0"
+            />
             <div>
               <span className="text-xl font-extrabold tracking-tight text-slate-900 font-display">
                 Pan-African Scholars

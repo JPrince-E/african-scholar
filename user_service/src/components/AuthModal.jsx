@@ -153,9 +153,13 @@ export default function AuthModal({ setActiveTab }) {
           >
             <X className="w-5 h-5" />
           </button>
-          <div className="w-12 h-12 rounded-2xl bg-coral-500 text-white border border-coral-400/30 mx-auto flex items-center justify-center mb-3 shadow-md shadow-coral-500/30">
-            <Award className="w-6 h-6 text-white" />
-          </div>
+          <img
+            src="/logo-mark-white.svg"
+            alt="Pan-African Scholars emblem"
+            width="56"
+            height="56"
+            className="w-14 h-14 mx-auto mb-3 object-contain"
+          />
           <h3 className="text-xl font-bold">
             {isRegister ? 'Join Pan-African Scholars' : 'Scholar Portal Login'}
           </h3>

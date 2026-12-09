@@ -131,6 +131,13 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
 
               {/* Certificate Header */}
               <div className="space-y-2">
+                <img
+                  src="/logo-landscape-navy.png"
+                  alt="Pan-African Scholars"
+                  width="210"
+                  height="73"
+                  className="h-14 sm:h-16 w-auto mx-auto mb-2 object-contain"
+                />
                 <div className="inline-flex items-center space-x-2 px-4 py-1 rounded-full bg-amber-100/80 border border-amber-300 text-amber-900 text-[10px] font-extrabold uppercase tracking-widest">
                   <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                   <span>Pan-African Scholars Academic Directorate</span>
