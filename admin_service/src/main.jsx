@@ -22,7 +22,11 @@ const FallbackError = () => (
   </div>
 );
 
-createRoot(document.getElementById('root')).render(
+createRoot(document.getElementById('root'), {
+  onUncaughtError: Sentry.reactErrorHandler(),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler()
+}).render(
   <StrictMode>
     <Sentry.ErrorBoundary fallback={<FallbackError />}>
       <App />

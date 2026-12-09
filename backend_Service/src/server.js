@@ -106,7 +106,6 @@ app.use('/api/advertisements', advertisementRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/seo', seoRoutes);
 
-
 // Sentry Express error handler (must sit before custom error middleware)
 if (isSentryEnabled) {
   Sentry.setupExpressErrorHandler(app);
