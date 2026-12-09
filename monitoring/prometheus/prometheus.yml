@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'african-scholar-backend-prod'
+    scheme: https
+    metrics_path: /metrics
+    # If METRICS_BEARER_TOKEN is set on Railway, uncomment and add the token file/value:
+    # authorization:
+    #   credentials: 'your-metrics-bearer-token'
+    static_configs:
+      - targets: ['african-scholar-production.up.railway.app']
+
+  - job_name: 'african-scholar-backend-local'
+    scheme: http
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['host.docker.internal:5000']

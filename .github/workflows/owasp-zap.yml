@@ -1,0 +1,54 @@
+name: OWASP ZAP Baseline Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      web_target:
+        description: 'Frontend target URL'
+        required: false
+        default: 'https://www.panafricanscholars.com'
+      api_target:
+        description: 'Backend API target URL'
+        required: false
+        default: 'https://african-scholar-production.up.railway.app/api/health'
+  schedule:
+    - cron: '0 5 * * 1'
+
+jobs:
+  zap-web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: OWASP ZAP Web Baseline Scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ github.event.inputs.web_target || 'https://www.panafricanscholars.com' }}
+          rules_file_name: 'monitoring/zap/rules.tsv'
+          cmd_options: '-a -j'
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: 'zap-web-baseline-report'
+
+  zap-api:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: OWASP ZAP API Baseline Scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ github.event.inputs.api_target || 'https://african-scholar-production.up.railway.app/api/health' }}
+          rules_file_name: 'monitoring/zap/rules.tsv'
+          cmd_options: '-a'
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: 'zap-api-baseline-report'

@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'Pan-African Scholars Dashboards'
+    orgId: 1
+    folder: 'Pan-African Scholars'
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

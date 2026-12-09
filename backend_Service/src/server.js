@@ -1,8 +1,10 @@
+require('dotenv').config();
+const { Sentry, isSentryEnabled } = require('./config/sentry');
+const { metricsMiddleware, metricsHandler } = require('./config/metrics');
 const express = require('express');
 const compression = require('compression');
 const cors = require('cors');
 const path = require('path');
-require('dotenv').config();
 
 const { sequelize } = require('./models');
 
@@ -57,14 +59,24 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+// Track Prometheus HTTP metrics for Grafana dashboards
+app.use(metricsMiddleware);
+
 // Static uploads folder fallback
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Prometheus metrics endpoint for Grafana / Grafana Cloud Alloy
+app.get('/metrics', metricsHandler);
 
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'online',
     platform: 'Pan-African Scholars API',
+    monitoring: {
+      sentry: isSentryEnabled,
+      prometheus: true
+    },
     timestamp: new Date().toISOString()
   });
 });
@@ -94,6 +106,11 @@ app.use('/api/advertisements', advertisementRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/seo', seoRoutes);
 
+
+// Sentry Express error handler (must sit before custom error middleware)
+if (isSentryEnabled) {
+  Sentry.setupExpressErrorHandler(app);
+}
 
 // Error handling middleware
 app.use((err, req, res, next) => {

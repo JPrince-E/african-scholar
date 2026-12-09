@@ -1,10 +1,31 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.jsx'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './index.css';
+import App from './App.jsx';
+import { initSentry, Sentry } from './utils/sentry';
+
+initSentry();
+
+const FallbackError = () => (
+  <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-3 shadow-sm">
+      <h1 className="text-lg font-bold text-slate-900">Admin Portal Error</h1>
+      <p className="text-sm text-slate-600">An unexpected error occurred in the interface.</p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition"
+      >
+        Reload Page
+      </button>
+    </div>
+  </div>
+);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
-  </StrictMode>,
-)
+    <Sentry.ErrorBoundary fallback={<FallbackError />}>
+      <App />
+    </Sentry.ErrorBoundary>
+  </StrictMode>
+);

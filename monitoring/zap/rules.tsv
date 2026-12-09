@@ -1,0 +1,7 @@
+# OWASP ZAP baseline rules configuration
+# Format: <rule-id>	<WARN|IGNORE|FAIL>	(optional description)
+# Keep default WARN behavior for passive rules and elevate critical findings over time.
+10021	WARN	X-Content-Type-Options Header Missing
+10038	WARN	Content Security Policy (CSP) Header Not Set
+10096	WARN	Timestamp Disclosure
+10202	WARN	Absence of Anti-CSRF Tokens

@@ -1,0 +1,43 @@
+name: k6 Load & Performance Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_api_url:
+        description: 'Backend API base URL'
+        required: false
+        default: 'https://african-scholar-production.up.railway.app'
+      base_web_url:
+        description: 'Frontend base URL'
+        required: false
+        default: 'https://www.panafricanscholars.com'
+      max_vus:
+        description: 'Peak virtual users'
+        required: false
+        default: '15'
+  schedule:
+    - cron: '0 4 * * 1'
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run k6 load test
+        env:
+          BASE_API_URL: ${{ github.event.inputs.base_api_url || 'https://african-scholar-production.up.railway.app' }}
+          BASE_WEB_URL: ${{ github.event.inputs.base_web_url || 'https://www.panafricanscholars.com' }}
+          K6_MAX_VUS: ${{ github.event.inputs.max_vus || '15' }}
+        run: k6 run monitoring/k6/load-test.js --summary-export=k6-summary.json
+
+      - name: Upload k6 summary report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-load-test-summary
+          path: k6-summary.json

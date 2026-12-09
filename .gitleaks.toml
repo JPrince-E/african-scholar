@@ -1,0 +1,14 @@
+title = "Pan-African Scholars Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore build outputs, dependencies, lockfiles, and public verification filenames"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)build/''',
+  '''package-lock\.json$''',
+  '''user_service/public/7b8f9c2a4d1e6f0a3c5b7d9e1f2a4c6b\.txt$'''
+]
