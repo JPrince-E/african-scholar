@@ -480,62 +480,88 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                    {(app.supporting_evidence?.referees && app.supporting_evidence.referees.length > 0
-                      ? app.supporting_evidence.referees
-                      : [
-                          { name: 'Prof. Adeyemi Adeleke', email: 'a.adeleke@ui.edu.ng', status: 'Endorsed' },
-                          { name: 'Dr. Amina Mwangi', email: 'amina.m@uonbi.ac.ke', status: 'Pending Review' },
-                          { name: 'Prof. Kwame Mensah', email: 'kmensah@ug.edu.gh', status: 'Invitation Sent' }
-                        ]
-                    ).map((ref, idx) => {
-                      const isSent = remindedReferees[ref.email];
-                      return (
-                        <div
-                          key={idx}
-                          className="p-3 rounded-xl bg-white border border-slate-200 flex flex-col justify-between space-y-2 text-xs shadow-2xs"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="text-[10px] font-bold text-slate-400">Referee #{idx + 1}</span>
-                              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                                ref.status === 'Endorsed'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}>
-                                {ref.status || 'Pending'}
-                              </span>
+                    {(() => {
+                      const evidenceRefs = Array.isArray(app.supporting_evidence?.referees) ? app.supporting_evidence.referees : [];
+                      const dbRefs = Array.isArray(app.referees) ? app.referees : [];
+                      const merged = new Map();
+                      evidenceRefs.forEach((r, i) => {
+                        const key = (r.email || '').trim().toLowerCase() || `sub-${i}`;
+                        merged.set(key, { name: r.name, email: r.email, status: r.status || 'INVITED' });
+                      });
+                      dbRefs.forEach((r) => {
+                        const key = (r.referee_email || '').trim().toLowerCase() || `db-${r.id}`;
+                        const existing = merged.get(key) || {};
+                        merged.set(key, {
+                          name: r.referee_name || existing.name,
+                          email: r.referee_email || existing.email,
+                          status: r.status || existing.status || 'INVITED'
+                        });
+                      });
+                      const list = Array.from(merged.values());
+                      if (list.length === 0) {
+                        return (
+                          <p className="col-span-full text-xs text-slate-500 italic py-2">
+                            No independent referees recorded on this nomination.
+                          </p>
+                        );
+                      }
+                      return list.map((ref, idx) => {
+                        const isSent = remindedReferees[ref.email];
+                        const isEndorsed = ref.status === 'Endorsed' || ref.status === 'SUBMITTED';
+                        const statusLabel =
+                          ref.status === 'SUBMITTED' || ref.status === 'Endorsed'
+                            ? 'Endorsed'
+                            : ref.status === 'INVITED'
+                            ? 'Invitation Sent'
+                            : ref.status || 'Pending';
+                        return (
+                          <div
+                            key={idx}
+                            className="p-3 rounded-xl bg-white border border-slate-200 flex flex-col justify-between space-y-2 text-xs shadow-2xs"
+                          >
+                            <div>
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-[10px] font-bold text-slate-400">Referee #{idx + 1}</span>
+                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                  isEndorsed
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}>
+                                  {statusLabel}
+                                </span>
+                              </div>
+                              <p className="font-bold text-slate-800 truncate">{ref.name}</p>
+                              <p className="text-[11px] text-slate-500 truncate font-mono">{ref.email}</p>
                             </div>
-                            <p className="font-bold text-slate-800 truncate">{ref.name}</p>
-                            <p className="text-[11px] text-slate-500 truncate font-mono">{ref.email}</p>
-                          </div>
 
-                          {ref.status !== 'Endorsed' && (
-                            <button
-                              type="button"
-                              onClick={() => handleSendReminder(ref.email, ref.name)}
-                              disabled={isSent}
-                              className={`w-full py-1.5 px-2 rounded-lg text-[10px] font-bold transition flex items-center justify-center space-x-1 ${
-                                isSent
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-azure-50 hover:bg-azure-100 text-azure-700 border border-azure-200'
-                              }`}
-                            >
-                              {isSent ? (
-                                <>
-                                  <Check className="w-3 h-3 text-emerald-600" />
-                                  <span>Reminder Dispatched</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Send className="w-3 h-3" />
-                                  <span>Send One-Click Reminder</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                            {!isEndorsed && ref.email && (
+                              <button
+                                type="button"
+                                onClick={() => handleSendReminder(ref.email, ref.name)}
+                                disabled={isSent}
+                                className={`w-full py-1.5 px-2 rounded-lg text-[10px] font-bold transition flex items-center justify-center space-x-1 ${
+                                  isSent
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-azure-50 hover:bg-azure-100 text-azure-700 border border-azure-200'
+                                }`}
+                              >
+                                {isSent ? (
+                                  <>
+                                    <Check className="w-3 h-3 text-emerald-600" />
+                                    <span>Reminder Dispatched</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Send className="w-3 h-3" />
+                                    <span>Send One-Click Reminder</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
 

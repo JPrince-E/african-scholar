@@ -1,9 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Trophy, Award, X, Printer, CheckCircle2, ShieldCheck, Copy, Check } from 'lucide-react';
 import { LinkedInLogo, XLogo } from './SocialIcons';
 
 export default function LaureateCertificateModal({ winner, laureateData, onClose }) {
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    document.body.classList.add('has-printable-modal');
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.classList.remove('has-printable-modal');
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   // Normalize data whether passed via winner object or laureateData object
   const data = laureateData || {};
@@ -47,8 +60,8 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
     window.open(twitterUrl, '_blank');
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static">
+  return createPortal(
+    <div data-printable-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static">
       <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden my-6 border border-slate-200 print:shadow-none print:border-none print:m-0 print:max-w-none">
         
         {/* Top Control Bar (Hidden during print) */}
@@ -253,6 +266,7 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,5 +1,13 @@
-const { Award, AwardApplication, ScholarProfile, User } = require('../models');
+const { Award, AwardApplication, ScholarProfile, User, RefereeEndorsement } = require('../models');
 const emailService = require('../services/emailService');
+
+const safeParseJson = (val, fallback) => {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'string') {
+    try { return JSON.parse(val); } catch (_) { return fallback; }
+  }
+  return val;
+};
 
 const formatAward = (award) => {
   const a = award.toJSON ? award.toJSON() : { ...award };
@@ -186,13 +194,30 @@ exports.getMyApplications = async (req, res) => {
     const userId = req.user.id;
     const applications = await AwardApplication.findAll({
       where: { user_id: userId },
-      include: [{ model: Award, as: 'award' }],
+      include: [
+        { model: Award, as: 'award' },
+        {
+          model: RefereeEndorsement,
+          as: 'referees',
+          attributes: ['id', 'referee_name', 'referee_email', 'referee_institution', 'referee_title', 'status', 'submitted_at']
+        }
+      ],
       order: [['submitted_at', 'DESC']]
+    });
+
+    const formatted = applications.map((app) => {
+      const json = app.toJSON ? app.toJSON() : { ...app };
+      json.supporting_evidence = safeParseJson(json.supporting_evidence, {});
+      json.score_details = safeParseJson(json.score_details, null);
+      if (json.award) {
+        json.award = formatAward(json.award);
+      }
+      return json;
     });
 
     return res.json({
       success: true,
-      applications
+      applications: formatted
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

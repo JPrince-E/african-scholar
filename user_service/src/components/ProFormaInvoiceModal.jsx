@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Printer,
   FileText,
   Building,
-  DollarSign,
-  ShieldCheck,
-  CheckCircle2,
-  Calendar,
   CreditCard
 } from 'lucide-react';
+import {
+  acquirePrintModalLock,
+  releasePrintModalLock,
+  printWithDocumentTitle
+} from '../utils/printModal';
 
 export default function ProFormaInvoiceModal({ onClose }) {
   const [companyName, setCompanyName] = useState('Partner Institution / Corporate Sponsor');
@@ -17,27 +19,26 @@ export default function ProFormaInvoiceModal({ onClose }) {
   const [billingEmail, setBillingEmail] = useState('partnerships@sponsor-org.com');
   const [billingCountry, setBillingCountry] = useState('Nigeria');
   const [selectedTier, setSelectedTier] = useState('MONTHLY');
+  const [invoiceNumber] = useState(() => `PAS-INV-2027-${Math.floor(10000 + Math.random() * 90000)}`);
+  const [dates] = useState(() => ({
+    issue: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+    due: new Date(Date.now() + 14 * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  }));
+  const invoiceDate = dates.issue;
+  const dueDate = dates.due;
 
-  // Close modal when Escape key is pressed
+  // Close modal when Escape key is pressed and isolate printable DOM
   useEffect(() => {
+    acquirePrintModalLock();
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      releasePrintModalLock();
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [onClose]);
-
-  const invoiceNumber = `AS-INV-2027-${Math.floor(10000 + Math.random() * 90000)}`;
-  const invoiceDate = new Date().toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
-  const dueDate = new Date(Date.now() + 14 * 86400000).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
 
   const tiers = {
     HOURLY: { name: 'Hourly Flash Spotlight (Keynote Slot)', usd: 50, desc: 'Top sticky placement across scholar search pages during peak continental symposium hours' },
@@ -51,11 +52,11 @@ export default function ProFormaInvoiceModal({ onClose }) {
   const ngnEquivalent = (currentTier.usd * 1550).toLocaleString();
 
   const handlePrint = () => {
-    window.print();
+    printWithDocumentTitle(`Pan-African_Scholars_Invoice_${invoiceNumber}`);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white">
+  return createPortal(
+    <div data-printable-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white">
       <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-200 my-auto print:m-0 print:max-h-none print:overflow-visible print:border-none print:shadow-none print:w-full">
         {/* Top Controls Bar (hidden during printing) */}
         <div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 print:hidden sticky top-0 z-20">
@@ -133,18 +134,19 @@ export default function ProFormaInvoiceModal({ onClose }) {
           {/* Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start gap-6 border-b-2 border-slate-900 pb-6">
             <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 rounded-2xl bg-slate-900 text-coral-500 flex items-center justify-center font-black text-2xl shadow-lg border-2 border-coral-500 shrink-0">
-                PAS
-              </div>
+              <img
+                src="/logo-landscape-navy.png"
+                alt="Pan-African Scholars"
+                width="190"
+                height="66"
+                className="h-11 w-auto object-contain shrink-0"
+              />
               <div>
-                <h1 className="text-2xl font-black uppercase tracking-tight text-slate-900">
-                  Pan-African Scholars Platform
-                </h1>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
                   Corporate Sponsorship & Partnerships Directorate
                 </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Registry of Academic Excellence • Pan-African Visibility
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Pan-African Scholars Platform · Partnerships & Media Desk
                 </p>
               </div>
             </div>
@@ -254,6 +256,7 @@ export default function ProFormaInvoiceModal({ onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

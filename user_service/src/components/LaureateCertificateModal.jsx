@@ -1,17 +1,27 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Trophy, Award, X, Printer, CheckCircle2, ShieldCheck, Copy, Check } from 'lucide-react';
 import { LinkedInLogo, XLogo } from './SocialIcons';
+import {
+  acquirePrintModalLock,
+  releasePrintModalLock,
+  printWithDocumentTitle
+} from '../utils/printModal';
 
 export default function LaureateCertificateModal({ winner, laureateData, onClose }) {
   const [copied, setCopied] = useState(false);
 
-  // Close modal when Escape key is pressed
+  // Close modal when Escape key is pressed and isolate printable DOM
   useEffect(() => {
+    acquirePrintModalLock();
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      releasePrintModalLock();
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [onClose]);
 
   // Normalize data whether passed via winner object or laureateData object
@@ -35,7 +45,7 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
   const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/verify/${certId}`;
 
   const handlePrint = () => {
-    window.print();
+    printWithDocumentTitle(`Pan-African_Scholars_Certificate_${certId}`);
   };
 
   const handleCopyLink = () => {
@@ -55,8 +65,8 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
     window.open(twitterUrl, '_blank');
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static">
+  return createPortal(
+    <div data-printable-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white print:static">
       <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white rounded-3xl shadow-2xl my-auto border border-slate-200 print:shadow-none print:border-none print:m-0 print:max-w-none print:max-h-none print:overflow-visible">
         
         {/* Top Control Bar (Hidden during print) */}
@@ -260,6 +270,7 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
