@@ -1,4 +1,4 @@
-const { ScholarProfile, User, AwardApplication, Award } = require('../models');
+const { ScholarProfile, User, AwardApplication, Award, sequelize } = require('../models');
 const { Op } = require('sequelize');
 const {
   toScholarSlug,
@@ -15,7 +15,7 @@ const API_PUBLIC_ORIGIN = (process.env.API_PUBLIC_URL || 'https://african-schola
 const formatProfile = (profile) => {
   if (!profile) return null;
   const p = profile.toJSON ? profile.toJSON() : { ...profile };
-  if (p.user && typeof p.user.avatar_url === 'string' && p.user.avatar_url.startsWith('data:image/')) {
+  if (p.user && typeof p.user.avatar_url === 'string' && (p.user.avatar_url === '__DATA_IMAGE__' || p.user.avatar_url.startsWith('data:image/'))) {
     p.user = {
       ...p.user,
       avatar_url: `${API_PUBLIC_ORIGIN}/api/profiles/${p.id}/avatar`
@@ -164,13 +164,67 @@ exports.getMyProfile = async (req, res) => {
   }
 };
 
-// Directory in-memory caching for ultra-fast response times
+// Directory in-memory caching + in-flight deduplication for fast concurrent loads
 const directoryCache = new Map();
-const DIRECTORY_CACHE_TTL = 20 * 1000; // 20 seconds
+const directoryInFlight = new Map();
+const DIRECTORY_CACHE_TTL = 60 * 1000; // 60 seconds fresh
+const DIRECTORY_STALE_TTL = 5 * 60 * 1000; // 5 minutes stale-while-revalidate window
 let directoryTotalCache = { value: null, timestamp: 0 };
+
+const getSafeUserAvatarAttr = () => {
+  const col = sequelize.getDialect() === 'postgres' ? '"user"."avatar_url"' : '`user`.`avatar_url`';
+  return [
+    sequelize.literal(`CASE WHEN ${col} LIKE 'data:image/%' THEN '__DATA_IMAGE__' ELSE ${col} END`),
+    'avatar_url'
+  ];
+};
+
+const runCoalescedDirectoryQuery = (cacheKey, loader) => {
+  if (directoryInFlight.has(cacheKey)) {
+    return directoryInFlight.get(cacheKey);
+  }
+  const promise = (async () => {
+    try {
+      const data = await loader();
+      directoryCache.set(cacheKey, { timestamp: Date.now(), data });
+      if (directoryCache.size > 200) {
+        const oldestKey = directoryCache.keys().next().value;
+        directoryCache.delete(oldestKey);
+      }
+      return data;
+    } finally {
+      directoryInFlight.delete(cacheKey);
+    }
+  })();
+  directoryInFlight.set(cacheKey, promise);
+  return promise;
+};
+
+/**
+ * Serve fresh/stale directory payloads while coalescing concurrent DB refreshes.
+ */
+const serveCachedDirectory = async (res, cacheKey, loader) => {
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+  const cached = directoryCache.get(cacheKey);
+  if (cached) {
+    const age = Date.now() - cached.timestamp;
+    if (age < DIRECTORY_CACHE_TTL) {
+      return res.json(cached.data);
+    }
+    if (age < DIRECTORY_STALE_TTL) {
+      runCoalescedDirectoryQuery(cacheKey, loader).catch((err) => {
+        console.error('Background directory refresh error:', err.message);
+      });
+      return res.json(cached.data);
+    }
+  }
+  const responseData = await runCoalescedDirectoryQuery(cacheKey, loader);
+  return res.json(responseData);
+};
 
 exports.clearDirectoryCache = () => {
   directoryCache.clear();
+  directoryInFlight.clear();
   directoryTotalCache = { value: null, timestamp: 0 };
 };
 
@@ -285,94 +339,87 @@ exports.getPublicDirectory = async (req, res) => {
     const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 12));
 
     const cacheKey = JSON.stringify({ search, country, university, discipline, title, category, citationTier, sdg, sortBy, order, page: safePage, limit: safeLimit });
-    const cached = directoryCache.get(cacheKey);
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
-    if (cached && Date.now() - cached.timestamp < DIRECTORY_CACHE_TTL) {
-      return res.json(cached.data);
-    }
 
-    const where = buildDirectoryWhere({ search, country, university, discipline, title, category, citationTier, sdg });
-    const offset = (safePage - 1) * safeLimit;
-    const orderClause = buildDirectoryOrder(sortBy, order);
+    const loadDirectory = async () => {
+      const where = buildDirectoryWhere({ search, country, university, discipline, title, category, citationTier, sdg });
+      const offset = (safePage - 1) * safeLimit;
+      const orderClause = buildDirectoryOrder(sortBy, order);
 
-    const { count, rows: scholars } = await ScholarProfile.findAndCountAll({
-      where,
-      limit: safeLimit,
-      offset,
-      order: orderClause,
-      distinct: true,
-      attributes: [
-        'id',
-        'user_id',
-        'title',
-        'highest_degree',
-        'first_name',
-        'initials',
-        'surname',
-        'nationality',
-        'official_email',
-        'bio',
-        'university_name',
-        'campus',
-        'city',
-        'country',
-        'discipline',
-        'research_focus',
-        'citations_count',
-        'publications_count',
-        'google_h_index',
-        'google_i10_index',
-        'phd_count',
-        'msc_count',
-        'mentees_count',
-        'postdocs_count',
-        'conferences_count',
-        'patents_count',
-        'created_at'
-      ],
-      include: [
-        {
-          model: User,
-          as: 'user',
-          attributes: ['id', 'email', 'avatar_url', 'is_verified']
+      const [count, scholars] = await Promise.all([
+        ScholarProfile.count({ where }),
+        ScholarProfile.findAll({
+          where,
+          limit: safeLimit,
+          offset,
+          order: orderClause,
+          attributes: [
+            'id',
+            'user_id',
+            'title',
+            'highest_degree',
+            'first_name',
+            'initials',
+            'surname',
+            'nationality',
+            'official_email',
+            'bio',
+            'university_name',
+            'campus',
+            'city',
+            'country',
+            'discipline',
+            'research_focus',
+            'citations_count',
+            'publications_count',
+            'google_h_index',
+            'google_i10_index',
+            'phd_count',
+            'msc_count',
+            'mentees_count',
+            'postdocs_count',
+            'conferences_count',
+            'patents_count',
+            'created_at'
+          ],
+          include: [
+            {
+              model: User,
+              as: 'user',
+              attributes: ['id', 'email', getSafeUserAvatarAttr(), 'is_verified']
+            }
+          ]
+        })
+      ]);
+
+      let directoryTotal = count;
+      const hasFilters = Reflect.ownKeys(where).length > 0;
+      if (hasFilters) {
+        if (directoryTotalCache.value !== null && Date.now() - directoryTotalCache.timestamp < DIRECTORY_CACHE_TTL) {
+          directoryTotal = directoryTotalCache.value;
+        } else {
+          directoryTotal = await ScholarProfile.count();
+          directoryTotalCache = { value: directoryTotal, timestamp: Date.now() };
         }
-      ]
-    });
-
-    let directoryTotal = count;
-    const hasFilters = Reflect.ownKeys(where).length > 0;
-    if (hasFilters) {
-      if (directoryTotalCache.value !== null && Date.now() - directoryTotalCache.timestamp < DIRECTORY_CACHE_TTL) {
-        directoryTotal = directoryTotalCache.value;
       } else {
-        directoryTotal = await ScholarProfile.count();
-        directoryTotalCache = { value: directoryTotal, timestamp: Date.now() };
+        directoryTotalCache = { value: count, timestamp: Date.now() };
       }
-    } else {
-      directoryTotalCache = { value: count, timestamp: Date.now() };
-    }
 
-    const formattedScholars = scholars.map((s, idx) => ({
-      ...formatProfile(s),
-      rank: offset + idx + 1
-    }));
+      const formattedScholars = scholars.map((s, idx) => ({
+        ...formatProfile(s),
+        rank: offset + idx + 1
+      }));
 
-    const responseData = {
-      success: true,
-      total: count,
-      directoryTotal,
-      page: safePage,
-      totalPages: Math.max(1, Math.ceil(count / safeLimit)),
-      scholars: formattedScholars
+      return {
+        success: true,
+        total: count,
+        directoryTotal,
+        page: safePage,
+        totalPages: Math.max(1, Math.ceil(count / safeLimit)),
+        scholars: formattedScholars
+      };
     };
 
-    directoryCache.set(cacheKey, { timestamp: Date.now(), data: responseData });
-    if (directoryCache.size > 200) {
-      const oldestKey = directoryCache.keys().next().value;
-      directoryCache.delete(oldestKey);
-    }
-
-    return res.json(responseData);
+    return await serveCachedDirectory(res, cacheKey, loadDirectory);
   } catch (error) {
     console.error('Error fetching directory:', error);
     return res.status(500).json({ success: false, message: error.message });
@@ -401,75 +448,65 @@ exports.getDirectorySheet = async (req, res) => {
     const safeBandSize = Math.min(1000, Math.max(50, parseInt(bandSize, 10) || 1000));
     const cacheKey = `sheet:${JSON.stringify({ search, country, university, discipline, title, category, citationTier, sdg, sortBy, order, band: safeBand, bandSize: safeBandSize })}`;
 
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
-    const cached = directoryCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < DIRECTORY_CACHE_TTL) {
-      return res.json(cached.data);
-    }
+    const loadSheet = async () => {
+      const where = buildDirectoryWhere({ search, country, university, discipline, title, category, citationTier, sdg });
+      const offset = (safeBand - 1) * safeBandSize;
+      const orderClause = buildDirectoryOrder(sortBy, order);
 
-    const where = buildDirectoryWhere({ search, country, university, discipline, title, category, citationTier, sdg });
-    const offset = (safeBand - 1) * safeBandSize;
-    const orderClause = buildDirectoryOrder(sortBy, order);
+      const [total, rows] = await Promise.all([
+        ScholarProfile.count({ where }),
+        ScholarProfile.findAll({
+          where,
+          limit: safeBandSize,
+          offset,
+          order: orderClause,
+          raw: true,
+          nest: true,
+          attributes: [
+            'id',
+            'user_id',
+            'title',
+            'highest_degree',
+            'first_name',
+            'initials',
+            'surname',
+            'official_email',
+            'university_name',
+            'country',
+            'discipline',
+            'citations_count',
+            'publications_count',
+            'google_h_index',
+            'google_i10_index'
+          ],
+          include: [
+            {
+              model: User,
+              as: 'user',
+              attributes: ['email', 'is_verified']
+            }
+          ]
+        })
+      ]);
 
-    const [total, rows] = await Promise.all([
-      ScholarProfile.count({ where }),
-      ScholarProfile.findAll({
-        where,
-        limit: safeBandSize,
-        offset,
-        order: orderClause,
-        raw: true,
-        nest: true,
-        attributes: [
-          'id',
-          'user_id',
-          'title',
-          'highest_degree',
-          'first_name',
-          'initials',
-          'surname',
-          'official_email',
-          'university_name',
-          'country',
-          'discipline',
-          'citations_count',
-          'publications_count',
-          'google_h_index',
-          'google_i10_index'
-        ],
-        include: [
-          {
-            model: User,
-            as: 'user',
-            attributes: ['email', 'is_verified']
-          }
-        ]
-      })
-    ]);
+      const rankedRows = rows.map((r, idx) => ({
+        ...r,
+        rank: offset + idx + 1
+      }));
 
-    const rankedRows = rows.map((r, idx) => ({
-      ...r,
-      rank: offset + idx + 1
-    }));
-
-    const responseData = {
-      success: true,
-      total,
-      band: safeBand,
-      bandSize: safeBandSize,
-      totalBands: Math.max(1, Math.ceil(total / safeBandSize)),
-      startRank: total > 0 ? offset + 1 : 0,
-      endRank: offset + rankedRows.length,
-      scholars: rankedRows
+      return {
+        success: true,
+        total,
+        band: safeBand,
+        bandSize: safeBandSize,
+        totalBands: Math.max(1, Math.ceil(total / safeBandSize)),
+        startRank: total > 0 ? offset + 1 : 0,
+        endRank: offset + rankedRows.length,
+        scholars: rankedRows
+      };
     };
 
-    directoryCache.set(cacheKey, { timestamp: Date.now(), data: responseData });
-    if (directoryCache.size > 200) {
-      const oldestKey = directoryCache.keys().next().value;
-      directoryCache.delete(oldestKey);
-    }
-
-    return res.json(responseData);
+    return await serveCachedDirectory(res, cacheKey, loadSheet);
   } catch (error) {
     console.error('Error fetching directory sheet:', error);
     return res.status(500).json({ success: false, message: error.message });

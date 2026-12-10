@@ -29,6 +29,26 @@ const contactRoutes = require('./routes/contactRoutes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.disable('x-powered-by');
+
+// Baseline HTTP security headers across API and SEO responses
+app.use((req, res, next) => {
+  res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (req.path.startsWith('/api/seo/render')) {
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self' https:; img-src * data:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+    );
+  } else {
+    res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  }
+  next();
+});
+
 // Compress all JSON/text responses for fast page & directory loading
 app.use(compression({ threshold: 1024 }));
 
@@ -69,7 +89,14 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Prometheus metrics endpoint for Grafana / Grafana Cloud Alloy
 app.get('/metrics', metricsHandler);
 
-// Health check
+// Health check & root service status
+app.get('/', (req, res) => {
+  res.json({
+    status: 'online',
+    service: 'Pan-African Scholars API'
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'online',
