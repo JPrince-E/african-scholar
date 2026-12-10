@@ -20,9 +20,18 @@ if (!dbUri) {
 const isPostgres = dbUri.startsWith('postgres://') || dbUri.startsWith('postgresql://') || process.env.DB_DIALECT === 'postgres';
 const dialect = isPostgres ? 'postgres' : 'mysql';
 
+const isInternalOrLocal =
+  dbUri.includes('.railway.internal') ||
+  dbUri.includes('localhost') ||
+  dbUri.includes('127.0.0.1');
+
 const dialectOptions = {};
-// Cloud Postgres (Supabase, Neon, Render) and cloud MySQL require SSL
-if (isPostgres || process.env.DB_SSL === 'true' || process.env.MYSQL_SSL === 'true') {
+// Cloud Postgres (Supabase, Neon, Railway public proxy) and cloud MySQL require SSL; Railway internal network uses non-SSL
+if (
+  process.env.DB_SSL === 'true' ||
+  process.env.MYSQL_SSL === 'true' ||
+  (isPostgres && !isInternalOrLocal && process.env.DB_SSL !== 'false')
+) {
   dialectOptions.ssl = {
     require: true,
     rejectUnauthorized: false

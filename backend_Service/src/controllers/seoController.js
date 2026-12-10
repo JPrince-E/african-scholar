@@ -1,4 +1,4 @@
-const { ScholarProfile, Award, AwardApplication, User } = require('../models');
+const { ScholarProfile, Award, AwardApplication, User, sequelize } = require('../models');
 const { UNIVERSITY_LEADERBOARD, COUNTRY_STATS } = require('../data/continentalData');
 const { INDEXNOW_KEY, SITE_URL } = require('../utils/indexNow');
 const {
@@ -222,42 +222,56 @@ const sendPublicSeo = (res, contentType, body, status = 200) => {
   return res.status(status).send(body);
 };
 
+const getSafeSeoUserAvatarAttr = () => {
+  const col = sequelize.getDialect() === 'postgres' ? '"user"."avatar_url"' : '`user`.`avatar_url`';
+  return [
+    sequelize.literal(`CASE WHEN ${col} LIKE 'data:image/%' THEN NULL ELSE ${col} END`),
+    'avatar_url'
+  ];
+};
+
+let catalogInFlight = null;
+
 const buildHubCatalog = async () => {
   if (catalogCache && Date.now() - catalogCache.timestamp < SEO_CACHE_TTL_MS) {
     return catalogCache.data;
   }
-
-  const [scholarRows, awardedApps] = await Promise.all([
-    ScholarProfile.findAll({
-      include: [{ model: User, as: 'user', attributes: ['id', 'avatar_url', 'is_verified'] }],
-      order: [['citations_count', 'DESC']]
-    }),
-    AwardApplication.findAll({
-      where: { status: ['AWARDED', 'APPROVED'] },
-      include: [{ model: Award, as: 'award' }],
-      order: [['id', 'ASC']]
-    })
-  ]);
-
-  const laureatesByUserId = new Map();
-  for (const app of awardedApps) {
-    const list = laureatesByUserId.get(app.user_id) || [];
-    list.push({
-      applicationId: app.id,
-      status: app.status,
-      certificateCode: `AS-2027-${String(app.id).padStart(4, '0')}`,
-      awardTitle: app.award?.title || 'Pan-African Academic Award',
-      tier: app.award?.tier || 'CONTINENTAL',
-      category: app.award?.category || 'PROFESSORIAL',
-      edition: '2027 Academic Excellence Cycle'
-    });
-    laureatesByUserId.set(app.user_id, list);
+  if (catalogInFlight) {
+    return catalogInFlight;
   }
 
-  const scholars = scholarRows.map((s) => toPublicScholarDto(s, laureatesByUserId.get(s.user_id) || []));
+  catalogInFlight = (async () => {
+    const [scholarRows, awardedApps] = await Promise.all([
+      ScholarProfile.findAll({
+        include: [{ model: User, as: 'user', attributes: ['id', getSafeSeoUserAvatarAttr(), 'is_verified'] }],
+        order: [['citations_count', 'DESC']]
+      }),
+      AwardApplication.findAll({
+        where: { status: ['AWARDED', 'APPROVED'] },
+        include: [{ model: Award, as: 'award' }],
+        order: [['id', 'ASC']]
+      })
+    ]);
 
-  // Build Country Hubs (all 54 nations from COUNTRY_STATS + any additional registered countries)
-  const countryMap = new Map();
+    const laureatesByUserId = new Map();
+    for (const app of awardedApps) {
+      const list = laureatesByUserId.get(app.user_id) || [];
+      list.push({
+        applicationId: app.id,
+        status: app.status,
+        certificateCode: `AS-2027-${String(app.id).padStart(4, '0')}`,
+        awardTitle: app.award?.title || 'Pan-African Academic Award',
+        tier: app.award?.tier || 'CONTINENTAL',
+        category: app.award?.category || 'PROFESSORIAL',
+        edition: '2027 Academic Excellence Cycle'
+      });
+      laureatesByUserId.set(app.user_id, list);
+    }
+
+    const scholars = scholarRows.map((s) => toPublicScholarDto(s, laureatesByUserId.get(s.user_id) || []));
+
+    // Build Country Hubs (all 54 nations from COUNTRY_STATS + any additional registered countries)
+    const countryMap = new Map();
   for (const [countryName, stats] of Object.entries(COUNTRY_STATS)) {
     const slug = toCountrySlug(countryName);
     countryMap.set(slug, {
@@ -370,9 +384,16 @@ const buildHubCatalog = async () => {
     }
   }
 
-  const data = { scholars, countryMap, universityMap, disciplineMap, laureatesByUserId };
-  catalogCache = { timestamp: Date.now(), data };
-  return data;
+    const data = { scholars, countryMap, universityMap, disciplineMap, laureatesByUserId };
+    catalogCache = { timestamp: Date.now(), data };
+    return data;
+  })();
+
+  try {
+    return await catalogInFlight;
+  } finally {
+    catalogInFlight = null;
+  }
 };
 
 const renderHtmlPage = ({
