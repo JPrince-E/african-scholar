@@ -3,11 +3,11 @@ import { LinkedInLogo, XLogo } from './SocialIcons';
 
 export default function Footer({ setActiveTab }) {
   return (
-    <footer className="bg-[#041329] text-slate-400 pt-16 pb-12 border-t border-slate-800/80 mt-20">
+    <footer className="bg-[#041329] text-slate-300 pt-14 pb-10 border-t border-slate-800/80 mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-12 border-b border-slate-800/80">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-slate-800/80">
           {/* Col 1: Platform Overview */}
-          <div className="space-y-4">
+          <div className="sm:col-span-2 lg:col-span-4 space-y-4">
             <img
               src="/logo-landscape-white.png"
               alt="Pan-African Scholars — Celebrating African Scholars"
@@ -15,10 +15,10 @@ export default function Footer({ setActiveTab }) {
               height="83"
               loading="lazy"
               decoding="async"
-              className="h-12 w-auto object-contain"
+              className="h-11 w-auto object-contain"
             />
-            <p className="text-sm text-slate-300 leading-relaxed">
-              The premier pan-African platform celebrating academic excellence, tracking research citations, and awarding university professors and doctoral scholars (Ph.D. / Dr.) across Africa.
+            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
+              The pan-African registry celebrating academic excellence, tracking research citations, and honouring university professors and doctoral scholars across Africa.
             </p>
             <div className="flex items-center space-x-2.5 pt-1">
               <a
@@ -44,10 +44,10 @@ export default function Footer({ setActiveTab }) {
             </div>
           </div>
 
-          {/* Col 2: Platform Services */}
-          <div className="space-y-3">
-            <h4 className="eyebrow-accent">Platform Services</h4>
-            <ul className="space-y-2 text-sm">
+          {/* Col 2: Platform */}
+          <div className="lg:col-span-3 space-y-3">
+            <h4 className="eyebrow-accent">Platform</h4>
+            <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
                 <button onClick={() => setActiveTab('directory')} className="text-left block hover:text-white transition">
                   Scholars Directory
@@ -55,12 +55,12 @@ export default function Footer({ setActiveTab }) {
               </li>
               <li>
                 <button onClick={() => setActiveTab('awards')} className="text-left block hover:text-white transition">
-                  Academic Award Categories
+                  Academic Awards
                 </button>
               </li>
               <li>
                 <button onClick={() => setActiveTab('register_scholar')} className="text-left block hover:text-white transition">
-                  Academic Metric Registration
+                  Submit Scholar Metrics
                 </button>
               </li>
               <li>
@@ -70,77 +70,78 @@ export default function Footer({ setActiveTab }) {
               </li>
               <li>
                 <button onClick={() => setActiveTab('methodology')} className="text-left block hover:text-white transition">
-                  Ranking &amp; Verification Methodology
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setActiveTab('landing')} className="text-left block hover:text-white transition">
-                  Sponsorships &amp; Showcase
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setActiveTab('contact')} className="text-left block hover:text-white transition">
-                  Contact &amp; Support
+                  Ranking Methodology
                 </button>
               </li>
             </ul>
           </div>
 
           {/* Col 3: Award Tiers */}
-          <div className="space-y-3">
+          <div className="lg:col-span-2 space-y-3">
             <h4 className="eyebrow-accent">Award Tiers</h4>
-            <ul className="space-y-2 text-sm">
-              <li className="flex items-center space-x-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>National Scholar of the Year</span>
+            <ul className="space-y-2.5 text-sm text-slate-300">
+              <li>
+                <button
+                  onClick={() => setActiveTab('awards')}
+                  className="flex items-center space-x-2 text-left hover:text-white transition"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                  <span>National Laureate</span>
+                </button>
               </li>
-              <li className="flex items-center space-x-2">
-                <span className="w-2 h-2 rounded-full bg-coral-500"></span>
-                <span>Continental Scholar of the Year</span>
+              <li>
+                <button
+                  onClick={() => setActiveTab('awards')}
+                  className="flex items-center space-x-2 text-left hover:text-white transition"
+                >
+                  <span className="w-2 h-2 rounded-full bg-coral-400 shrink-0" />
+                  <span>Continental Laureate</span>
+                </button>
               </li>
-              <li className="flex items-center space-x-2">
-                <span className="w-2 h-2 rounded-full bg-azure-400"></span>
-                <span>Global Scholar of the Year</span>
+              <li>
+                <button
+                  onClick={() => setActiveTab('awards')}
+                  className="flex items-center space-x-2 text-left hover:text-white transition"
+                >
+                  <span className="w-2 h-2 rounded-full bg-azure-400 shrink-0" />
+                  <span>Global Laureate</span>
+                </button>
               </li>
-              <li className="flex items-center space-x-2 text-slate-300 text-xs pt-1">
-                <span>Doctoral & Professorial Laureates</span>
+              <li className="text-xs text-slate-400 pt-1">
+                Doctoral &amp; Professorial Honours
               </li>
             </ul>
           </div>
 
-          {/* Col 4: Legal & Policies */}
-          <div className="space-y-3">
-            <h4 className="eyebrow-accent">Legal & Policies</h4>
-            <ul className="space-y-2 text-sm">
+          {/* Col 4: Governance & Support */}
+          <div className="lg:col-span-3 space-y-3">
+            <h4 className="eyebrow-accent">Support &amp; Legal</h4>
+            <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
-                <button
-                  onClick={() => setActiveTab('terms', 'advertising')}
-                  className="text-left block text-coral-300 hover:text-coral-200 font-medium transition"
-                >
-                  Advertising Terms (T&Cs)
+                <button onClick={() => setActiveTab('contact')} className="text-left block hover:text-white transition">
+                  Contact &amp; Support
                 </button>
               </li>
               <li>
-                <button
-                  onClick={() => setActiveTab('terms', 'awards')}
-                  className="text-left block text-emerald-400 hover:text-emerald-300 font-medium transition"
+                <a
+                  href="mailto:support@panafricanscholars.com"
+                  className="block hover:text-white transition break-all"
                 >
+                  support@panafricanscholars.com
+                </a>
+              </li>
+              <li>
+                <button onClick={() => setActiveTab('terms', 'advertising')} className="text-left block hover:text-white transition">
+                  Advertising Terms (T&amp;Cs)
+                </button>
+              </li>
+              <li>
+                <button onClick={() => setActiveTab('terms', 'awards')} className="text-left block hover:text-white transition">
                   General Award Conditions
                 </button>
               </li>
               <li>
-                <button
-                  onClick={() => setActiveTab('terms', 'all')}
-                  className="text-left block hover:text-white transition"
-                >
-                  All Terms & Conditions
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => setActiveTab('privacy')}
-                  className="text-left block hover:text-white transition"
-                >
+                <button onClick={() => setActiveTab('privacy')} className="text-left block hover:text-white transition">
                   Privacy Policy
                 </button>
               </li>
@@ -148,50 +149,22 @@ export default function Footer({ setActiveTab }) {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-300 gap-4">
-          <p>© 2027 Pan-African Scholars Platform. All rights reserved.</p>
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
+          <p className="text-center sm:text-left">
+            © 2027 Pan-African Scholars Platform. All rights reserved.
+          </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-slate-300">
-            <button
-              onClick={() => setActiveTab('terms', 'advertising')}
-              className="hover:text-coral-400 transition"
-            >
-              Advertising T&Cs
-            </button>
-            <span className="text-slate-700">•</span>
-            <button
-              onClick={() => setActiveTab('terms', 'awards')}
-              className="hover:text-emerald-400 transition"
-            >
-              General Award Conditions
-            </button>
-            <span className="text-slate-700">•</span>
-            <button
-              onClick={() => setActiveTab('privacy')}
-              className="hover:text-azure-400 transition"
-            >
-              Privacy Policy
-            </button>
-            <span className="text-slate-700">•</span>
-            <a
-              href="mailto:support@panafricanscholars.com"
-              className="hover:text-white transition"
-            >
-              support@panafricanscholars.com
-            </a>
-          </div>
-
-          <div className="flex items-center space-x-1.5 font-medium text-slate-300 hover:text-white transition">
-            <span>Provided by</span>
+          <p className="text-center sm:text-right whitespace-nowrap">
+            <span>Provided by </span>
             <a
               href="https://bluespectruminnovative.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-azure-400 hover:text-azure-300 font-semibold underline underline-offset-2"
+              className="text-azure-300 hover:text-white font-semibold underline underline-offset-2 transition"
             >
               Bluespectrum Innovative Ltd
             </a>
-          </div>
+          </p>
         </div>
       </div>
     </footer>
