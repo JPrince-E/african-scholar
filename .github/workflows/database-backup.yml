@@ -33,11 +33,16 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install PostgreSQL client tools
+      - name: Install PostgreSQL 18 client tools
         if: steps.config.outputs.configured == 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client openssl
+          sudo apt-get install -y curl ca-certificates gnupg lsb-release openssl
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
 
       - name: Create & verify PostgreSQL backup
         if: steps.config.outputs.configured == 'true'

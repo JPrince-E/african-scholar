@@ -1,0 +1,39 @@
+name: Database Migration (One-Shot)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate migration secrets
+        env:
+          HAS_SRC: ${{ secrets.BACKUP_DATABASE_URL != '' }}
+          HAS_TGT: ${{ secrets.MIGRATE_TARGET_DATABASE_URL != '' }}
+        run: |
+          if [[ "$HAS_SRC" != "true" || "$HAS_TGT" != "true" ]]; then
+            echo "ERROR: Both BACKUP_DATABASE_URL and MIGRATE_TARGET_DATABASE_URL secrets are required."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 18 client tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates gnupg lsb-release
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+
+      - name: Run verified pg_dump -> pg_restore migration
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          TARGET_DATABASE_URL: ${{ secrets.MIGRATE_TARGET_DATABASE_URL }}
+        run: |
+          chmod +x monitoring/backup/migrate.sh
+          bash monitoring/backup/migrate.sh

@@ -14,6 +14,7 @@ DUMP_FILE="${OUT_DIR}/pas_postgres_${TIMESTAMP}.dump"
 
 echo "Starting PostgreSQL backup to ${DUMP_FILE}..."
 pg_dump "$DATABASE_URL" \
+  --schema=public \
   --format=custom \
   --compress=9 \
   --no-owner \
