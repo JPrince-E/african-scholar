@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, Send, Trash2, Award, CheckCircle2, AlertCircle, RefreshCw, Mail } from 'lucide-react';
+import { Bell, Send, Trash2, Award, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 import api from '../services/api';
 
 export default function AdminNotificationsPage() {
@@ -15,42 +15,6 @@ export default function AdminNotificationsPage() {
   const [type, setType] = useState('AWARD');
   const [link, setLink] = useState('/awards');
   const [targetUserId, setTargetUserId] = useState('');
-
-  // Email Delivery Diagnostics & Test State
-  const [emailDiag, setEmailDiag] = useState(null);
-  const [testEmailTo, setTestEmailTo] = useState('');
-  const [testingEmail, setTestingEmail] = useState(false);
-  const [testEmailResult, setTestEmailResult] = useState(null);
-
-  const fetchEmailDiagnostics = async () => {
-    try {
-      const res = await api.get('/admin/email/status');
-      if (res.data?.success) {
-        setEmailDiag(res.data.diagnostics);
-      }
-    } catch (err) {
-      console.error('Failed to load email diagnostics:', err);
-    }
-  };
-
-  const handleSendTestEmail = async (e) => {
-    e.preventDefault();
-    if (!testEmailTo.trim()) return;
-    setTestingEmail(true);
-    setTestEmailResult(null);
-    try {
-      const res = await api.post('/admin/email/test', { to: testEmailTo.trim() });
-      setTestEmailResult({ ok: true, message: res.data?.message || 'Test email dispatched.' });
-      if (res.data?.diagnostics) setEmailDiag(res.data.diagnostics);
-    } catch (err) {
-      setTestEmailResult({
-        ok: false,
-        message: err.response?.data?.message || err.message || 'Test email failed.'
-      });
-    } finally {
-      setTestingEmail(false);
-    }
-  };
 
   const fetchNotifications = async () => {
     setLoading(true);
@@ -68,7 +32,6 @@ export default function AdminNotificationsPage() {
 
   useEffect(() => {
     fetchNotifications();
-    fetchEmailDiagnostics();
   }, []);
 
   const handleBroadcast = async (e) => {
@@ -356,85 +319,6 @@ export default function AdminNotificationsPage() {
             )}
           </div>
         </div>
-      </div>
-
-      {/* Email Delivery Diagnostics & Live Test */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-soft-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-              <Mail className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Transactional Email Delivery</h2>
-              <p className="text-xs text-slate-500">
-                Active transport status and live send verification.
-              </p>
-            </div>
-          </div>
-          {emailDiag && (
-            <span
-              className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                emailDiag.activeProvider === 'resend'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : emailDiag.activeProvider === 'smtp'
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                  : 'bg-amber-50 text-amber-800 border border-amber-200'
-              }`}
-            >
-              Mode: {emailDiag.activeProvider}
-            </span>
-          )}
-        </div>
-
-        {emailDiag && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-            <div>
-              <span className="text-slate-500 block">From Address</span>
-              <span className="font-semibold text-slate-900 break-all">{emailDiag.emailFrom}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Reply-To Address</span>
-              <span className="font-semibold text-slate-900 break-all">{emailDiag.replyTo}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Provider Keys</span>
-              <span className="font-semibold text-slate-900">
-                Resend: {emailDiag.resendConfigured ? 'Configured' : 'Not set'} · SMTP: {emailDiag.smtpConfigured ? 'Configured' : 'Not set'}
-              </span>
-            </div>
-          </div>
-        )}
-
-        <form onSubmit={handleSendTestEmail} className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="email"
-            required
-            value={testEmailTo}
-            onChange={(e) => setTestEmailTo(e.target.value)}
-            placeholder="Enter recipient email to test delivery (e.g. you@gmail.com)"
-            className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-slate-900"
-          />
-          <button
-            type="submit"
-            disabled={testingEmail}
-            className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0 disabled:opacity-50"
-          >
-            {testingEmail ? 'Sending Test...' : 'Send Test Email'}
-          </button>
-        </form>
-
-        {testEmailResult && (
-          <div
-            className={`p-3 rounded-xl border text-xs font-semibold ${
-              testEmailResult.ok
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-rose-50 border-rose-200 text-rose-700'
-            }`}
-          >
-            {testEmailResult.message}
-          </div>
-        )}
       </div>
     </div>
   );

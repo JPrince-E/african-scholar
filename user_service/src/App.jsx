@@ -19,6 +19,7 @@ const VerifyCertificatePage = lazy(() => import('./pages/VerifyCertificatePage')
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
 
 const ROUTE_SEO = {
   landing: {
@@ -155,6 +156,12 @@ const ROUTE_SEO = {
       'How Pan-African Scholars and Bluespectrum Innovative Limited collect, process, protect, and manage personal data.',
     path: '/privacy'
   },
+  contact: {
+    title: 'Contact & Support | Pan-African Scholars',
+    description:
+      'Contact the Pan-African Scholars verification, awards, and partnerships team.',
+    path: '/contact'
+  },
   register_scholar: {
     title: 'Scholar Registration & Metrics | Pan-African Scholars',
     description: 'Register and update your academic profile, publications, and citation metrics.',
@@ -212,6 +219,7 @@ const parseRouteState = () => {
   if (clean === '/awards') return { tab: 'awards', slug: '' };
   if (clean === '/terms') return { tab: 'terms', slug: '' };
   if (clean === '/privacy') return { tab: 'privacy', slug: '' };
+  if (clean === '/contact') return { tab: 'contact', slug: '' };
   if (clean === '/reset-password') return { tab: 'reset_password', slug: '' };
   return { tab: 'not_found', slug: '' };
 };
@@ -303,6 +311,8 @@ export default function App() {
         return <TermsPage setActiveTab={handleTabChange} initialSection={termsSection} />;
       case 'privacy':
         return <PrivacyPolicyPage setActiveTab={handleTabChange} />;
+      case 'contact':
+        return <ContactPage />;
       case 'reset_password':
         return <ResetPasswordPage setActiveTab={handleTabChange} />;
       default:

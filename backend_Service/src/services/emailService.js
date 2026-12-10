@@ -57,30 +57,6 @@ const createSmtpTransporter = () => {
   });
 };
 
-exports.getEmailDiagnostics = () => {
-  const resendConfigured = Boolean((process.env.RESEND_API_KEY || '').trim());
-  const smtpUser = (process.env.SMTP_USER || '').trim();
-  const smtpPass = (process.env.SMTP_PASS || '').trim();
-  const smtpConfigured = Boolean(smtpUser && smtpPass);
-
-  let activeProvider = 'simulated';
-  if (resendConfigured) activeProvider = 'resend';
-  else if (smtpConfigured) activeProvider = 'smtp';
-
-  return {
-    activeProvider,
-    resendConfigured,
-    smtpConfigured,
-    smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
-    smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
-    emailFrom: resendConfigured
-      ? DEFAULT_RESEND_FROM
-      : (process.env.EMAIL_FROM || (smtpUser ? `"Pan-African Scholars" <${smtpUser}>` : 'Not set')),
-    replyTo: DEFAULT_REPLY_TO,
-    publicSiteUrl: PUBLIC_SITE_URL
-  };
-};
-
 const sendViaResend = async ({ from, to, replyTo, subject, html, text }) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
@@ -392,19 +368,48 @@ exports.sendAdvertisementConfirmationEmail = async ({
   });
 };
 
-exports.sendTestEmail = async ({ to }) => {
-  const diag = exports.getEmailDiagnostics();
+exports.sendContactInquiryEmail = async ({ name, email, category, subject, message }) => {
+  const supportInbox = (process.env.SUPPORT_INBOX_EMAIL || DEFAULT_REPLY_TO).trim();
+  const safeCategory = category || 'General Inquiry';
+  const safeSubject = subject && subject.trim() ? subject.trim() : safeCategory;
+
   const html = emailLayout({
-    heading: 'Email Delivery Test',
+    heading: `New Contact Message: ${safeCategory}`,
     bodyHtml: `
-      <p style="margin-top: 0;">This is a live test email from Pan-African Scholars.</p>
-      <p>Active transport: <strong>${escapeHtml(diag.activeProvider.toUpperCase())}</strong><br/>Sender: <strong>${escapeHtml(diag.emailFrom)}</strong><br/>Reply-To: <strong>${escapeHtml(diag.replyTo)}</strong></p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 0 0 18px; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc;">
+        <tr>
+          <td style="padding: 14px 18px; font-size: 13px;">
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">From:</span> <strong style="color: #0f172a;">${escapeHtml(name)}</strong> (${escapeHtml(email)})</div>
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Topic:</span> <strong style="color: #0f172a;">${escapeHtml(safeCategory)}</strong></div>
+            <div><span style="color: #64748b;">Subject:</span> <strong style="color: #0f172a;">${escapeHtml(safeSubject)}</strong></div>
+          </td>
+        </tr>
+      </table>
+      <div style="white-space: pre-wrap; font-size: 14px; color: #1e293b; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">${escapeHtml(message)}</div>
     `
   });
 
   return sendMail({
-    to,
-    subject: 'Pan-African Scholars — Email Delivery Test',
+    to: supportInbox,
+    replyTo: email,
+    subject: `[Contact — ${safeCategory}] ${safeSubject}`,
+    html
+  });
+};
+
+exports.sendContactAcknowledgementEmail = async ({ name, email, subject }) => {
+  const html = emailLayout({
+    heading: 'We Received Your Message',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(name)},</p>
+      <p>Thank you for contacting Pan-African Scholars${subject ? ` regarding <strong>${escapeHtml(subject)}</strong>` : ''}.</p>
+      <p>Your message has been delivered to our team at <a href="mailto:${escapeHtml(DEFAULT_REPLY_TO)}" style="color: #2563eb; text-decoration: none;">${escapeHtml(DEFAULT_REPLY_TO)}</a>, and we will respond shortly.</p>
+    `
+  });
+
+  return sendMail({
+    to: email,
+    subject: 'We received your message — Pan-African Scholars',
     html
   });
 };

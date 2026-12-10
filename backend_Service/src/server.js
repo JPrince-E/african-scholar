@@ -24,6 +24,7 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const advertisementRoutes = require('./routes/advertisementRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const seoRoutes = require('./routes/seoRoutes');
+const contactRoutes = require('./routes/contactRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -105,6 +106,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/advertisements', advertisementRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/seo', seoRoutes);
+app.use('/api/contact', contactRoutes);
+
 
 // Sentry Express error handler (must sit before custom error middleware)
 if (isSentryEnabled) {

@@ -78,6 +78,11 @@ export default function Footer({ setActiveTab }) {
                   Sponsorships &amp; Showcase
                 </button>
               </li>
+              <li>
+                <button onClick={() => setActiveTab('contact')} className="text-left block hover:text-white transition">
+                  Contact &amp; Support
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -167,6 +172,13 @@ export default function Footer({ setActiveTab }) {
             >
               Privacy Policy
             </button>
+            <span className="text-slate-700">•</span>
+            <a
+              href="mailto:support@panafricanscholars.com"
+              className="hover:text-white transition"
+            >
+              support@panafricanscholars.com
+            </a>
           </div>
 
           <div className="flex items-center space-x-1.5 font-medium text-slate-400 hover:text-white transition">
