@@ -5,13 +5,18 @@
  * - Advertising booking packages (Hourly, Daily, Weekly, Monthly, Yearly)
  */
 
+const { AD_PLANS, USD_TO_NGN_RATE } = require('../config/adPlans');
+
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
 const PAYSTACK_PUBLIC_KEY = process.env.PAYSTACK_PUBLIC_KEY || '';
 
-const USD_TO_NGN_RATE = 1500; // Standard reference exchange rate for Pan-African Scholars
-
 // Helper: Get payment configuration
 exports.getPaymentConfig = (req, res) => {
+  const adRates = {};
+  for (const [tier, cfg] of Object.entries(AD_PLANS)) {
+    adRates[tier] = { usd: cfg.usd, ngn: cfg.usd * USD_TO_NGN_RATE, name: cfg.name, maxUnits: cfg.maxUnits };
+  }
+
   return res.json({
     success: true,
     provider: 'PAYSTACK',
@@ -21,13 +26,7 @@ exports.getPaymentConfig = (req, res) => {
     rates: {
       award_application_fee: 1.00,
       award_application_fee_ngn: 1500,
-      ads: {
-        HOURLY: { usd: 2.00, ngn: 2.00 * USD_TO_NGN_RATE },
-        DAILY: { usd: 15.00, ngn: 15.00 * USD_TO_NGN_RATE },
-        WEEKLY: { usd: 80.00, ngn: 80.00 * USD_TO_NGN_RATE },
-        MONTHLY: { usd: 250.00, ngn: 250.00 * USD_TO_NGN_RATE },
-        YEARLY: { usd: 2400.00, ngn: 2400.00 * USD_TO_NGN_RATE }
-      }
+      ads: adRates
     }
   });
 };

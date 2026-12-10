@@ -3,11 +3,16 @@ const router = express.Router();
 const advertisementController = require('../controllers/advertisementController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const roleGuard = require('../middlewares/roleMiddleware');
+const upload = require('../middlewares/upload');
 
 // Public
+router.get('/plans', advertisementController.getPlans);
 router.get('/active', advertisementController.getActiveAds);
+router.get('/track', advertisementController.trackCampaign);
+router.post('/upload-banner', upload.single('file'), advertisementController.uploadBanner);
 router.post('/apply', advertisementController.applyForAd);
 router.post('/:id/click', advertisementController.recordClick);
+router.post('/:id/impression', advertisementController.recordImpression);
 
 // Admin
 router.get('/admin/all', authMiddleware, roleGuard(['SUPER_ADMIN']), advertisementController.getAllAdsAdmin);

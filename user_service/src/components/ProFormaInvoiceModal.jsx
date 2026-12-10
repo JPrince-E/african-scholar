@@ -13,12 +13,20 @@ import {
   printWithDocumentTitle
 } from '../utils/printModal';
 
-export default function ProFormaInvoiceModal({ onClose }) {
-  const [companyName, setCompanyName] = useState('Partner Institution / Corporate Sponsor');
-  const [billingContact, setBillingContact] = useState('Corporate Partnerships Officer');
-  const [billingEmail, setBillingEmail] = useState('partnerships@sponsor-org.com');
+export default function ProFormaInvoiceModal({
+  onClose,
+  initialTier = 'MONTHLY',
+  initialUnits = 1,
+  initialCompany = 'Partner Institution / Corporate Sponsor',
+  initialContact = 'Corporate Partnerships Officer',
+  initialEmail = 'partnerships@sponsor-org.com'
+}) {
+  const [companyName, setCompanyName] = useState(initialCompany);
+  const [billingContact, setBillingContact] = useState(initialContact);
+  const [billingEmail, setBillingEmail] = useState(initialEmail);
   const [billingCountry, setBillingCountry] = useState('Nigeria');
-  const [selectedTier, setSelectedTier] = useState('MONTHLY');
+  const [selectedTier, setSelectedTier] = useState(initialTier);
+  const [durationUnits, setDurationUnits] = useState(Math.max(1, Number(initialUnits) || 1));
   const [invoiceNumber] = useState(() => `PAS-INV-2027-${Math.floor(10000 + Math.random() * 90000)}`);
   const [dates] = useState(() => ({
     issue: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
@@ -41,15 +49,16 @@ export default function ProFormaInvoiceModal({ onClose }) {
   }, [onClose]);
 
   const tiers = {
-    HOURLY: { name: 'Hourly Flash Spotlight (Keynote Slot)', usd: 50, desc: 'Top sticky placement across scholar search pages during peak continental symposium hours' },
-    DAILY: { name: 'Daily Continental Showcase (24 Hours)', usd: 15, desc: '24-hour continuous homepage billboard exposure + scholar directory sidebar' },
-    WEEKLY: { name: 'Weekly Multi-Portal Campaign (7 Days)', usd: 80, desc: '7 days continuous exposure across Continental Rankings and Award pages' },
-    MONTHLY: { name: 'Monthly Premium Showcase (30 Days)', usd: 250, desc: 'Flagship presence across 54 African countries + monthly academic newsletter spotlight' },
-    YEARLY: { name: 'Annual Flagship Corporate Partnership (365 Days)', usd: 2400, desc: '365-day permanent hero banner, co-branded award ceremony recognition, VIP gala passes' }
+    HOURLY: { name: 'Hourly Spotlight (Scheduled UTC Window)', usd: 2, unit: 'hour', desc: 'Targeted daily UTC hour-window display across Hero Billboard, Directory Sidebar, or Scholar Feed' },
+    DAILY: { name: 'Daily Showcase (24 Hours / unit)', usd: 15, unit: 'day', desc: 'Continuous 24-hour multi-day exposure across selected platform placements' },
+    WEEKLY: { name: 'Weekly Campaign (7 Days / unit)', usd: 80, unit: 'week', desc: 'Uninterrupted 7-day continental visibility across scholar and award listings' },
+    MONTHLY: { name: 'Monthly Premium Showcase (30 Days / unit)', usd: 250, unit: 'month', desc: '30-day flagship placement with priority editorial review and live analytics tracking' },
+    YEARLY: { name: 'Annual Flagship Partner (365 Days / unit)', usd: 2400, unit: 'year', desc: '365-day continuous partner listing across Hero Billboard and Directory Sidebar placements' }
   };
 
   const currentTier = tiers[selectedTier] || tiers.MONTHLY;
-  const ngnEquivalent = (currentTier.usd * 1550).toLocaleString();
+  const totalUsd = Number((currentTier.usd * Math.max(1, Number(durationUnits) || 1)).toFixed(2));
+  const ngnEquivalent = Math.round(totalUsd * 1500).toLocaleString();
 
   const handlePrint = () => {
     printWithDocumentTitle(`Pan-African_Scholars_Invoice_${invoiceNumber}`);
@@ -93,12 +102,23 @@ export default function ProFormaInvoiceModal({ onClose }) {
               onChange={(e) => setSelectedTier(e.target.value)}
               className="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800 bg-white"
             >
-              <option value="HOURLY">Hourly Flash ($50)</option>
-              <option value="DAILY">Daily Showcase ($15)</option>
-              <option value="WEEKLY">Weekly Campaign ($80)</option>
-              <option value="MONTHLY">Monthly Premium ($250)</option>
-              <option value="YEARLY">Annual Partner ($2,400)</option>
+              <option value="HOURLY">Hourly Spotlight ($2 / hr)</option>
+              <option value="DAILY">Daily Showcase ($15 / day)</option>
+              <option value="WEEKLY">Weekly Campaign ($80 / wk)</option>
+              <option value="MONTHLY">Monthly Premium ($250 / mo)</option>
+              <option value="YEARLY">Annual Partner ($2,400 / yr)</option>
             </select>
+          </div>
+          <div>
+            <label className="font-bold text-slate-500 block mb-1">Quantity ({currentTier.unit}s):</label>
+            <input
+              type="number"
+              min="1"
+              max="30"
+              value={durationUnits}
+              onChange={(e) => setDurationUnits(Math.max(1, parseInt(e.target.value, 10) || 1))}
+              className="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-medium text-slate-800 bg-white"
+            />
           </div>
           <div>
             <label className="font-bold text-slate-500 block mb-1">Company / Institution:</label>
@@ -200,9 +220,11 @@ export default function ProFormaInvoiceModal({ onClose }) {
                       Multi-country Pan-African Readership
                     </span>
                   </td>
-                  <td className="py-4 px-4 text-center font-bold text-slate-700">{selectedTier}</td>
+                  <td className="py-4 px-4 text-center font-bold text-slate-700">
+                    {durationUnits} {currentTier.unit}{durationUnits > 1 ? 's' : ''} ({selectedTier})
+                  </td>
                   <td className="py-4 px-4 text-right font-mono font-bold">${currentTier.usd.toLocaleString()}</td>
-                  <td className="py-4 px-4 text-right font-mono font-black text-slate-900">${currentTier.usd.toLocaleString()}</td>
+                  <td className="py-4 px-4 text-right font-mono font-black text-slate-900">${totalUsd.toLocaleString()}</td>
                 </tr>
               </tbody>
             </table>
@@ -213,11 +235,11 @@ export default function ProFormaInvoiceModal({ onClose }) {
             <div className="space-y-1">
               <span className="text-[10px] uppercase font-bold text-coral-400">Total Payable Value</span>
               <p className="text-xs text-slate-300">
-                Official Central Bank exchange rate pegged at ₦1,550 / $1.00 USD
+                Reference settlement exchange rate: ₦1,500 / $1.00 USD
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <span className="text-2xl font-black text-white font-mono">${currentTier.usd.toLocaleString()}.00 USD</span>
+              <span className="text-2xl font-black text-white font-mono">${totalUsd.toLocaleString()}.00 USD</span>
               <span className="block text-xs font-mono font-bold text-coral-400 mt-0.5">
                 (Equivalent: ₦{ngnEquivalent} NGN)
               </span>

@@ -36,7 +36,7 @@ const Advertisement = sequelize.define('Advertisement', {
     allowNull: true
   },
   banner_image_url: {
-    type: DataTypes.STRING,
+    type: DataTypes.TEXT,
     allowNull: false
   },
   target_url: {
@@ -50,6 +50,30 @@ const Advertisement = sequelize.define('Advertisement', {
   pricing_tier: {
     type: DataTypes.STRING,
     defaultValue: 'MONTHLY' // 'HOURLY', 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'
+  },
+  campaign_code: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  duration_units: {
+    type: DataTypes.INTEGER,
+    defaultValue: 1
+  },
+  daily_start_hour: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
+  daily_end_hour: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
+  starts_at: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  expires_at: {
+    type: DataTypes.DATE,
+    allowNull: true
   },
   amount_usd: {
     type: DataTypes.FLOAT,

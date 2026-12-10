@@ -25,6 +25,7 @@ const advertisementRoutes = require('./routes/advertisementRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const seoRoutes = require('./routes/seoRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const { ensureAdvertisementSchema } = require('./controllers/advertisementController');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -158,6 +159,7 @@ const startServer = async () => {
 
     // Sync database schema (alter ensures columns and tables are created without dropping)
     await sequelize.sync({ alter: false });
+    await ensureAdvertisementSchema();
     console.log('✅ Database models synchronized.');
 
     // Ensure high-speed ranking & directory filter indexes exist without blocking boot
