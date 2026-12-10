@@ -1,19 +1,27 @@
 name: k6 Load & Performance Test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'monitoring/k6/**'
+      - '.github/workflows/k6-load-test.yml'
   workflow_dispatch:
     inputs:
       base_api_url:
         description: 'Backend API base URL'
         required: false
+        type: string
         default: 'https://african-scholar-production.up.railway.app'
       base_web_url:
         description: 'Frontend base URL'
         required: false
+        type: string
         default: 'https://www.panafricanscholars.com'
       max_vus:
         description: 'Peak virtual users'
         required: false
+        type: string
         default: '15'
   schedule:
     - cron: '0 4 * * 1'

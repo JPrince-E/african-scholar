@@ -1,15 +1,22 @@
 name: OWASP ZAP Baseline Scan
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'monitoring/zap/**'
+      - '.github/workflows/owasp-zap.yml'
   workflow_dispatch:
     inputs:
       web_target:
         description: 'Frontend target URL'
         required: false
+        type: string
         default: 'https://www.panafricanscholars.com'
       api_target:
         description: 'Backend API target URL'
         required: false
+        type: string
         default: 'https://african-scholar-production.up.railway.app/api/health'
   schedule:
     - cron: '0 5 * * 1'
