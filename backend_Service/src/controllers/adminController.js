@@ -1,5 +1,6 @@
 const { User, ScholarProfile, Award, AwardApplication, RefereeEndorsement, JuryReview, sequelize } = require('../models');
 const { buildCertificateCode, buildVerificationDigest } = require('../utils/certificateAuth');
+const { getSafeUserAvatarAttr, resolveAvatarUrl } = require('../utils/avatar');
 
 const safeParseJson = (val, fallback) => {
   if (val === null || val === undefined) return fallback;
@@ -20,6 +21,12 @@ const formatAdminApplication = (app) => {
   if (json.status === 'APPROVED' || json.status === 'AWARDED') {
     json.certificate_code = buildCertificateCode(json);
     json.verification_digest = buildVerificationDigest(json, json.certificate_code);
+  }
+  if (json.applicant && typeof json.applicant.avatar_url === 'string') {
+    json.applicant.avatar_url = resolveAvatarUrl(json.applicant.avatar_url, {
+      profileId: json.applicant?.profile?.id,
+      userId: json.applicant?.id
+    });
   }
   return json;
 };
@@ -141,7 +148,7 @@ exports.getAllApplications = async (req, res) => {
         {
           model: User,
           as: 'applicant',
-          attributes: ['id', 'email', 'avatar_url'],
+          attributes: ['id', 'email', getSafeUserAvatarAttr(sequelize, 'applicant')],
           include: [
             {
               model: ScholarProfile,
@@ -203,7 +210,7 @@ exports.getApplicationById = async (req, res) => {
         {
           model: User,
           as: 'applicant',
-          attributes: ['id', 'email', 'avatar_url'],
+          attributes: ['id', 'email', getSafeUserAvatarAttr(sequelize, 'applicant')],
           include: [{ model: ScholarProfile, as: 'profile' }]
         }
       ]
@@ -215,7 +222,7 @@ exports.getApplicationById = async (req, res) => {
 
     return res.json({
       success: true,
-      application
+      application: formatAdminApplication(application)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

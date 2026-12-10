@@ -122,8 +122,7 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
             <h1 className="text-2xl font-black text-slate-900">
               {profile ? `${profile.first_name} ${profile.surname}` : user.email}
             </h1>
-            <p className="text-xs text-slate-500 flex items-center">
-              <Building2 className="w-3.5 h-3.5 mr-1 text-slate-400" />
+            <p className="text-xs text-slate-500">
               {profile ? `${profile.university_name}, ${profile.country}` : 'University not yet configured'}
             </p>
           </div>

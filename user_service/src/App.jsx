@@ -7,20 +7,52 @@ import LandingPage from './pages/LandingPage';
 import { SITE_URL, buildBreadcrumbSchema, updateDocumentSeo } from './utils/seo';
 import { trackPageView } from './utils/analytics';
 
-const DirectoryPage = lazy(() => import('./pages/DirectoryPage'));
-const ScholarProfilePage = lazy(() => import('./pages/ScholarProfilePage'));
-const HubPage = lazy(() => import('./pages/HubPage'));
-const MethodologyPage = lazy(() => import('./pages/MethodologyPage'));
-const RegisterScholarPage = lazy(() => import('./pages/RegisterScholarPage'));
-const AwardsPage = lazy(() => import('./pages/AwardsPage'));
-const ApplyAwardPage = lazy(() => import('./pages/ApplyAwardPage'));
-const UserDashboardPage = lazy(() => import('./pages/UserDashboardPage'));
-const RefereeEndorsePage = lazy(() => import('./pages/RefereeEndorsePage'));
-const VerifyCertificatePage = lazy(() => import('./pages/VerifyCertificatePage'));
-const TermsPage = lazy(() => import('./pages/TermsPage'));
-const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
-const ContactPage = lazy(() => import('./pages/ContactPage'));
+const CHUNK_RELOAD_KEY = 'pas_chunk_reload_at';
+
+const isChunkLoadError = (err) => {
+  const msg = String(err?.message || err || '');
+  return (
+    /Failed to fetch dynamically imported module/i.test(msg) ||
+    /Importing a module script failed/i.test(msg) ||
+    /Loading chunk [\d]+ failed/i.test(msg) ||
+    /ChunkLoadError/i.test(msg)
+  );
+};
+
+// Auto-reload once when a stale tab requests an old Vite chunk hash after a new deploy
+const lazyWithRetry = (importer) =>
+  lazy(async () => {
+    try {
+      const mod = await importer();
+      sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+      return mod;
+    } catch (err) {
+      if (isChunkLoadError(err) && typeof window !== 'undefined') {
+        const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+        if (!lastReload || Date.now() - lastReload > 15000) {
+          sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+          window.location.reload();
+          return new Promise(() => {});
+        }
+      }
+      throw err;
+    }
+  });
+
+const DirectoryPage = lazyWithRetry(() => import('./pages/DirectoryPage'));
+const ScholarProfilePage = lazyWithRetry(() => import('./pages/ScholarProfilePage'));
+const HubPage = lazyWithRetry(() => import('./pages/HubPage'));
+const MethodologyPage = lazyWithRetry(() => import('./pages/MethodologyPage'));
+const RegisterScholarPage = lazyWithRetry(() => import('./pages/RegisterScholarPage'));
+const AwardsPage = lazyWithRetry(() => import('./pages/AwardsPage'));
+const ApplyAwardPage = lazyWithRetry(() => import('./pages/ApplyAwardPage'));
+const UserDashboardPage = lazyWithRetry(() => import('./pages/UserDashboardPage'));
+const RefereeEndorsePage = lazyWithRetry(() => import('./pages/RefereeEndorsePage'));
+const VerifyCertificatePage = lazyWithRetry(() => import('./pages/VerifyCertificatePage'));
+const TermsPage = lazyWithRetry(() => import('./pages/TermsPage'));
+const PrivacyPolicyPage = lazyWithRetry(() => import('./pages/PrivacyPolicyPage'));
+const ResetPasswordPage = lazyWithRetry(() => import('./pages/ResetPasswordPage'));
+const ContactPage = lazyWithRetry(() => import('./pages/ContactPage'));
 
 const ROUTE_SEO = {
   landing: {

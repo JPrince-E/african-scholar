@@ -9,16 +9,22 @@ const {
 } = require('../utils/slug');
 const { submitIndexNow } = require('../utils/indexNow');
 const { clearSeoCache } = require('./seoController');
-
-const API_PUBLIC_ORIGIN = (process.env.API_PUBLIC_URL || 'https://african-scholar-production.up.railway.app').replace(/\/+$/, '');
+const {
+  getSafeUserAvatarAttr,
+  resolveAvatarUrl,
+  sendStoredAvatarResponse
+} = require('../utils/avatar');
 
 const formatProfile = (profile) => {
   if (!profile) return null;
   const p = profile.toJSON ? profile.toJSON() : { ...profile };
-  if (p.user && typeof p.user.avatar_url === 'string' && (p.user.avatar_url === '__DATA_IMAGE__' || p.user.avatar_url.startsWith('data:image/'))) {
+  if (p.user && typeof p.user.avatar_url === 'string') {
     p.user = {
       ...p.user,
-      avatar_url: `${API_PUBLIC_ORIGIN}/api/profiles/${p.id}/avatar`
+      avatar_url: resolveAvatarUrl(p.user.avatar_url, {
+        profileId: p.id,
+        userId: p.user.id || p.user_id
+      })
     };
   }
   if (typeof p.past_positions === 'string') {
@@ -111,7 +117,7 @@ exports.upsertProfile = async (req, res) => {
 
     const updatedProfile = await ScholarProfile.findOne({
       where: { user_id: userId },
-      include: [{ model: User, as: 'user', attributes: ['id', 'email', 'avatar_url', 'role'] }]
+      include: [{ model: User, as: 'user', attributes: ['id', 'email', getSafeUserAvatarAttr(sequelize, 'user'), 'role'] }]
     });
 
     // Invalidate directory & SEO caches so new/updated profile appears immediately
@@ -170,14 +176,6 @@ const directoryInFlight = new Map();
 const DIRECTORY_CACHE_TTL = 60 * 1000; // 60 seconds fresh
 const DIRECTORY_STALE_TTL = 5 * 60 * 1000; // 5 minutes stale-while-revalidate window
 let directoryTotalCache = { value: null, timestamp: 0 };
-
-const getSafeUserAvatarAttr = () => {
-  const col = sequelize.getDialect() === 'postgres' ? '"user"."avatar_url"' : '`user`.`avatar_url`';
-  return [
-    sequelize.literal(`CASE WHEN ${col} LIKE 'data:image/%' THEN '__DATA_IMAGE__' ELSE ${col} END`),
-    'avatar_url'
-  ];
-};
 
 const runCoalescedDirectoryQuery = (cacheKey, loader) => {
   if (directoryInFlight.has(cacheKey)) {
@@ -385,7 +383,7 @@ exports.getPublicDirectory = async (req, res) => {
             {
               model: User,
               as: 'user',
-              attributes: ['id', 'email', getSafeUserAvatarAttr(), 'is_verified']
+              attributes: ['id', 'email', getSafeUserAvatarAttr(sequelize, 'user'), 'is_verified']
             }
           ]
         })
@@ -523,24 +521,7 @@ exports.getScholarAvatar = async (req, res) => {
       include: [{ model: User, as: 'user', attributes: ['avatar_url'] }]
     });
 
-    const rawUrl = scholar?.user?.avatar_url;
-    if (!rawUrl || typeof rawUrl !== 'string') return res.status(404).end();
-
-    if (rawUrl.startsWith('data:image/')) {
-      const match = rawUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-      if (!match) return res.status(404).end();
-      const buffer = Buffer.from(match[2], 'base64');
-      res.setHeader('Content-Type', match[1]);
-      res.setHeader('Cache-Control', 'public, max-age=86400');
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-      return res.status(200).send(buffer);
-    }
-
-    if (/^https?:\/\//i.test(rawUrl) || rawUrl.startsWith('/')) {
-      return res.redirect(302, rawUrl);
-    }
-
-    return res.status(404).end();
+    return sendStoredAvatarResponse(res, scholar?.user?.avatar_url);
   } catch (error) {
     return res.status(500).end();
   }
@@ -558,7 +539,7 @@ exports.getScholarById = async (req, res) => {
         {
           model: User,
           as: 'user',
-          attributes: ['id', 'email', 'avatar_url', 'is_verified', 'created_at']
+          attributes: ['id', 'email', getSafeUserAvatarAttr(sequelize, 'user'), 'is_verified', 'created_at']
         }
       ]
     });

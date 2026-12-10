@@ -3,6 +3,12 @@ const jwt = require('jsonwebtoken');
 const { sequelize, User, ScholarProfile } = require('../models');
 const emailService = require('../services/emailService');
 const { formatProfile, clearDirectoryCache } = require('./profileController');
+const {
+  getSafeUserAvatarAttr,
+  isDataImageAvatar,
+  resolveAvatarUrl,
+  sendStoredAvatarResponse
+} = require('../utils/avatar');
 
 const VALID_TITLES = ['Dr', 'Assistant Prof', 'Associate Prof', 'Full Prof'];
 const VALID_DEGREES = ['PhD', 'DSc'];
@@ -154,10 +160,29 @@ exports.login = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email and password are required.' });
     }
 
-    const user = await User.findOne({
-      where: sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), cleanEmail),
-      include: [{ model: ScholarProfile, as: 'profile' }]
+    // Fast indexed exact match first; fall back to LOWER() for legacy mixed-case accounts
+    const userAttrs = [
+      'id',
+      'email',
+      'password_hash',
+      'role',
+      getSafeUserAvatarAttr(sequelize, 'User'),
+      'is_verified',
+      'created_at'
+    ];
+    const include = [{ model: ScholarProfile, as: 'profile' }];
+    let user = await User.findOne({
+      where: { email: cleanEmail },
+      attributes: userAttrs,
+      include
     });
+    if (!user) {
+      user = await User.findOne({
+        where: sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), cleanEmail),
+        attributes: userAttrs,
+        include
+      });
+    }
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
@@ -178,7 +203,10 @@ exports.login = async (req, res) => {
         id: user.id,
         email: user.email,
         role: user.role,
-        avatar_url: user.avatar_url,
+        avatar_url: resolveAvatarUrl(user.avatar_url, {
+          profileId: user.profile?.id,
+          userId: user.id
+        }),
         profile: formatProfile(user.profile)
       }
     });
@@ -191,7 +219,7 @@ exports.login = async (req, res) => {
 exports.getMe = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: ['id', 'email', 'role', 'avatar_url', 'is_verified', 'created_at'],
+      attributes: ['id', 'email', 'role', getSafeUserAvatarAttr(sequelize, 'User'), 'is_verified', 'created_at'],
       include: [{ model: ScholarProfile, as: 'profile' }]
     });
 
@@ -201,6 +229,10 @@ exports.getMe = async (req, res) => {
 
     const userData = user.toJSON();
     userData.profile = formatProfile(user.profile);
+    userData.avatar_url = resolveAvatarUrl(userData.avatar_url, {
+      profileId: userData.profile?.id,
+      userId: userData.id
+    });
 
     return res.json({
       success: true,
@@ -221,14 +253,40 @@ exports.uploadAvatar = async (req, res) => {
 
     await User.update({ avatar_url: avatarUrl }, { where: { id: req.user.id } });
 
+    let responseAvatarUrl = avatarUrl;
+    if (isDataImageAvatar(avatarUrl)) {
+      const profile = await ScholarProfile.findOne({
+        where: { user_id: req.user.id },
+        attributes: ['id']
+      });
+      responseAvatarUrl = `${resolveAvatarUrl(avatarUrl, {
+        profileId: profile?.id,
+        userId: req.user.id
+      })}?v=${Date.now()}`;
+    }
+
     return res.json({
       success: true,
       message: 'Avatar updated successfully.',
-      avatar_url: avatarUrl
+      avatar_url: responseAvatarUrl
     });
   } catch (error) {
     console.error('Avatar upload error:', error);
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Stream user avatar image by user ID when no public scholar profile link applies
+exports.getUserAvatar = async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id, 10);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(404).end();
+    }
+    const user = await User.findByPk(userId, { attributes: ['avatar_url'] });
+    return sendStoredAvatarResponse(res, user?.avatar_url);
+  } catch (error) {
+    return res.status(500).end();
   }
 };
 
