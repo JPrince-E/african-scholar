@@ -33,10 +33,10 @@ export default function () {
   directoryDuration.add(dirRes.timings.duration);
   const dirOk = check(dirRes, {
     'directory status 200': (r) => r.status === 200,
-    'directory returns total': (r) => {
+    'directory returns total & scholars': (r) => {
       try {
         const body = r.json();
-        return body && body.success === true && typeof body.total === 'number';
+        return body && body.success === true && typeof body.total === 'number' && Array.isArray(body.scholars);
       } catch (_) {
         return false;
       }
