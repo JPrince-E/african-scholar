@@ -12,7 +12,7 @@
       "title": "Request Rate (req/s)",
       "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
       "targets": [
-        { "expr": "sum(rate(http_requests_total[1m]))", "legendFormat": "RPS" }
+        { "expr": "sum(rate(http_requests_total[5m]))", "legendFormat": "RPS" }
       ]
     },
     {
@@ -30,7 +30,7 @@
       "title": "5xx Error Rate (%)",
       "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
       "targets": [
-        { "expr": "100 * sum(rate(http_requests_total{status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 1)", "legendFormat": "5xx %" }
+        { "expr": "100 * (sum(rate(http_requests_total{status_code=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_requests_total[5m])), 1)", "legendFormat": "5xx %" }
       ]
     },
     {
@@ -48,7 +48,7 @@
       "title": "Requests by Status Code",
       "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
       "targets": [
-        { "expr": "sum by (status_code) (rate(http_requests_total[1m]))", "legendFormat": "{{status_code}}" }
+        { "expr": "sum by (status_code) (rate(http_requests_total[5m]))", "legendFormat": "{{status_code}}" }
       ]
     },
     {
