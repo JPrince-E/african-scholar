@@ -17,4 +17,8 @@ router.get('/applications/:id', adminController.getApplicationById);
 router.put('/applications/:id/review', adminController.reviewApplication);
 router.put('/applications/:id/winner', adminController.declareWinner);
 
+// Email diagnostics & live delivery test
+router.get('/email/status', adminController.getEmailStatus);
+router.post('/email/test', adminController.sendTestEmailAdmin);
+
 module.exports = router;

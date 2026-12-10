@@ -10,8 +10,10 @@ import {
   Building2,
   MapPin,
   BookOpen,
-  Phone
+  Phone,
+  CheckCircle2
 } from 'lucide-react';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
 
@@ -38,6 +40,8 @@ export default function AuthModal({ setActiveTab }) {
   const [loadingUniversities, setLoadingUniversities] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState('');
 
   // Close modal when Escape key is pressed
   useEffect(() => {
@@ -52,6 +56,8 @@ export default function AuthModal({ setActiveTab }) {
   // Reset transient errors when switching between login and register
   useEffect(() => {
     setError('');
+    setForgotMode(false);
+    setForgotSuccess('');
   }, [authMode, authModalOpen]);
 
   // Fetch university suggestions when country changes in register mode
@@ -89,6 +95,23 @@ export default function AuthModal({ setActiveTab }) {
     setConfirmPassword('');
     setProfileFields(INITIAL_REGISTER_STATE);
     setError('');
+  };
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setForgotSuccess('');
+    setLoading(true);
+    try {
+      const res = await api.post('/auth/forgot-password', { email });
+      setForgotSuccess(
+        res.data?.message || 'If an account exists for that email address, a password reset link has been sent.'
+      );
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to process request. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -160,10 +183,16 @@ export default function AuthModal({ setActiveTab }) {
             className="w-14 h-14 mx-auto mb-3 object-contain"
           />
           <h3 className="text-xl font-bold">
-            {isRegister ? 'Join Pan-African Scholars' : 'Scholar Portal Login'}
+            {forgotMode
+              ? 'Reset Password'
+              : isRegister
+              ? 'Join Pan-African Scholars'
+              : 'Scholar Portal Login'}
           </h3>
           <p className="text-xs text-coral-200 mt-1">
-            {isRegister
+            {forgotMode
+              ? 'Enter your email address to receive a password reset link'
+              : isRegister
               ? 'Create your verified faculty account, then complete your research & citation metrics'
               : 'Access your academic profile & nomination portfolio'}
           </p>
@@ -178,7 +207,57 @@ export default function AuthModal({ setActiveTab }) {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {forgotSuccess && (
+            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start space-x-2 text-xs text-emerald-800">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+              <span>{forgotSuccess}</span>
+            </div>
+          )}
+
+          {forgotMode ? (
+            <form onSubmit={handleForgotSubmit} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                  Account Email
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="e.g. prof.name@university.edu"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 px-4 rounded-xl btn-coral font-semibold text-sm shadow-md transition flex items-center justify-center space-x-2 disabled:opacity-50"
+              >
+                <span>{loading ? 'Sending...' : 'Send Reset Link'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(false);
+                    setError('');
+                    setForgotSuccess('');
+                  }}
+                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
               <>
                 {/* Academic Identity */}
@@ -403,9 +482,24 @@ export default function AuthModal({ setActiveTab }) {
             {/* Password & Confirm Password */}
             <div className={`grid grid-cols-1 ${isRegister ? 'sm:grid-cols-2' : ''} gap-3`}>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Password {isRegister ? '*' : ''}
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
+                    Password {isRegister ? '*' : ''}
+                  </label>
+                  {!isRegister && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError('');
+                        setForgotSuccess('');
+                        setForgotMode(true);
+                      }}
+                      className="text-[11px] font-semibold text-azure-600 hover:text-azure-700 hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <input
@@ -456,6 +550,7 @@ export default function AuthModal({ setActiveTab }) {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+          )}
 
           {/* Legal Note */}
           <p className="mt-3 text-[11px] text-center text-slate-500 leading-snug">

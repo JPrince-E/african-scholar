@@ -373,3 +373,32 @@ exports.declareWinner = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+exports.getEmailStatus = async (req, res) => {
+  return res.json({
+    success: true,
+    diagnostics: emailService.getEmailDiagnostics()
+  });
+};
+
+exports.sendTestEmailAdmin = async (req, res) => {
+  try {
+    const targetEmail = (req.body?.to || req.user?.email || '').trim();
+    if (!targetEmail) {
+      return res.status(400).json({ success: false, message: 'Recipient email address is required.' });
+    }
+    const result = await emailService.sendTestEmail({ to: targetEmail });
+    return res.status(result.success ? 200 : 502).json({
+      success: Boolean(result.success),
+      result,
+      diagnostics: emailService.getEmailDiagnostics(),
+      message: result.success
+        ? (result.simulated
+            ? `Email simulated (no RESEND_API_KEY or SMTP credentials configured).`
+            : `Test email sent to ${targetEmail} via ${result.provider}.`)
+        : `Failed to send test email: ${result.error}`
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

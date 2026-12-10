@@ -58,8 +58,8 @@ exports.register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
-    // Default role is SCHOLAR, unless specified role is allowed
-    const userRole = (role && ['SUPER_ADMIN', 'REVIEWER', 'SCHOLAR'].includes(role)) ? role : 'SCHOLAR';
+    // Force public self-registration role to SCHOLAR
+    const userRole = 'SCHOLAR';
 
     const hasProfileDetails = Boolean(
       userRole === 'SCHOLAR' &&
@@ -229,5 +229,106 @@ exports.uploadAvatar = async (req, res) => {
   } catch (error) {
     console.error('Avatar upload error:', error);
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const getPublicResetBaseUrl = () => {
+  const raw = (
+    process.env.CANONICAL_SITE_URL ||
+    process.env.USER_CLIENT_URL ||
+    'https://www.panafricanscholars.com'
+  ).replace(/\/+$/, '');
+  return raw === 'https://panafricanscholars.com'
+    ? 'https://www.panafricanscholars.com'
+    : raw;
+};
+
+exports.forgotPassword = async (req, res) => {
+  try {
+    const cleanEmail = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!cleanEmail) {
+      return res.status(400).json({ success: false, message: 'Email address is required.' });
+    }
+
+    const user = await User.findOne({
+      where: sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), cleanEmail),
+      include: [{ model: ScholarProfile, as: 'profile' }]
+    });
+
+    if (user) {
+      const jwtBase = process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027';
+      const resetSecret = `${jwtBase}:${user.password_hash}`;
+      const resetToken = jwt.sign(
+        { purpose: 'password_reset', id: user.id, email: user.email },
+        resetSecret,
+        { expiresIn: '1h' }
+      );
+      const resetUrl = `${getPublicResetBaseUrl()}/reset-password?token=${encodeURIComponent(resetToken)}`;
+      const name = user.profile
+        ? `${user.profile.title} ${user.profile.first_name} ${user.profile.surname}`
+        : user.email.split('@')[0];
+
+      emailService.sendPasswordResetEmail({
+        email: user.email,
+        name,
+        resetUrl
+      }).catch((e) => console.error('Failed to send reset password email:', e.message));
+    }
+
+    return res.json({
+      success: true,
+      message: 'If an account exists for that email address, a password reset link has been sent.'
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to process password reset request.' });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+    if (!token || typeof token !== 'string') {
+      return res.status(400).json({ success: false, message: 'Reset token is required.' });
+    }
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+    }
+
+    const unverified = jwt.decode(token);
+    if (!unverified || !unverified.id || unverified.purpose !== 'password_reset') {
+      return res.status(400).json({ success: false, message: 'Invalid or expired reset link.' });
+    }
+
+    const user = await User.findByPk(unverified.id);
+    if (!user) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired reset link.' });
+    }
+
+    const jwtBase = process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027';
+    const resetSecret = `${jwtBase}:${user.password_hash}`;
+
+    let verified;
+    try {
+      verified = jwt.verify(token, resetSecret);
+    } catch (_) {
+      return res.status(400).json({ success: false, message: 'This reset link is invalid or has already been used.' });
+    }
+
+    if (verified.purpose !== 'password_reset' || verified.id !== user.id) {
+      return res.status(400).json({ success: false, message: 'Invalid reset token.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    user.password_hash = await bcrypt.hash(password, salt);
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: 'Password updated successfully. You can now sign in with your new password.'
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to reset password.' });
   }
 };

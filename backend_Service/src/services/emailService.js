@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { Sentry, isSentryEnabled } = require('../config/sentry');
 
 const RAW_CLIENT_URL = (
   process.env.CANONICAL_SITE_URL ||
@@ -11,7 +12,9 @@ const PUBLIC_SITE_URL =
     ? 'https://www.panafricanscholars.com'
     : RAW_CLIENT_URL;
 
-const DEFAULT_REPLY_TO = process.env.EMAIL_REPLY_TO || 'support@panafricanscholars.com';
+const DEFAULT_REPLY_TO = (process.env.EMAIL_REPLY_TO || 'support@panafricanscholars.com').trim();
+const DEFAULT_RESEND_FROM =
+  process.env.EMAIL_FROM || 'Pan-African Scholars <awards@mail.panafricanscholars.com>';
 
 const escapeHtml = (str = '') =>
   String(str)
@@ -54,6 +57,30 @@ const createSmtpTransporter = () => {
   });
 };
 
+exports.getEmailDiagnostics = () => {
+  const resendConfigured = Boolean((process.env.RESEND_API_KEY || '').trim());
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').trim();
+  const smtpConfigured = Boolean(smtpUser && smtpPass);
+
+  let activeProvider = 'simulated';
+  if (resendConfigured) activeProvider = 'resend';
+  else if (smtpConfigured) activeProvider = 'smtp';
+
+  return {
+    activeProvider,
+    resendConfigured,
+    smtpConfigured,
+    smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+    smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
+    emailFrom: resendConfigured
+      ? DEFAULT_RESEND_FROM
+      : (process.env.EMAIL_FROM || (smtpUser ? `"Pan-African Scholars" <${smtpUser}>` : 'Not set')),
+    replyTo: DEFAULT_REPLY_TO,
+    publicSiteUrl: PUBLIC_SITE_URL
+  };
+};
+
 const sendViaResend = async ({ from, to, replyTo, subject, html, text }) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
@@ -91,10 +118,8 @@ const sendMail = async ({ to, subject, html, text, replyTo = DEFAULT_REPLY_TO })
 
   try {
     if (process.env.RESEND_API_KEY) {
-      const resendFrom =
-        process.env.EMAIL_FROM || 'Pan-African Scholars Awards <awards@mail.panafricanscholars.com>';
       const result = await sendViaResend({
-        from: resendFrom,
+        from: DEFAULT_RESEND_FROM,
         to,
         replyTo,
         subject,
@@ -108,12 +133,12 @@ const sendMail = async ({ to, subject, html, text, replyTo = DEFAULT_REPLY_TO })
     const transporter = createSmtpTransporter();
     if (!transporter) {
       console.log(`[EmailService Simulated] To: ${to} | Subject: ${subject}`);
-      return { success: true, simulated: true };
+      return { success: true, simulated: true, provider: 'simulated' };
     }
 
     const smtpFrom =
       process.env.EMAIL_FROM ||
-      `"Pan-African Scholars Awards" <${process.env.SMTP_USER}>`;
+      `"Pan-African Scholars" <${process.env.SMTP_USER}>`;
 
     const info = await transporter.sendMail({
       from: smtpFrom,
@@ -128,158 +153,149 @@ const sendMail = async ({ to, subject, html, text, replyTo = DEFAULT_REPLY_TO })
     return { success: true, provider: 'smtp', messageId: info.messageId };
   } catch (error) {
     console.error(`[EmailService Error] Failed sending email to ${to}:`, error.message);
+    if (isSentryEnabled) {
+      Sentry.captureException(error, {
+        tags: { service: 'email' },
+        extra: { subject, provider: process.env.RESEND_API_KEY ? 'resend' : 'smtp' }
+      });
+    }
     return { success: false, error: error.message };
   }
 };
 
-const emailHeader = (title) => `
-  <div style="background: linear-gradient(135deg, #091e3a 0%, #1e3a8a 100%); padding: 36px 28px; border-radius: 16px 16px 0 0; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); padding: 8px 18px; border-radius: 999px; margin-bottom: 14px;">
-      <span style="color: #fbbf24; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;">Pan-African Scholars Initiative</span>
-    </div>
-    <h1 style="color: #ffffff; font-size: 24px; font-weight: 900; margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
-      ${escapeHtml(title)}
-    </h1>
+const emailLayout = ({ heading, bodyHtml }) => `
+  <div style="background-color: #f8fafc; padding: 32px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <tr>
+        <td style="padding: 24px 32px; border-bottom: 1px solid #e2e8f0; background-color: #091e3a;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+            <tr>
+              <td style="vertical-align: middle;">
+                <span style="font-size: 16px; font-weight: 700; color: #ffffff; letter-spacing: -0.2px;">Pan-African Scholars</span>
+              </td>
+            </tr>
+          </table>
+          ${heading ? `<h1 style="margin: 12px 0 0; font-size: 20px; font-weight: 700; color: #ffffff; line-height: 1.3;">${escapeHtml(heading)}</h1>` : ''}
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 28px 32px; font-size: 14px; line-height: 1.65; color: #334155;">
+          ${bodyHtml}
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 20px 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; line-height: 1.5; color: #64748b;">
+          <p style="margin: 0 0 4px;">Pan-African Scholars · <a href="${PUBLIC_SITE_URL}" style="color: #2563eb; text-decoration: none;">www.panafricanscholars.com</a></p>
+          <p style="margin: 0;">Questions? Reply to this email or contact <a href="mailto:${escapeHtml(DEFAULT_REPLY_TO)}" style="color: #2563eb; text-decoration: none;">${escapeHtml(DEFAULT_REPLY_TO)}</a>.</p>
+        </td>
+      </tr>
+    </table>
   </div>
 `;
 
-const emailFooter = () => `
-  <div style="background: #f8fafc; padding: 24px; border-radius: 0 0 16px 16px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: #64748b; font-family: sans-serif;">
-    <p style="margin: 0 0 6px;">Pan-African Scholars — Celebrating &amp; Elevating Academic Excellence Across Africa</p>
-    <p style="margin: 0 0 6px;">Questions? Reply directly or contact <a href="mailto:${escapeHtml(DEFAULT_REPLY_TO)}" style="color: #2563eb; text-decoration: none;">${escapeHtml(DEFAULT_REPLY_TO)}</a></p>
-    <p style="margin: 0;">Operated by Bluespectrum Innovative Limited • <a href="${PUBLIC_SITE_URL}" style="color: #2563eb; text-decoration: none;">www.panafricanscholars.com</a></p>
+const ctaButton = (href, label) => `
+  <div style="margin: 24px 0 8px;">
+    <a href="${escapeHtml(href)}" style="display: inline-block; background-color: #c93800; color: #ffffff; text-decoration: none; padding: 11px 22px; border-radius: 8px; font-size: 14px; font-weight: 600;">
+      ${escapeHtml(label)}
+    </a>
   </div>
 `;
 
 exports.sendWelcomeEmail = async ({ email, name, title }) => {
-  const greeting = title && name ? `${title} ${name}` : (name || 'Esteemed Scholar');
-  const html = `
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.05); overflow: hidden;">
-      ${emailHeader('Welcome to Pan-African Scholars')}
-      <div style="padding: 32px 28px; color: #1e293b; line-height: 1.6;">
-        <h2 style="font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 0;">Welcome, ${escapeHtml(greeting)}!</h2>
-        <p style="font-size: 14px; color: #475569;">
-          Your academic registration on the <strong>Pan-African Scholars Registry</strong> has been successfully created.
-        </p>
-        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px 20px; margin: 24px 0;">
-          <h4 style="margin: 0 0 6px; color: #166534; font-size: 13px; font-weight: 700;">Verified Academic Profile Active</h4>
-          <p style="margin: 0; font-size: 12px; color: #15803d;">
-            You can now showcase research publications, index metrics, and submit nominations for official Pan-African Scholars Awards.
-          </p>
-        </div>
-        <p style="font-size: 13px; color: #475569;">
-          Visit your dashboard to complete all sections of your academic metrics and review active award tiers:
-        </p>
-        <div style="text-align: center; margin: 28px 0;">
-          <a href="${PUBLIC_SITE_URL}/dashboard" style="background: #c93800; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 10px; font-size: 13px; font-weight: 700; display: inline-block;">
-            Access Scholar Dashboard
-          </a>
-        </div>
-      </div>
-      ${emailFooter()}
-    </div>
-  `;
+  const greeting = title && name ? `${title} ${name}` : (name || 'Scholar');
+  const html = emailLayout({
+    heading: 'Welcome to Pan-African Scholars',
+    bodyHtml: `
+      <p style="margin-top: 0;">Dear ${escapeHtml(greeting)},</p>
+      <p>Your account on the Pan-African Scholars registry is ready.</p>
+      <p>From your dashboard, you can update your academic metrics, link your publications, and submit award nominations.</p>
+      ${ctaButton(`${PUBLIC_SITE_URL}/dashboard`, 'Open Scholar Dashboard')}
+    `
+  });
 
   return sendMail({
     to: email,
-    subject: 'Welcome to Pan-African Scholars — Academic Excellence Registry',
+    subject: 'Welcome to Pan-African Scholars',
+    html
+  });
+};
+
+exports.sendPasswordResetEmail = async ({ email, name, resetUrl }) => {
+  const html = emailLayout({
+    heading: 'Reset Your Password',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(name || 'there')},</p>
+      <p>We received a request to reset the password for your Pan-African Scholars account (<strong>${escapeHtml(email)}</strong>).</p>
+      <p>Click the button below to choose a new password. This link expires in 1 hour.</p>
+      ${ctaButton(resetUrl, 'Reset Password')}
+      <p style="margin-top: 20px; font-size: 12px; color: #64748b;">
+        If you did not request a password reset, you can safely ignore this email.
+      </p>
+    `
+  });
+
+  return sendMail({
+    to: email,
+    subject: 'Password Reset Request — Pan-African Scholars',
     html
   });
 };
 
 exports.sendApplicationSubmittedEmail = async ({ email, name, awardTitle, tier, applicationId }) => {
-  const html = `
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.05); overflow: hidden;">
-      ${emailHeader('Nomination Dossier Received')}
-      <div style="padding: 32px 28px; color: #1e293b; line-height: 1.6;">
-        <h2 style="font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 0;">Nomination Dossier Logged</h2>
-        <p style="font-size: 14px; color: #475569;">
-          Dear ${escapeHtml(name || 'Esteemed Colleague')}, your official nomination application for <strong>${escapeHtml(awardTitle)} (${escapeHtml(tier)} Tier)</strong> has been safely recorded.
-        </p>
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin: 20px 0;">
-          <div style="font-size: 12px; margin-bottom: 8px;"><span style="color: #64748b;">Dossier Reference ID:</span> <strong style="color: #0f172a;">AS-NOM-${escapeHtml(applicationId)}</strong></div>
-          <div style="font-size: 12px; margin-bottom: 8px;"><span style="color: #64748b;">Award Tier:</span> <strong style="color: #2563eb;">${escapeHtml(tier)}</strong></div>
-          <div style="font-size: 12px;"><span style="color: #64748b;">Current Status:</span> <span style="background: #dbeafe; color: #1e40af; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 11px;">SUBMITTED</span></div>
-        </div>
-        <p style="font-size: 13px; color: #475569;">
-          Your submitted publications, citation spread, and doctoral supervisions are currently queued for evaluation by the Pan-African Scholars Academic Benchmark Committee.
-        </p>
-        <div style="text-align: center; margin: 28px 0;">
-          <a href="${PUBLIC_SITE_URL}/dashboard" style="background: #c93800; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 10px; font-size: 13px; font-weight: 700; display: inline-block;">
-            Track Status on Dashboard
-          </a>
-        </div>
-      </div>
-      ${emailFooter()}
-    </div>
-  `;
+  const html = emailLayout({
+    heading: 'Nomination Received',
+    bodyHtml: `
+      <p style="margin-top: 0;">Dear ${escapeHtml(name || 'Colleague')},</p>
+      <p>Your nomination application has been submitted and queued for evaluation.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 18px 0; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc;">
+        <tr>
+          <td style="padding: 14px 18px; font-size: 13px;">
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Reference:</span> <strong style="color: #0f172a;">AS-NOM-${escapeHtml(applicationId)}</strong></div>
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Award:</span> <strong style="color: #0f172a;">${escapeHtml(awardTitle)}</strong></div>
+            <div><span style="color: #64748b;">Tier:</span> <strong style="color: #0f172a;">${escapeHtml(tier)}</strong></div>
+          </td>
+        </tr>
+      </table>
+      ${ctaButton(`${PUBLIC_SITE_URL}/dashboard`, 'Track Application Status')}
+    `
+  });
 
   return sendMail({
     to: email,
-    subject: `[Pan-African Scholars] Nomination Received: ${awardTitle}`,
+    subject: `Nomination Received: ${awardTitle}`,
     html
   });
 };
 
 exports.sendApplicationVerdictEmail = async ({ email, name, awardTitle, tier, status, adminComments, scoreDetails }) => {
-  let statusBadge = '';
-  let statusTitle = '';
-  let statusBg = '';
+  const statusLabels = {
+    APPROVED: 'Approved',
+    UNDER_REVIEW: 'Under Review',
+    REJECTED: 'Not Approved'
+  };
+  const label = statusLabels[status] || status;
 
-  if (status === 'APPROVED') {
-    statusTitle = 'Nomination Verified & Approved';
-    statusBg = '#f0fdf4';
-    statusBadge = '<span style="background: #dcfce7; color: #166534; font-weight: 800; padding: 4px 12px; border-radius: 8px; font-size: 12px;">VERIFIED / APPROVED</span>';
-  } else if (status === 'UNDER_REVIEW') {
-    statusTitle = 'Nomination Under Committee Review';
-    statusBg = '#fffbeb';
-    statusBadge = '<span style="background: #fef3c7; color: #92400e; font-weight: 800; padding: 4px 12px; border-radius: 8px; font-size: 12px;">UNDER REVIEW</span>';
-  } else {
-    statusTitle = 'Nomination Review Update';
-    statusBg = '#fff1f2';
-    statusBadge = `<span style="background: #ffe4e6; color: #9f1239; font-weight: 800; padding: 4px 12px; border-radius: 8px; font-size: 12px;">${escapeHtml(status)}</span>`;
-  }
-
-  const html = `
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.05); overflow: hidden;">
-      ${emailHeader(statusTitle)}
-      <div style="padding: 32px 28px; color: #1e293b; line-height: 1.6;">
-        <h2 style="font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 0;">Dear ${escapeHtml(name || 'Colleague')},</h2>
-        <p style="font-size: 14px; color: #475569;">
-          The Pan-African Scholars Review Committee has reviewed your application for <strong>${escapeHtml(awardTitle)}</strong>.
-        </p>
-
-        <div style="background: ${statusBg}; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: center;">
-          <div style="margin-bottom: 10px;">${statusBadge}</div>
-          <div style="font-size: 12px; color: #64748b;">Award Tier: <strong>${escapeHtml(tier)}</strong></div>
+  const html = emailLayout({
+    heading: `Nomination Update: ${label}`,
+    bodyHtml: `
+      <p style="margin-top: 0;">Dear ${escapeHtml(name || 'Colleague')},</p>
+      <p>Your nomination for <strong>${escapeHtml(awardTitle)}</strong> (${escapeHtml(tier)} Tier) has been updated to: <strong>${escapeHtml(label)}</strong>.</p>
+      ${adminComments ? `
+        <div style="margin: 18px 0; padding: 14px 16px; border-left: 3px solid #091e3a; background-color: #f8fafc;">
+          <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px;">Committee Remarks</div>
+          <div style="font-size: 13px; color: #1e293b;">${escapeHtml(adminComments)}</div>
         </div>
-
-        ${adminComments ? `
-          <div style="background: #f8fafc; border-left: 4px solid #3b82f6; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 20px 0;">
-            <div style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">Review Committee Remarks:</div>
-            <div style="font-size: 13px; color: #1e293b; font-style: italic;">"${escapeHtml(adminComments)}"</div>
-          </div>
-        ` : ''}
-
-        ${scoreDetails && scoreDetails.total_score ? `
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin: 20px 0;">
-            <div style="font-size: 12px; font-weight: 700; color: #0f172a;">Jury Evaluation Score: <strong>${escapeHtml(scoreDetails.total_score)} / 100 pts</strong></div>
-          </div>
-        ` : ''}
-
-        <div style="text-align: center; margin: 28px 0;">
-          <a href="${PUBLIC_SITE_URL}/dashboard" style="background: #c93800; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 10px; font-size: 13px; font-weight: 700; display: inline-block;">
-            View Detailed Evaluation
-          </a>
-        </div>
-      </div>
-      ${emailFooter()}
-    </div>
-  `;
+      ` : ''}
+      ${scoreDetails && scoreDetails.total_score ? `
+        <p style="font-size: 13px;">Evaluation Score: <strong>${escapeHtml(scoreDetails.total_score)} / 100</strong></p>
+      ` : ''}
+      ${ctaButton(`${PUBLIC_SITE_URL}/dashboard`, 'View on Dashboard')}
+    `
+  });
 
   return sendMail({
     to: email,
-    subject: `[Pan-African Scholars Review Verdict] ${awardTitle}: ${status}`,
+    subject: `Nomination Update (${label}): ${awardTitle}`,
     html
   });
 };
@@ -288,59 +304,32 @@ exports.sendLaureateAwardEmail = async ({ email, name, awardTitle, tier, prizeAm
   const safeCode = certificateCode || 'AS-2027-0001';
   const verifyUrl = `${PUBLIC_SITE_URL}/verify/${encodeURIComponent(safeCode)}`;
 
-  const html = `
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 2px solid #fbbf24; border-radius: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; box-shadow: 0 15px 35px rgba(245, 158, 11, 0.15); overflow: hidden;">
-      <div style="background: linear-gradient(135deg, #78350f 0%, #b45309 50%, #d97706 100%); padding: 40px 28px; text-align: center; color: #ffffff;">
-        <div style="display: inline-block; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.3); padding: 6px 18px; border-radius: 999px; margin-bottom: 12px;">
-          <span style="color: #fef3c7; font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;">OFFICIAL LAUREATE DECLARATION</span>
+  const html = emailLayout({
+    heading: 'Award Winner Announcement',
+    bodyHtml: `
+      <p style="margin-top: 0;">Dear ${escapeHtml(name)},</p>
+      <p>Congratulations. Your nomination has been selected as an official winner of <strong>${escapeHtml(awardTitle)}</strong> (${escapeHtml(tier)} Tier).</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 18px 0; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc;">
+        <tr>
+          <td style="padding: 16px 18px; font-size: 13px;">
+            ${prizeAmount ? `<div style="margin-bottom: 6px;"><span style="color: #64748b;">Prize Honorarium:</span> <strong style="color: #0f172a;">${escapeHtml(prizeAmount)}</strong></div>` : ''}
+            <div><span style="color: #64748b;">Certificate Code:</span> <strong style="font-family: monospace; color: #0f172a;">${escapeHtml(safeCode)}</strong></div>
+          </td>
+        </tr>
+      </table>
+      ${citation ? `
+        <div style="margin: 18px 0; padding: 14px 16px; border-left: 3px solid #c93800; background-color: #f8fafc;">
+          <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px;">Citation</div>
+          <div style="font-size: 13px; color: #1e293b;">${escapeHtml(citation)}</div>
         </div>
-        <h1 style="font-size: 26px; font-weight: 900; margin: 0; letter-spacing: -0.5px;">Congratulations, Laureate!</h1>
-        <p style="font-size: 14px; color: #fef3c7; margin: 8px 0 0;">Official Laureate of the Year 2027</p>
-      </div>
-
-      <div style="padding: 32px 28px; color: #1e293b; line-height: 1.6;">
-        <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin-top: 0; text-align: center;">${escapeHtml(name)}</h2>
-        <p style="font-size: 14px; text-align: center; color: #475569; margin-bottom: 24px;">
-          The Board of Trustees and Academic Review Directorate of <strong>Pan-African Scholars</strong> are profoundly honored to declare you as the Winner of:
-        </p>
-
-        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 22px; margin: 20px 0; text-align: center;">
-          <div style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase; letter-spacing: 1px;">Conferred Award</div>
-          <div style="font-size: 19px; font-weight: 900; color: #78350f; margin: 6px 0;">${escapeHtml(awardTitle)}</div>
-          <div style="display: inline-block; background: #fef3c7; color: #92400e; font-weight: 800; padding: 3px 10px; border-radius: 6px; font-size: 11px; margin-top: 4px;">
-            ${escapeHtml(tier)} Tier Laureate
-          </div>
-          ${prizeAmount ? `
-            <div style="margin-top: 14px; font-size: 22px; font-weight: 900; color: #b45309;">
-              ${escapeHtml(prizeAmount)} <span style="font-size: 12px; color: #166534; font-weight: 700;">Prize Conferred</span>
-            </div>
-          ` : ''}
-        </div>
-
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin: 24px 0;">
-          <div style="font-size: 11px; font-weight: 700; color: #b45309; text-transform: uppercase; margin-bottom: 6px;">Executive Conferred Citation:</div>
-          <p style="font-size: 13px; color: #334155; font-style: italic; margin: 0; line-height: 1.6;">
-            "${escapeHtml(citation || 'Selected in recognition of pioneering academic contributions, continental research leadership, and profound human capacity building across Africa.')}"
-          </p>
-        </div>
-
-        <div style="border-top: 1px dashed #cbd5e1; padding-top: 16px; margin-top: 24px; text-align: center; font-size: 12px; color: #64748b;">
-          Certificate Verification Code: <strong style="color: #0f172a; font-family: monospace; font-size: 13px;">${escapeHtml(safeCode)}</strong>
-        </div>
-
-        <div style="text-align: center; margin: 28px 0;">
-          <a href="${verifyUrl}" style="background: linear-gradient(to right, #d97706, #b45309); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-size: 13px; font-weight: 800; display: inline-block; box-shadow: 0 4px 12px rgba(180, 83, 9, 0.3);">
-            Verify Laureate Certificate Online
-          </a>
-        </div>
-      </div>
-      ${emailFooter()}
-    </div>
-  `;
+      ` : ''}
+      ${ctaButton(verifyUrl, 'Verify Award Certificate')}
+    `
+  });
 
   return sendMail({
     to: email,
-    subject: `Official Laureate Announcement: ${awardTitle} — Pan-African Scholars 2027`,
+    subject: `Award Winner Announcement: ${awardTitle}`,
     html
   });
 };
@@ -353,45 +342,69 @@ exports.sendRefereeInvitationEmail = async ({
   awardTitle,
   endorsementUrl
 }) => {
-  const html = `
-    <div style="max-width: 600px; margin: 0 auto; font-family: 'Segoe UI', Arial, sans-serif; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
-      ${emailHeader('Confidential Peer Endorsement Request')}
-      <div style="padding: 32px 28px; color: #1e293b;">
-        <p style="font-size: 15px; line-height: 1.6; margin-top: 0;">
-          Dear <strong>${escapeHtml(refereeName || 'Distinguished Scholar')}</strong>,
-        </p>
-        <p style="font-size: 14px; line-height: 1.6; color: #475569;">
-          You have been nominated by <strong>${escapeHtml(candidateName)}</strong> as a confidential academic referee for the <strong>${escapeHtml(awardTitle || 'Pan-African Scholars Continental Honors')}</strong>.
-        </p>
-
-        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; margin: 24px 0;">
-          <div style="font-size: 11px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Candidate Nomination Dossier:</div>
-          <div style="font-size: 15px; font-weight: 700; color: #0f172a;">${escapeHtml(candidateName)}</div>
-          <div style="font-size: 13px; color: #64748b; margin-top: 4px;">${escapeHtml(candidateInstitution || 'African Academic Institution')}</div>
-          <div style="font-size: 13px; color: #2563eb; font-weight: 600; margin-top: 8px;">Award: ${escapeHtml(awardTitle)}</div>
-        </div>
-
-        <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
-          Your expert evaluation provides the Continental Academic Jury with vital insight regarding the candidate's scientific rigor, originality, and leadership impact across Africa. All submissions are treated in strict confidence.
-        </p>
-
-        <div style="text-align: center; margin: 32px 0;">
-          <a href="${escapeHtml(endorsementUrl)}" style="background: #1e3a8a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-size: 14px; font-weight: 700; display: inline-block; box-shadow: 0 4px 14px rgba(30, 58, 138, 0.3);">
-            Access Confidential Endorsement Portal
-          </a>
-        </div>
-
-        <p style="font-size: 12px; color: #64748b; text-align: center; margin-bottom: 0;">
-          No account registration is required. You may directly complete the evaluation or upload a letterhead recommendation.
-        </p>
-      </div>
-      ${emailFooter()}
-    </div>
-  `;
+  const html = emailLayout({
+    heading: 'Referee Endorsement Request',
+    bodyHtml: `
+      <p style="margin-top: 0;">Dear ${escapeHtml(refereeName || 'Colleague')},</p>
+      <p><strong>${escapeHtml(candidateName)}</strong> (${escapeHtml(candidateInstitution || 'Academic Institution')}) has listed you as an academic referee for <strong>${escapeHtml(awardTitle || 'Pan-African Scholars Awards')}</strong>.</p>
+      <p>Please use the confidential link below to submit your assessment or upload a recommendation letter. No account registration is required.</p>
+      ${ctaButton(endorsementUrl, 'Complete Endorsement')}
+    `
+  });
 
   return sendMail({
     to: refereeEmail,
-    subject: `Confidential Academic Endorsement Request: ${candidateName} — Pan-African Scholars 2027`,
+    subject: `Referee Request: ${candidateName} — Pan-African Scholars`,
+    html
+  });
+};
+
+exports.sendAdvertisementConfirmationEmail = async ({
+  contactEmail,
+  contactName,
+  businessName,
+  headline,
+  pricingTier,
+  amountUsd,
+  paymentStatus
+}) => {
+  const html = emailLayout({
+    heading: 'Advertisement Inquiry Received',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(contactName || businessName)},</p>
+      <p>We received your advertisement submission for <strong>${escapeHtml(businessName)}</strong>. Our team will review the placement details and follow up shortly.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 18px 0; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc;">
+        <tr>
+          <td style="padding: 14px 18px; font-size: 13px;">
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Headline:</span> <strong style="color: #0f172a;">${escapeHtml(headline)}</strong></div>
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Plan Tier:</span> <strong style="color: #0f172a;">${escapeHtml(pricingTier)} ($${escapeHtml(amountUsd)})</strong></div>
+            <div><span style="color: #64748b;">Payment Status:</span> <strong style="color: #0f172a;">${escapeHtml(paymentStatus)}</strong></div>
+          </td>
+        </tr>
+      </table>
+    `
+  });
+
+  return sendMail({
+    to: contactEmail,
+    subject: `Advertisement Submission Received: ${businessName}`,
+    html
+  });
+};
+
+exports.sendTestEmail = async ({ to }) => {
+  const diag = exports.getEmailDiagnostics();
+  const html = emailLayout({
+    heading: 'Email Delivery Test',
+    bodyHtml: `
+      <p style="margin-top: 0;">This is a live test email from Pan-African Scholars.</p>
+      <p>Active transport: <strong>${escapeHtml(diag.activeProvider.toUpperCase())}</strong><br/>Sender: <strong>${escapeHtml(diag.emailFrom)}</strong><br/>Reply-To: <strong>${escapeHtml(diag.replyTo)}</strong></p>
+    `
+  });
+
+  return sendMail({
+    to,
+    subject: 'Pan-African Scholars — Email Delivery Test',
     html
   });
 };

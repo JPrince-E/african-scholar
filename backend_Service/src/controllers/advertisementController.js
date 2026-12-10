@@ -1,4 +1,5 @@
 const { Advertisement, User, ScholarProfile } = require('../models');
+const emailService = require('../services/emailService');
 
 // Public: Get live approved ads
 exports.getActiveAds = async (req, res) => {
@@ -74,6 +75,16 @@ exports.applyForAd = async (req, res) => {
       status: 'PENDING_REVIEW', // MUST be accepted by Admin before going live!
       is_active: false
     });
+
+    emailService.sendAdvertisementConfirmationEmail({
+      contactEmail: ad.contact_email,
+      contactName: ad.contact_name,
+      businessName: ad.business_name,
+      headline: ad.headline,
+      pricingTier: ad.pricing_tier,
+      amountUsd: ad.amount_usd,
+      paymentStatus: ad.payment_status
+    }).catch((err) => console.error('Failed sending ad confirmation email:', err.message));
 
     return res.status(201).json({
       success: true,

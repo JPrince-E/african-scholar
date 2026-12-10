@@ -18,6 +18,7 @@ const RefereeEndorsePage = lazy(() => import('./pages/RefereeEndorsePage'));
 const VerifyCertificatePage = lazy(() => import('./pages/VerifyCertificatePage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 
 const ROUTE_SEO = {
   landing: {
@@ -178,6 +179,12 @@ const ROUTE_SEO = {
     path: '/endorse',
     noindex: true
   },
+  reset_password: {
+    title: 'Reset Password | Pan-African Scholars',
+    description: 'Reset your Pan-African Scholars account password.',
+    path: '/reset-password',
+    noindex: true
+  },
   not_found: {
     title: 'Page Not Found (404) | Pan-African Scholars',
     description: 'The requested page could not be found on Pan-African Scholars.',
@@ -205,6 +212,7 @@ const parseRouteState = () => {
   if (clean === '/awards') return { tab: 'awards', slug: '' };
   if (clean === '/terms') return { tab: 'terms', slug: '' };
   if (clean === '/privacy') return { tab: 'privacy', slug: '' };
+  if (clean === '/reset-password') return { tab: 'reset_password', slug: '' };
   return { tab: 'not_found', slug: '' };
 };
 
@@ -295,6 +303,8 @@ export default function App() {
         return <TermsPage setActiveTab={handleTabChange} initialSection={termsSection} />;
       case 'privacy':
         return <PrivacyPolicyPage setActiveTab={handleTabChange} />;
+      case 'reset_password':
+        return <ResetPasswordPage setActiveTab={handleTabChange} />;
       default:
         return (
           <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-4">
