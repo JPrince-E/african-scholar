@@ -1,17 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  User,
-  Award,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Trophy,
-  Lock,
-  Building2,
-  MessageSquare,
-  FileText
-} from 'lucide-react';
+import { Award, CheckCircle2, Clock, AlertCircle, Send, Check, ShieldCheck } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import BannerCarousel from '../components/BannerCarousel';
@@ -19,11 +7,11 @@ import ScholarEmbedBadge from '../components/ScholarEmbedBadge';
 import LaureateCertificateModal from '../components/LaureateCertificateModal';
 import ApplicationTimelineStepper from '../components/ApplicationTimelineStepper';
 import NominationDossierModal from '../components/NominationDossierModal';
-import { ShieldCheck, Send, Check } from 'lucide-react';
 
 export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) {
   const { user, loading: authLoading } = useAuth();
   const [myApplications, setMyApplications] = useState([]);
+  const [myAds, setMyAds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [certModalWinner, setCertModalWinner] = useState(null);
   const [selectedDossierApp, setSelectedDossierApp] = useState(null);
@@ -37,21 +25,27 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
   };
 
   useEffect(() => {
-    const fetchMyApplications = async () => {
+    const fetchDashboardData = async () => {
       try {
-        const res = await api.get('/awards/user/my-applications');
-        if (res.data.success) {
-          setMyApplications(res.data.applications);
+        const [appRes, adRes] = await Promise.allSettled([
+          api.get('/awards/user/my-applications'),
+          api.get('/advertisements/mine')
+        ]);
+        if (appRes.status === 'fulfilled' && appRes.value.data?.success) {
+          setMyApplications(appRes.value.data.applications || []);
+        }
+        if (adRes.status === 'fulfilled' && adRes.value.data?.success) {
+          setMyAds(adRes.value.data.campaigns || []);
         }
       } catch (err) {
-        console.error('Failed to load my applications:', err);
+        console.error('Failed to load dashboard data:', err);
       } finally {
         setLoading(false);
       }
     };
 
     if (user) {
-      fetchMyApplications();
+      fetchDashboardData();
     }
   }, [user]);
 
@@ -274,19 +268,17 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-soft-xl space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-xl font-black text-slate-900 flex items-center space-x-2">
-              <Award className="w-5 h-5 text-azure-600" />
-              <span>My Award Nominations & Review Status</span>
+            <h2 className="text-xl font-black text-slate-900">
+              My Award Nominations &amp; Review Status
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Review status, internal committee feedback, and evaluation progress for submitted awards.
+              Review status, committee feedback, and evaluation progress for submitted awards.
             </p>
           </div>
 
-          <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500">
-            <Lock className="w-3.5 h-3.5 text-slate-400" />
-            <span>Entries are immutable & private</span>
-          </div>
+          <span className="text-xs font-semibold text-slate-500">
+            Entries are private &amp; audit-locked
+          </span>
         </div>
 
         {loading ? (
@@ -437,11 +429,10 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
                 {/* Admin Feedback Comments if any */}
                 {app.admin_comments && (
                   <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs text-blue-900 space-y-1">
-                    <span className="font-bold flex items-center space-x-1">
-                      <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Review Committee Commentary:</span>
+                    <span className="font-bold block">
+                      Review Committee Commentary
                     </span>
-                    <p className="text-blue-800 leading-relaxed pl-4">{app.admin_comments}</p>
+                    <p className="text-blue-800 leading-relaxed">{app.admin_comments}</p>
                   </div>
                 )}
 
@@ -449,10 +440,9 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                   <button
                     onClick={() => setSelectedDossierApp(app)}
-                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-xs"
+                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shadow-xs"
                   >
-                    <FileText className="w-3.5 h-3.5 text-coral-400" />
-                    <span>Download Evaluation Dossier (PDF)</span>
+                    Export Dossier
                   </button>
 
                   {/* Laureate Certificate Actions if approved */}
@@ -465,10 +455,9 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
                           profile: user.profile
                         }
                       })}
-                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition flex items-center space-x-1.5"
+                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition"
                     >
-                      <Trophy className="w-3.5 h-3.5" />
-                      <span>View & Download Official Laureate Certificate</span>
+                      Export Certificate
                     </button>
                   )}
                 </div>
@@ -477,6 +466,60 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
           </div>
         )}
       </div>
+
+      {/* Advertiser Campaign Analytics (shown only when user has booked campaigns) */}
+      {myAds.length > 0 && (
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-soft-xl space-y-5">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-xl font-black text-slate-900">My Ad Campaigns</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Review status, scheduled window, impressions, clicks, and CTR for your booked campaigns.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {myAds.map((campaign) => (
+              <div
+                key={campaign.id}
+                className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-slate-500">{campaign.campaign_code}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-200 text-slate-800">
+                      {campaign.currently_serving ? 'Live Now' : campaign.status}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {campaign.placement} · {campaign.pricing_tier} (x{campaign.duration_units})
+                    </span>
+                  </div>
+                  <h4 className="font-bold text-slate-900 text-sm">{campaign.headline}</h4>
+                  {campaign.expires_at && (
+                    <p className="text-[11px] text-slate-500">
+                      Active until {new Date(campaign.expires_at).toLocaleDateString('en-GB')}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-4 shrink-0 text-center">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Impressions</span>
+                    <span className="font-black text-slate-900">{campaign.impressions_count.toLocaleString()}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Clicks</span>
+                    <span className="font-black text-slate-900">{campaign.clicks_count.toLocaleString()}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-400 block">CTR</span>
+                    <span className="font-black text-brand-700">{campaign.ctr_percent}%</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {certModalWinner && (
         <LaureateCertificateModal

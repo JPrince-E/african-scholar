@@ -1,19 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Megaphone,
-  CheckCircle2,
-  ArrowRight,
-  X,
-  CreditCard,
-  Eye,
-  AlertCircle,
-  Lock,
-  Upload,
-  Search,
-  BarChart3,
-  Clock,
-  FileText
-} from 'lucide-react';
+import { CheckCircle2, ArrowRight, X, Upload } from 'lucide-react';
 import api from '../services/api';
 import ProFormaInvoiceModal from './ProFormaInvoiceModal';
 import { ensurePaystackLoaded } from '../utils/paystack';
@@ -30,14 +16,14 @@ const AD_PRICING_PLANS = [
     unit: '/ hour',
     unitLabel: 'hour',
     maxUnits: 24,
-    subtitle: 'Run during your exact target UTC hours each day',
+    subtitle: 'Run during your selected daily UTC hours',
     bestFor: 'Webinars, keynote sessions & timed deadlines',
     popular: false,
     features: [
       'Pick daily UTC start & end hours (1–24 hrs)',
       'Choose Hero Billboard, Sidebar, or Directory Feed',
-      'Custom banner upload or direct image URL',
-      'Live impressions, clicks & CTR tracking code'
+      'Upload custom banner image or direct URL',
+      'Track impressions & clicks in your Dashboard'
     ]
   },
   {
@@ -48,14 +34,14 @@ const AD_PRICING_PLANS = [
     unit: '/ 24 hrs',
     unitLabel: 'day',
     maxUnits: 30,
-    subtitle: 'Full 24-hour continuous multi-day display',
+    subtitle: 'Continuous 24-hour multi-day display',
     bestFor: 'Conferences, calls for papers & workshops',
     popular: false,
     features: [
       'Book 1 to 30 continuous 24-hour cycles',
-      'Eligible for Hero, Directory Sidebar, or Feed',
-      'Automatic start & expiration schedule on approval',
-      'Live impressions, clicks & CTR tracking code'
+      'Hero Billboard, Directory Sidebar, or Feed slot',
+      'Automatic start & expiration on approval',
+      'Track impressions & clicks in your Dashboard'
     ]
   },
   {
@@ -67,13 +53,13 @@ const AD_PRICING_PLANS = [
     unitLabel: 'week',
     maxUnits: 12,
     subtitle: '7 days continuous placement across selected slot',
-    bestFor: 'Grant calls, academic books & fellowship announcements',
+    bestFor: 'Grant calls, academic books & fellowships',
     popular: false,
     features: [
       'Book 1 to 12 consecutive 7-day weeks',
-      'Featured in Hero, Directory Sidebar, or Feed slot',
-      'Pro-Forma Invoice & Paystack instant settlement',
-      'Live impressions, clicks & CTR tracking code'
+      'Hero Billboard, Directory Sidebar, or Feed slot',
+      'Pro-Forma Invoice & Paystack checkout',
+      'Track impressions & clicks in your Dashboard'
     ]
   },
   {
@@ -84,14 +70,14 @@ const AD_PRICING_PLANS = [
     unit: '/ 30 days',
     unitLabel: 'month',
     maxUnits: 12,
-    subtitle: '30 days flagship rotation + priority review queue',
-    bestFor: 'EdTech platforms, publishers & research institutions',
+    subtitle: '30 days flagship rotation + priority review',
+    bestFor: 'EdTech platforms, publishers & universities',
     popular: true,
     features: [
       'Book 1 to 12 consecutive 30-day cycles',
-      'Priority position in the Admin Editorial Review queue',
-      'High-res banner upload + direct destination link',
-      'Real-time impressions, clicks & CTR analytics'
+      'Priority placement in Admin Editorial Review',
+      'Custom banner upload + direct destination link',
+      'Live impressions, clicks & CTR analytics'
     ]
   },
   {
@@ -103,13 +89,13 @@ const AD_PRICING_PLANS = [
     unitLabel: 'year',
     maxUnits: 5,
     subtitle: '365 days uninterrupted continental visibility',
-    bestFor: 'Universities, research councils & corporate partners',
+    bestFor: 'Research councils & institutional partners',
     popular: false,
     features: [
       'Book 1 to 5 continuous 365-day annual terms',
-      'Priority Admin Review queue & Pro-Forma invoicing',
-      'Hero Billboard, Directory Sidebar, or Feed placement',
-      'Year-round live impressions, clicks & CTR reporting'
+      'Priority Admin Review & Pro-Forma invoicing',
+      'Hero Billboard, Directory Sidebar, or Feed slot',
+      'Year-round impressions, clicks & CTR reporting'
     ]
   }
 ];
@@ -120,18 +106,10 @@ const PLACEMENT_LABELS = {
   DIRECTORY_FEED: 'Scholar Directory Feed'
 };
 
-const SAMPLE_BANNERS = [
-  'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=720&auto=format&fit=crop&q=70&fm=webp',
-  'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=720&auto=format&fit=crop&q=70&fm=webp',
-  'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=720&auto=format&fit=crop&q=70&fm=webp',
-  'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=720&auto=format&fit=crop&q=70&fm=webp'
-];
-
 const formatHourUtc = (h) => `${String(h).padStart(2, '0')}:00 UTC`;
 
 export default function AdvertisementShowcase() {
   const [activeAds, setActiveAds] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
@@ -141,13 +119,6 @@ export default function AdvertisementShowcase() {
   const [paystackConfig, setPaystackConfig] = useState(null);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
 
-  // Campaign tracker state
-  const [trackerOpen, setTrackerOpen] = useState(false);
-  const [trackerCode, setTrackerCode] = useState('');
-  const [trackerLoading, setTrackerLoading] = useState(false);
-  const [trackerError, setTrackerError] = useState('');
-  const [trackedCampaign, setTrackedCampaign] = useState(null);
-
   const [formData, setFormData] = useState({
     business_name: '',
     contact_name: '',
@@ -155,7 +126,7 @@ export default function AdvertisementShowcase() {
     contact_phone: '',
     headline: '',
     description: '',
-    banner_image_url: SAMPLE_BANNERS[0],
+    banner_image_url: '',
     target_url: '',
     placement: 'HERO_BANNER',
     pricing_tier: 'MONTHLY',
@@ -185,8 +156,6 @@ export default function AdvertisementShowcase() {
       }
     } catch (err) {
       console.warn('Could not fetch active ads:', err.message);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -200,7 +169,6 @@ export default function AdvertisementShowcase() {
       .catch(() => {});
   }, []);
 
-  // Track real views when approved active campaigns are visible here
   useEffect(() => {
     activeAds.forEach((ad) => {
       if (ad?.id) trackAdImpressionOnce(ad.id);
@@ -259,7 +227,7 @@ export default function AdvertisementShowcase() {
   const handleProceedToPayment = (e) => {
     e.preventDefault();
     if (!formData.business_name || !formData.contact_email || !formData.headline || !formData.banner_image_url) {
-      setErrorMsg('Please fill in all required fields (Business Name, Email, Headline, Banner Image).');
+      setErrorMsg('Please fill in Business Name, Email, Headline, and upload or link your Banner Image.');
       return;
     }
     if (formData.pricing_tier === 'HOURLY' && formData.daily_end_hour <= formData.daily_start_hour) {
@@ -359,7 +327,7 @@ export default function AdvertisementShowcase() {
         window.open(authorization_url, '_blank', 'noopener,noreferrer');
         await completeAdSubmission(reference);
       } else {
-        setErrorMsg('Paystack checkout is unavailable right now. Please submit with a Pro-Forma Invoice below.');
+        setErrorMsg('Paystack checkout is unavailable right now. Please submit with a Pro-Forma Invoice.');
         setProcessingPayment(false);
       }
     } catch (err) {
@@ -369,173 +337,17 @@ export default function AdvertisementShowcase() {
     }
   };
 
-  const handleTrackCampaign = async (e, explicitCode = null) => {
-    if (e) e.preventDefault();
-    const lookupCode = (explicitCode || trackerCode).trim().toUpperCase();
-    if (!lookupCode) {
-      setTrackerError('Enter your Campaign Code (for example, PAS-AD-0001).');
-      return;
-    }
-
-    setTrackerLoading(true);
-    setTrackerError('');
-    setTrackedCampaign(null);
-    try {
-      const res = await api.get(`/advertisements/track?code=${encodeURIComponent(lookupCode)}`);
-      if (res.data?.success && res.data.campaign) {
-        setTrackedCampaign(res.data.campaign);
-      } else {
-        setTrackerError(res.data?.message || 'Campaign not found.');
-      }
-    } catch (err) {
-      setTrackerError(err.response?.data?.message || `No campaign found with code "${lookupCode}".`);
-    } finally {
-      setTrackerLoading(false);
-    }
-  };
-
   return (
     <section className="space-y-10 pt-2 pb-10" id="advertisements-section">
-      {/* Section Header + Quick Action Tools */}
-      <div className="text-center max-w-3xl mx-auto space-y-3">
+      {/* Section Header */}
+      <div className="text-center max-w-3xl mx-auto space-y-2.5">
         <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
           Promote Your Business, Products &amp; Grants
         </h2>
         <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-          Reach university professors, doctoral researchers, and academic institutions across Africa in the Hero Billboard, Directory Sidebar, or Directory Feed.
+          Feature university events, academic journals, research grants, or EdTech products across the Hero Billboard, Directory Sidebar, and Scholar Feed.
         </p>
-
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => setTrackerOpen((prev) => !prev)}
-            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5"
-          >
-            <BarChart3 className="w-3.5 h-3.5 text-brand-600" />
-            <span>{trackerOpen ? 'Hide Campaign Tracker' : 'Track Existing Campaign'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setInvoiceModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5"
-          >
-            <FileText className="w-3.5 h-3.5 text-coral-600" />
-            <span>Generate Pro-Forma Invoice</span>
-          </button>
-        </div>
       </div>
-
-      {/* Live Campaign Status & Analytics Tracker */}
-      {trackerOpen && (
-        <div className="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 shadow-soft-xl space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Campaign Status &amp; Analytics Tracker</h3>
-              <p className="text-xs text-slate-500">
-                Check approval status, active schedule window, impressions, clicks, and CTR using your Campaign Code.
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleTrackCampaign} className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-              <input
-                type="text"
-                value={trackerCode}
-                onChange={(e) => setTrackerCode(e.target.value)}
-                placeholder="Enter Campaign Code (e.g. PAS-AD-0001)"
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono uppercase text-slate-900 focus:outline-hidden focus:border-brand-500"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={trackerLoading}
-              className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0 disabled:opacity-60"
-            >
-              {trackerLoading ? 'Checking...' : 'Check Status'}
-            </button>
-          </form>
-
-          {trackerError && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{trackerError}</span>
-            </div>
-          )}
-
-          {trackedCampaign && (
-            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                <div>
-                  <span className="font-mono text-[11px] font-bold text-slate-500 block">
-                    {trackedCampaign.campaign_code} • {PLACEMENT_LABELS[trackedCampaign.placement] || trackedCampaign.placement}
-                  </span>
-                  <h4 className="text-sm font-bold text-slate-900 mt-0.5">{trackedCampaign.headline}</h4>
-                  <p className="text-[11px] text-slate-600">{trackedCampaign.business_name}</p>
-                </div>
-                <span
-                  className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                    trackedCampaign.currently_serving
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                      : trackedCampaign.status === 'PENDING_REVIEW'
-                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                      : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {trackedCampaign.currently_serving
-                    ? 'Live Now'
-                    : trackedCampaign.status === 'PENDING_REVIEW'
-                    ? 'Pending Admin Review'
-                    : trackedCampaign.status}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                <div className="bg-white rounded-xl p-3 border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Impressions</span>
-                  <span className="text-lg font-black text-slate-900">{trackedCampaign.impressions_count.toLocaleString()}</span>
-                </div>
-                <div className="bg-white rounded-xl p-3 border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Clicks</span>
-                  <span className="text-lg font-black text-slate-900">{trackedCampaign.clicks_count.toLocaleString()}</span>
-                </div>
-                <div className="bg-white rounded-xl p-3 border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">CTR</span>
-                  <span className="text-lg font-black text-brand-700">{trackedCampaign.ctr_percent}%</span>
-                </div>
-                <div className="bg-white rounded-xl p-3 border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Payment</span>
-                  <span className="text-sm font-black text-slate-900 mt-1 block">
-                    ${trackedCampaign.amount_usd} ({trackedCampaign.payment_status})
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-1">
-                <span>
-                  Plan: <strong>{trackedCampaign.pricing_tier}</strong> (x{trackedCampaign.duration_units})
-                  {trackedCampaign.daily_start_hour !== null && trackedCampaign.daily_end_hour !== null
-                    ? ` · Daily window ${formatHourUtc(trackedCampaign.daily_start_hour)} – ${formatHourUtc(trackedCampaign.daily_end_hour)}`
-                    : ''}
-                </span>
-                {trackedCampaign.expires_at && (
-                  <span>
-                    Active until <strong>{new Date(trackedCampaign.expires_at).toLocaleDateString('en-GB')}</strong>
-                  </span>
-                )}
-              </div>
-
-              {trackedCampaign.admin_notes && (
-                <p className="text-[11px] text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200">
-                  <strong>Editorial Note:</strong> {trackedCampaign.admin_notes}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Pricing Packages Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
@@ -601,42 +413,27 @@ export default function AdvertisementShowcase() {
         ))}
       </div>
 
-      {/* Live Approved Business Advertisements */}
-      <div className="rounded-3xl bg-slate-900 text-white p-6 sm:p-10 shadow-2xl space-y-6 border border-slate-800">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div>
-            <div className="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
-              <Megaphone className="w-4 h-4" />
-              <span>Live Approved Campaigns</span>
+      {/* Live Approved Business Advertisements (rendered only when active campaigns exist) */}
+      {activeAds.length > 0 && (
+        <div className="rounded-3xl bg-slate-900 text-white p-6 sm:p-8 shadow-2xl space-y-6 border border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-400 block">
+                Featured Partners &amp; Campaigns
+              </span>
+              <h3 className="text-xl font-extrabold text-white mt-0.5">
+                Currently Active Campaigns
+              </h3>
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1">
-              Currently Running on Pan-African Scholars
-            </h3>
-            <p className="text-xs text-slate-300 mt-1">
-              All campaigns shown here have passed editorial review and are within their active booking window.
-            </p>
+            <button
+              type="button"
+              onClick={() => handleOpenModal('MONTHLY')}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shrink-0"
+            >
+              Launch a Campaign
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => handleOpenModal('MONTHLY')}
-            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow-md flex items-center space-x-2 shrink-0"
-          >
-            <Megaphone className="w-4 h-4" />
-            <span>Launch a Campaign</span>
-          </button>
-        </div>
 
-        {loading ? (
-          <div className="py-10 text-center text-slate-400 text-xs">Loading live campaigns...</div>
-        ) : activeAds.length === 0 ? (
-          <div className="py-10 text-center text-slate-300 text-xs space-y-2">
-            <Megaphone className="w-9 h-9 text-slate-500 mx-auto" />
-            <p className="text-sm font-semibold text-white">No third-party campaigns are currently active in this slot.</p>
-            <p className="max-w-md mx-auto text-slate-400">
-              Book a campaign above to feature your university event, academic journal, grant, or research tool.
-            </p>
-          </div>
-        ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {activeAds.map((ad) => (
               <div
@@ -652,17 +449,17 @@ export default function AdvertisementShowcase() {
                       decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <div className="absolute top-2.5 right-2.5 flex items-center space-x-1.5">
+                    <div className="absolute top-2.5 right-2.5">
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-950/80 backdrop-blur-md text-amber-300 border border-amber-500/30">
-                        {ad.pricing_tier || 'AD'}
+                        Sponsored
                       </span>
                     </div>
                   </div>
-                  <div className="p-4 space-y-2">
+                  <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] text-amber-400 font-semibold">
                       <span className="truncate pr-2">{ad.business_name}</span>
                       <span className="text-slate-400 text-[10px] uppercase shrink-0">
-                        {PLACEMENT_LABELS[ad.placement] || ad.placement || 'BANNER'}
+                        {PLACEMENT_LABELS[ad.placement] || ad.placement}
                       </span>
                     </div>
                     <h4 className="text-sm font-bold text-white group-hover:text-amber-300 transition">
@@ -685,14 +482,13 @@ export default function AdvertisementShowcase() {
                       onClick={() => trackAdClick(ad.id)}
                       className="inline-flex items-center text-xs font-bold text-amber-400 hover:text-amber-300 transition underline underline-offset-2"
                     >
-                      <span>Visit Advertiser</span>
+                      Visit Advertiser
                     </a>
                   ) : (
                     <span />
                   )}
                   {ad.expires_at && (
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
+                    <span className="text-[10px] text-slate-400">
                       Until {new Date(ad.expires_at).toLocaleDateString('en-GB')}
                     </span>
                   )}
@@ -700,8 +496,8 @@ export default function AdvertisementShowcase() {
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* AD BOOKING & PAYMENT MODAL */}
       {modalOpen && (
@@ -729,9 +525,8 @@ export default function AdvertisementShowcase() {
             </div>
 
             {errorMsg && (
-              <div className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
+              <div className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                {errorMsg}
               </div>
             )}
 
@@ -960,11 +755,11 @@ export default function AdvertisementShowcase() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block font-bold text-slate-700 uppercase tracking-wider">
-                      Banner Creative (Upload or URL) *
+                      Banner Creative *
                     </label>
                     <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer transition">
                       <Upload className="w-3 h-3" />
-                      <span>{uploadingBanner ? 'Uploading...' : 'Upload Banner Image'}</span>
+                      <span>{uploadingBanner ? 'Uploading...' : 'Upload Image'}</span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -978,34 +773,15 @@ export default function AdvertisementShowcase() {
                     required
                     value={formData.banner_image_url}
                     onChange={(e) => setFormData({ ...formData, banner_image_url: e.target.value })}
-                    placeholder="https://..."
+                    placeholder="Upload a banner above or paste direct image URL (https://...)"
                     className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-hidden focus:border-brand-500"
                   />
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className="text-[10px] text-slate-500 font-medium">Sample Presets:</span>
-                    {SAMPLE_BANNERS.map((s, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        aria-label={`Select banner preset ${i + 1}`}
-                        onClick={() => setFormData({ ...formData, banner_image_url: s })}
-                        className={`w-7 h-7 rounded-md overflow-hidden border-2 transition ${
-                          formData.banner_image_url === s ? 'border-brand-600 scale-105' : 'border-slate-200 opacity-70'
-                        }`}
-                      >
-                        <img src={s} alt={`Preset ${i + 1}`} className="w-full h-full object-cover" />
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 {formData.banner_image_url && (
                   <div className="p-3 bg-slate-100 rounded-2xl border border-slate-200 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
-                      <span className="flex items-center gap-1.5">
-                        <Eye className="w-3.5 h-3.5 text-brand-600" />
-                        Creative Live Preview
-                      </span>
+                      <span>Banner Preview</span>
                       <span className="text-[10px] text-slate-500">
                         {PLACEMENT_LABELS[formData.placement] || formData.placement}
                       </span>
@@ -1015,9 +791,6 @@ export default function AdvertisementShowcase() {
                         src={optimizeUnsplashUrl(formData.banner_image_url)}
                         alt="preview"
                         className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.target.src = SAMPLE_BANNERS[0];
-                        }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-2.5">
                         <span className="text-white text-xs font-bold truncate">
@@ -1089,17 +862,14 @@ export default function AdvertisementShowcase() {
                         <span className="text-2xl font-black text-brand-700">${calculatedTotalUsd.toLocaleString()} USD</span>
                         <span className="text-xs font-bold text-slate-500">(~₦{calculatedTotalNgn.toLocaleString()} NGN)</span>
                       </div>
-                      <span className="text-[10px] text-slate-500 block">Pay online via Paystack or reserve with a Pro-Forma Invoice</span>
+                      <span className="text-[10px] text-slate-500 block">Pay via Paystack or reserve with a Pro-Forma Invoice</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                  <div className="leading-relaxed">
-                    <strong className="block font-bold">Editorial Review Required:</strong>
-                    Submissions go to the <strong>Admin Review Queue</strong> before appearing live. Upon approval, your start &amp; expiration window begins automatically and you receive a live Campaign Code for impressions/clicks tracking.
-                  </div>
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">
+                  <strong className="block font-bold">Editorial Review Required:</strong>
+                  Submissions enter the Admin Review Queue before appearing live. Upon approval, your start &amp; expiry schedule begins automatically and performance metrics appear in your account Dashboard.
                 </div>
 
                 <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5">
@@ -1116,24 +886,20 @@ export default function AdvertisementShowcase() {
                       type="button"
                       disabled={processingPayment || submitting}
                       onClick={() => completeAdSubmission(`INVOICE_${Date.now()}`)}
-                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold transition flex items-center justify-center gap-1.5"
+                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold transition"
                     >
-                      <FileText className="w-4 h-4 text-slate-600" />
-                      <span>Submit with Invoice</span>
+                      Submit with Invoice
                     </button>
 
                     <button
                       type="button"
                       disabled={processingPayment || submitting}
                       onClick={handlePayWithPaystack}
-                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20"
+                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-md shadow-emerald-600/20"
                     >
-                      <Lock className="w-4 h-4" />
-                      <span>
-                        {processingPayment || submitting
-                          ? 'Processing...'
-                          : `Pay $${calculatedTotalUsd.toLocaleString()} (Paystack)`}
-                      </span>
+                      {processingPayment || submitting
+                        ? 'Processing...'
+                        : `Pay $${calculatedTotalUsd.toLocaleString()} (Paystack)`}
                     </button>
                   </div>
                 </div>
@@ -1143,14 +909,14 @@ export default function AdvertisementShowcase() {
             {/* STEP 3: CONFIRMATION */}
             {modalStep === 'SUCCESS' && (
               <div className="mt-4 p-6 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-center space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-7 h-7" />
+                <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
                 </div>
 
                 <div>
                   <h4 className="text-lg font-black text-emerald-950">Campaign Application Logged</h4>
                   <p className="text-xs text-emerald-800 mt-1 max-w-md mx-auto leading-relaxed">
-                    Your booking for <strong>{formData.business_name}</strong> is in the review queue. Keep your Campaign Code to check review status and live analytics anytime.
+                    Your booking for <strong>{formData.business_name}</strong> is in the Admin Review Queue. Sign in with <strong>{formData.contact_email}</strong> anytime to view impressions and clicks in your Dashboard.
                   </p>
                 </div>
 
@@ -1177,26 +943,19 @@ export default function AdvertisementShowcase() {
                   <button
                     type="button"
                     onClick={() => setInvoiceModalOpen(true)}
-                    className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold text-xs hover:bg-slate-50 transition inline-flex items-center gap-1.5"
+                    className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold text-xs hover:bg-slate-50 transition"
                   >
-                    <CreditCard className="w-3.5 h-3.5" />
-                    <span>Open Pro-Forma Invoice</span>
+                    Open Pro-Forma Invoice
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      const code = submittedAd?.campaign_code;
                       setModalOpen(false);
                       fetchActiveAds();
-                      if (code) {
-                        setTrackerOpen(true);
-                        setTrackerCode(code);
-                        handleTrackCampaign(null, code);
-                      }
                     }}
                     className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500 transition shadow-md"
                   >
-                    Done &amp; Track Campaign
+                    Done
                   </button>
                 </div>
               </div>
@@ -1212,7 +971,7 @@ export default function AdvertisementShowcase() {
           initialUnits={effectiveUnits}
           initialCompany={formData.business_name || 'Partner Institution / Corporate Sponsor'}
           initialContact={formData.contact_name || 'Corporate Partnerships Officer'}
-          initialEmail={formData.contact_email || 'support@panafricanscholars.com'}
+          initialEmail={formData.contact_email || 'billing@partner-org.com'}
         />
       )}
     </section>

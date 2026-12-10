@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Printer } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   acquirePrintModalLock,
   releasePrintModalLock,
@@ -260,10 +260,9 @@ export default function NominationDossierModal({ app, profile, userEmail, onClos
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 rounded-lg bg-coral-600 hover:bg-coral-500 text-white text-xs font-bold transition inline-flex items-center space-x-1.5"
+              className="px-4 py-2 rounded-lg bg-coral-600 hover:bg-coral-500 text-white text-xs font-bold transition inline-flex items-center"
             >
-              <Printer className="w-4 h-4" />
-              <span>Print / Save as PDF</span>
+              <span>Export</span>
             </button>
             <button
               type="button"

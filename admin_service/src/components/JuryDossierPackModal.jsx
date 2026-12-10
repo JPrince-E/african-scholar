@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Printer } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   acquirePrintModalLock,
   releasePrintModalLock,
@@ -283,10 +283,9 @@ export default function JuryDossierPackModal({ applications = [], onClose }) {
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition inline-flex items-center space-x-1.5"
+              className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition inline-flex items-center"
             >
-              <Printer className="w-4 h-4" />
-              <span>Export {isBatch ? `${applications.length} Dossiers` : 'Dossier'} as PDF</span>
+              <span>Export {isBatch ? `(${applications.length})` : ''}</span>
             </button>
 
             <button

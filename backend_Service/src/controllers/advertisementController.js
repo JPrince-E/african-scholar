@@ -1,5 +1,5 @@
 const path = require('path');
-const { DataTypes } = require('sequelize');
+const { DataTypes, Op } = require('sequelize');
 const { Advertisement, sequelize } = require('../models');
 const emailService = require('../services/emailService');
 const { AD_PLANS, USD_TO_NGN_RATE, VALID_PLACEMENTS, calculateAdQuote } = require('../config/adPlans');
@@ -286,6 +286,59 @@ exports.trackCampaign = async (req, res) => {
     });
   } catch (error) {
     console.error('Error tracking campaign:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Protected: Get logged-in advertiser's own campaigns for their Dashboard
+exports.getMyAds = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const userEmail = (req.user?.email || '').trim().toLowerCase();
+    const orFilters = [];
+    if (userId) orFilters.push({ user_id: userId });
+    if (userEmail) orFilters.push({ contact_email: userEmail });
+
+    if (orFilters.length === 0) {
+      return res.json({ success: true, campaigns: [] });
+    }
+
+    const ads = await Advertisement.findAll({
+      where: { [Op.or]: orFilters },
+      order: [['id', 'DESC']]
+    });
+
+    const campaigns = ads.map((ad) => {
+      const impressions = Number(ad.impressions_count || 0);
+      const clicks = Number(ad.clicks_count || 0);
+      return {
+        id: ad.id,
+        campaign_code: ad.campaign_code || formatCampaignCode(ad.id),
+        business_name: ad.business_name,
+        headline: ad.headline,
+        placement: ad.placement,
+        pricing_tier: ad.pricing_tier,
+        duration_units: ad.duration_units || 1,
+        daily_start_hour: ad.daily_start_hour,
+        daily_end_hour: ad.daily_end_hour,
+        amount_usd: ad.amount_usd,
+        payment_status: ad.payment_status,
+        status: ad.status,
+        is_active: ad.is_active,
+        currently_serving: ad.status === 'APPROVED' && ad.is_active && isCurrentlyWithinSchedule(ad),
+        starts_at: ad.starts_at,
+        expires_at: ad.expires_at,
+        impressions_count: impressions,
+        clicks_count: clicks,
+        ctr_percent: impressions > 0 ? Number(((clicks / impressions) * 100).toFixed(2)) : 0,
+        admin_notes: ad.admin_notes,
+        created_at: ad.created_at
+      };
+    });
+
+    return res.json({ success: true, campaigns });
+  } catch (error) {
+    console.error('Error fetching user campaigns:', error);
     return res.status(500).json({ success: false, message: error.message });
   }
 };

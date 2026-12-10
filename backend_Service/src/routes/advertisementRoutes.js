@@ -9,6 +9,7 @@ const upload = require('../middlewares/upload');
 router.get('/plans', advertisementController.getPlans);
 router.get('/active', advertisementController.getActiveAds);
 router.get('/track', advertisementController.trackCampaign);
+router.get('/mine', authMiddleware, advertisementController.getMyAds);
 router.post('/upload-banner', upload.single('file'), advertisementController.uploadBanner);
 router.post('/apply', advertisementController.applyForAd);
 router.post('/:id/click', advertisementController.recordClick);

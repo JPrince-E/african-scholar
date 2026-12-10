@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Printer, Copy, Check } from 'lucide-react';
+import { X, Copy, Check } from 'lucide-react';
 import { LinkedInLogo, XLogo } from './SocialIcons';
 import { QrCodeSvg, EngravedCorner, EngravedCouncilSeal } from './CertificateArtwork';
 import {
@@ -134,10 +134,9 @@ export default function LaureateCertificateModal({ winner, laureateData, onClose
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition inline-flex items-center space-x-1.5"
+              className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition inline-flex items-center"
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print / Save PDF</span>
+              <span>Export</span>
             </button>
 
             <button

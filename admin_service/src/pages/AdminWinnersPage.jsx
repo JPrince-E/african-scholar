@@ -125,10 +125,9 @@ export default function AdminWinnersPage() {
                   <div className="pt-2 flex justify-end">
                     <button
                       onClick={() => setCertModalWinner(winner)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition flex items-center space-x-1.5"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition"
                     >
-                      <Trophy className="w-3.5 h-3.5" />
-                      <span>View & Print Official Certificate</span>
+                      <span>Export Certificate</span>
                     </button>
                   </div>
                 </div>
