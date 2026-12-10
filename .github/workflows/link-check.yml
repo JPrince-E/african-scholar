@@ -1,0 +1,29 @@
+name: Broken Link & Route Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'monitoring/links/**'
+      - '.github/workflows/link-check.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  link-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run live broken-link check
+        env:
+          BASE_WEB_URL: https://www.panafricanscholars.com
+          BASE_API_URL: https://african-scholar-production.up.railway.app
+        run: node monitoring/links/check-links.mjs

@@ -429,6 +429,7 @@ const renderHtmlPage = ({
       <a href="${SITE_URL}/awards">2027 Academic Awards</a> |
       <a href="${SITE_URL}/methodology">Methodology &amp; Verification</a> |
       <a href="${SITE_URL}/verify">Verify Certificate</a> |
+      <a href="${SITE_URL}/contact">Contact &amp; Support</a> |
       <a href="${SITE_URL}/terms">Terms &amp; Conditions</a> |
       <a href="${SITE_URL}/privacy">Privacy Policy</a>
     </nav>
@@ -474,6 +475,7 @@ exports.getSitemapXml = async (req, res) => {
       { loc: `${SITE_URL}/awards`, changefreq: 'weekly', priority: '0.9', lastmod: today },
       { loc: `${SITE_URL}/methodology`, changefreq: 'monthly', priority: '0.85', lastmod: today },
       { loc: `${SITE_URL}/verify`, changefreq: 'weekly', priority: '0.7', lastmod: today },
+      { loc: `${SITE_URL}/contact`, changefreq: 'monthly', priority: '0.6', lastmod: today },
       { loc: `${SITE_URL}/terms`, changefreq: 'monthly', priority: '0.4', lastmod: today },
       { loc: `${SITE_URL}/privacy`, changefreq: 'monthly', priority: '0.4', lastmod: today }
     ];
@@ -1334,8 +1336,36 @@ exports.renderForCrawler = async (req, res) => {
       );
     }
 
+    // 9b. Contact & Support Page
+    if (cleanPath === '/contact') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(
+        renderHtmlPage({
+          title: `Contact & Support | ${SITE_NAME}`,
+          description: 'Contact Pan-African Scholars editorial, scholar profile verification, award nomination support, and partnerships at support@panafricanscholars.com.',
+          canonicalUrl: `${SITE_URL}/contact`,
+          jsonLd: [
+            getOrganizationSchema(),
+            {
+              '@context': 'https://schema.org',
+              '@type': 'ContactPage',
+              name: `Contact & Support | ${SITE_NAME}`,
+              url: `${SITE_URL}/contact`,
+              mainEntity: {
+                '@type': 'ContactPoint',
+                email: 'support@panafricanscholars.com',
+                contactType: 'customer support',
+                availableLanguage: ['English', 'French', 'Arabic']
+              }
+            }
+          ],
+          bodyHtml: `<h1>Contact &amp; Support</h1><p>Reach the Pan-African Scholars editorial, scholar profile verification, award nomination, and partnerships team directly via our web form or by emailing <a href="mailto:support@panafricanscholars.com">support@panafricanscholars.com</a>.</p>`
+        })
+      );
+    }
+
     // 10. Private App Routes -> explicit noindex
-    if (['/dashboard', '/register_scholar', '/apply_award'].includes(cleanPath) || cleanPath.startsWith('/endorse')) {
+    if (['/dashboard', '/register_scholar', '/apply_award', '/reset-password'].includes(cleanPath) || cleanPath.startsWith('/endorse')) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.status(200).send(
         renderHtmlPage({

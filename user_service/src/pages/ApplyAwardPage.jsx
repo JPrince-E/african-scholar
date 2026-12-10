@@ -17,6 +17,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from '../utils/awardsData';
 import { ensurePaystackLoaded } from '../utils/paystack';
+import { trackEvent } from '../utils/analytics';
 
 const parseJsonArray = (val) => {
   if (!val) return [];
@@ -121,6 +122,11 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
 
   const handleSimulatePayment = async () => {
     setPaying(true);
+    trackEvent('begin_checkout', {
+      currency: 'USD',
+      value: 1.0,
+      item_name: selectedAward?.title || 'Award Application'
+    });
     try {
       const email = user?.email || 'scholar@africanscholar.org';
       const initRes = await api.post('/payments/initialize', {
@@ -396,6 +402,10 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
           }
         }
 
+        trackEvent('award_application_submit', {
+          award_title: selectedAward?.title || 'Award',
+          tier: selectedAward?.tier || 'NATIONAL'
+        });
         setSuccess(true);
         setTimeout(() => {
           setActiveTab('dashboard');

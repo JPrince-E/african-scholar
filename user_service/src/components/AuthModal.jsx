@@ -16,6 +16,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
+import { trackEvent } from '../utils/analytics';
 
 const INITIAL_REGISTER_STATE = {
   title: 'Dr',
@@ -134,6 +135,7 @@ export default function AuthModal({ setActiveTab }) {
     try {
       if (!isRegister) {
         await login(email, password);
+        trackEvent('login', { method: 'email' });
         closeAuth();
         resetForm();
       } else {
@@ -142,6 +144,7 @@ export default function AuthModal({ setActiveTab }) {
           password,
           ...profileFields
         });
+        trackEvent('sign_up', { method: 'email' });
         closeAuth();
         resetForm();
         if (setActiveTab) {
@@ -170,6 +173,8 @@ export default function AuthModal({ setActiveTab }) {
         {/* Header decoration */}
         <div className="hero-solid-bg bg-dot-pattern p-6 text-white text-center relative">
           <button
+            type="button"
+            aria-label="Close authentication modal"
             onClick={closeAuth}
             className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
           >

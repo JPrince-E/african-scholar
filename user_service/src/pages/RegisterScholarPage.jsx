@@ -17,6 +17,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
+import { compressAvatarFile } from '../utils/avatar';
 
 export default function RegisterScholarPage({ setActiveTab }) {
   const { user, openAuth, fetchCurrentUser } = useAuth();
@@ -183,16 +184,17 @@ export default function RegisterScholarPage({ setActiveTab }) {
   };
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const rawFile = e.target.files[0];
+    if (!rawFile) return;
 
     // Immediately display preview with zero delay
-    const localPreview = URL.createObjectURL(file);
+    const localPreview = URL.createObjectURL(rawFile);
     setFormData(prev => ({ ...prev, avatar_url: localPreview }));
     setUploadingAvatar(true);
 
+    const { file: uploadFile, dataUrl: compressedDataUrl } = await compressAvatarFile(rawFile);
     const data = new FormData();
-    data.append('file', file);
+    data.append('file', uploadFile);
 
     try {
       const res = await api.post('/uploads', data, {
@@ -202,13 +204,10 @@ export default function RegisterScholarPage({ setActiveTab }) {
         setFormData(prev => ({ ...prev, avatar_url: res.data.file_url }));
       }
     } catch (err) {
-      console.error('Upload failed, falling back to local Base64:', err);
-      // Fallback base64 so profile save still persists the image
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData(prev => ({ ...prev, avatar_url: reader.result }));
-      };
-      reader.readAsDataURL(file);
+      console.error('Upload failed, falling back to compressed local Base64:', err);
+      if (compressedDataUrl) {
+        setFormData(prev => ({ ...prev, avatar_url: compressedDataUrl }));
+      }
     } finally {
       setUploadingAvatar(false);
     }

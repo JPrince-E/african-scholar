@@ -115,7 +115,7 @@ export default function Footer({ setActiveTab }) {
               <li>
                 <button
                   onClick={() => setActiveTab('terms', 'advertising')}
-                  className="text-left block text-coral-400 hover:text-coral-300 font-medium transition"
+                  className="text-left block text-coral-300 hover:text-coral-200 font-medium transition"
                 >
                   Advertising Terms (T&Cs)
                 </button>
@@ -151,7 +151,7 @@ export default function Footer({ setActiveTab }) {
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-300 gap-4">
           <p>© 2027 Pan-African Scholars Platform. All rights reserved.</p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-slate-300">
             <button
               onClick={() => setActiveTab('terms', 'advertising')}
               className="hover:text-coral-400 transition"
@@ -181,7 +181,7 @@ export default function Footer({ setActiveTab }) {
             </a>
           </div>
 
-          <div className="flex items-center space-x-1.5 font-medium text-slate-400 hover:text-white transition">
+          <div className="flex items-center space-x-1.5 font-medium text-slate-300 hover:text-white transition">
             <span>Provided by</span>
             <a
               href="https://bluespectruminnovative.com/"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import api from '../services/api';
+import { optimizeUnsplashUrl } from '../utils/avatar';
 
 export default function BannerCarousel({ placement, className = '' }) {
   const [sponsors, setSponsors] = useState([]);
@@ -58,13 +59,7 @@ export default function BannerCarousel({ placement, className = '' }) {
   }
 
   const currentSponsor = sponsors[currentIndex];
-  const optimizedBannerUrl =
-    currentSponsor.banner_image_url && currentSponsor.banner_image_url.includes('images.unsplash.com')
-      ? currentSponsor.banner_image_url
-          .replace(/w=\d+/g, 'w=720')
-          .replace(/q=\d+/g, 'q=70')
-          .concat(currentSponsor.banner_image_url.includes('fm=') ? '' : '&fm=webp')
-      : currentSponsor.banner_image_url;
+  const optimizedBannerUrl = optimizeUnsplashUrl(currentSponsor.banner_image_url);
 
   return (
     <div
@@ -93,7 +88,7 @@ export default function BannerCarousel({ placement, className = '' }) {
             <span className="font-bold uppercase tracking-wider text-amber-300">
               Official Partner
             </span>
-            <span className="text-slate-400">
+            <span className="text-slate-300">
               {currentIndex + 1} / {sponsors.length}
             </span>
           </div>
@@ -147,18 +142,24 @@ export default function BannerCarousel({ placement, className = '' }) {
 
       {/* Progress Dots / Bars */}
       {sponsors.length > 1 && (
-        <div className="relative z-10 px-6 sm:px-8 pb-4 pt-0 flex items-center space-x-2">
+        <div className="relative z-10 px-6 sm:px-8 pb-4 pt-0 flex items-center space-x-1">
           {sponsors.map((s, idx) => (
             <button
               key={s.id || idx}
+              type="button"
               onClick={() => setCurrentIndex(idx)}
               aria-label={`Jump to sponsor ${idx + 1}`}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                idx === currentIndex
-                  ? 'w-8 bg-coral-500'
-                  : 'w-2 bg-white/25 hover:bg-white/50'
-              }`}
-            />
+              aria-pressed={idx === currentIndex}
+              className="w-6 h-6 inline-flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <span
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  idx === currentIndex
+                    ? 'w-5 bg-coral-400'
+                    : 'w-2 bg-white/40 hover:bg-white/65'
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

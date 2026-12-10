@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { trackEvent } from '../utils/analytics';
 
 const CATEGORIES = [
   'General Inquiry',
@@ -43,6 +44,7 @@ export default function ContactPage() {
         website
       });
       if (res.data?.success) {
+        trackEvent('contact_form_submit', { category });
         setSuccess(res.data.message || 'Your message has been sent.');
         setSubject('');
         setMessage('');

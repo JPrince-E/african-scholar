@@ -23,6 +23,8 @@ import {
 import api from '../services/api';
 import ProFormaInvoiceModal from './ProFormaInvoiceModal';
 import { ensurePaystackLoaded } from '../utils/paystack';
+import { trackEvent } from '../utils/analytics';
+import { optimizeUnsplashUrl } from '../utils/avatar';
 
 const AD_PRICING_PLANS = [
   {
@@ -113,10 +115,10 @@ const AD_PRICING_PLANS = [
 ];
 
 const SAMPLE_BANNERS = [
-  'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=1200&q=80',
-  'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=1200&q=80',
-  'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=1200&q=80',
-  'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200&q=80'
+  'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=720&auto=format&fit=crop&q=70&fm=webp',
+  'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=720&auto=format&fit=crop&q=70&fm=webp',
+  'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=720&auto=format&fit=crop&q=70&fm=webp',
+  'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=720&auto=format&fit=crop&q=70&fm=webp'
 ];
 
 export default function AdvertisementShowcase() {
@@ -137,7 +139,7 @@ export default function AdvertisementShowcase() {
     contact_phone: '',
     headline: '',
     description: '',
-    banner_image_url: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=1200&q=80',
+    banner_image_url: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=720&auto=format&fit=crop&q=70&fm=webp',
     target_url: '',
     placement: 'HERO_BANNER',
     pricing_tier: 'MONTHLY'
@@ -233,6 +235,11 @@ export default function AdvertisementShowcase() {
   const handlePayAndSubmit = async (simulate = false) => {
     setProcessingPayment(true);
     setErrorMsg('');
+    trackEvent('begin_checkout', {
+      currency: 'USD',
+      value: selectedPlanObj?.priceNumber || 0,
+      item_name: formData.pricing_tier
+    });
 
     try {
       const amount = selectedPlanObj.priceNumber;
@@ -317,6 +324,10 @@ export default function AdvertisementShowcase() {
       });
 
       if (res.data.success) {
+        trackEvent('ad_booking_submit', {
+          tier: formData.pricing_tier,
+          placement: formData.placement
+        });
         setSubmittedAd(res.data.advertisement);
         setModalStep('SUCCESS');
       } else {
@@ -484,8 +495,10 @@ export default function AdvertisementShowcase() {
                 <div>
                   <div className="h-44 w-full relative overflow-hidden bg-slate-950">
                     <img
-                      src={ad.banner_image_url}
+                      src={optimizeUnsplashUrl(ad.banner_image_url)}
                       alt={ad.headline || ad.business_name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute top-2.5 right-2.5 flex items-center space-x-1.5">

@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 import LandingPage from './pages/LandingPage';
 import { SITE_URL, buildBreadcrumbSchema, updateDocumentSeo } from './utils/seo';
+import { trackPageView } from './utils/analytics';
 
 const DirectoryPage = lazy(() => import('./pages/DirectoryPage'));
 const ScholarProfilePage = lazy(() => import('./pages/ScholarProfilePage'));
@@ -279,6 +280,8 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+    trackPageView(path, document.title);
   }, [activeTab, selectedRouteSlug]);
 
   const renderActivePage = () => {

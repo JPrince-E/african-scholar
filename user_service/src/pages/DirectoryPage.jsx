@@ -464,6 +464,7 @@ export default function DirectoryPage({ setActiveTab }) {
           <div className="flex items-center space-x-2">
             <span className="text-xs font-bold text-slate-500">Sort:</span>
             <select
+              aria-label="Sort scholars by"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-hidden focus:border-azure-500"
@@ -561,6 +562,7 @@ export default function DirectoryPage({ setActiveTab }) {
           </div>
 
           <select
+            aria-label="Filter scholars by country"
             value={country}
             onChange={(e) => {
               setCountry(e.target.value);
@@ -575,6 +577,7 @@ export default function DirectoryPage({ setActiveTab }) {
           </select>
 
           <select
+            aria-label="Filter scholars by university"
             value={university}
             onChange={(e) => setUniversity(e.target.value)}
             className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold focus:outline-hidden max-w-xs truncate"
