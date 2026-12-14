@@ -56,11 +56,25 @@ export default function () {
   });
   errorRate.add(!awardsOk);
 
-  const webRes = http.get(`${WEB_BASE}/`);
-  const webOk = check(webRes, {
-    'web homepage status 200': (r) => r.status === 200
+  const statsRes = http.get(`${API_BASE}/api/analytics/continental-stats`);
+  const statsOk = check(statsRes, {
+    'continental stats status 200': (r) => r.status === 200
   });
-  errorRate.add(!webOk);
+  errorRate.add(!statsOk);
+
+  const adsRes = http.get(`${API_BASE}/api/advertisements/active`);
+  const adsOk = check(adsRes, {
+    'active ads status 200': (r) => r.status === 200
+  });
+  errorRate.add(!adsOk);
+
+  if (!__ENV.SKIP_WEB) {
+    const webRes = http.get(`${WEB_BASE}/`);
+    const webOk = check(webRes, {
+      'web homepage status 200': (r) => r.status === 200
+    });
+    errorRate.add(!webOk);
+  }
 
   sleep(1);
 }

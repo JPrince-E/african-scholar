@@ -1,7 +1,6 @@
 const { UNIVERSITY_LEADERBOARD, COUNTRY_STATS } = require('../data/continentalData');
-const { User, ScholarProfile } = require('../models');
+const { User, ScholarProfile, sequelize } = require('../models');
 
-const PROFESSOR_TITLES = new Set(['Full Prof', 'Associate Prof', 'Assistant Prof']);
 let liveStatsCache = { data: null, timestamp: 0 };
 const LIVE_STATS_TTL = 60 * 1000;
 
@@ -10,189 +9,117 @@ async function computeLiveRegistryStats() {
     return liveStatsCache.data;
   }
 
-  const [totalRegisteredUsers, profiles] = await Promise.all([
+  // Use SQL GROUP BY aggregation so continental, country, and university metrics scale to 500k+ rows in milliseconds
+  const [totalRegisteredUsers, totalsRows, universityRows, countryRows] = await Promise.all([
     User.count({ where: { role: 'SCHOLAR' } }),
-    ScholarProfile.findAll({
-      attributes: [
-        'title',
-        'highest_degree',
-        'country',
-        'university_name',
-        'discipline',
-        'citations_count',
-        'publications_count',
-        'google_h_index',
-        'phd_count',
-        'msc_count',
-        'patents_count'
-      ],
-      raw: true
-    })
+    sequelize.query(
+      `SELECT
+        COUNT(*)::int AS total_scholars,
+        SUM(CASE WHEN title IN ('Full Prof', 'Associate Prof', 'Assistant Prof') THEN 1 ELSE 0 END)::int AS total_professors,
+        SUM(CASE WHEN title = 'Dr' OR title NOT IN ('Full Prof', 'Associate Prof', 'Assistant Prof') THEN 1 ELSE 0 END)::int AS total_doctors,
+        SUM(CASE WHEN highest_degree = 'DSc' THEN 1 ELSE 0 END)::int AS total_dsc_holders,
+        SUM(CASE WHEN highest_degree != 'DSc' OR highest_degree IS NULL THEN 1 ELSE 0 END)::int AS total_phd_holders,
+        COALESCE(SUM(citations_count), 0)::bigint AS total_citations,
+        COALESCE(SUM(publications_count), 0)::bigint AS total_publications,
+        COALESCE(AVG(google_h_index), 0)::float AS avg_h_index,
+        COALESCE(SUM(phd_count), 0)::bigint AS total_phds_supervised,
+        COALESCE(SUM(msc_count), 0)::bigint AS total_mscs_supervised,
+        COALESCE(SUM(patents_count), 0)::bigint AS total_patents,
+        COUNT(DISTINCT NULLIF(TRIM(university_name), ''))::int AS total_universities,
+        COUNT(DISTINCT NULLIF(TRIM(country), ''))::int AS total_countries
+      FROM scholar_profiles`,
+      { type: sequelize.QueryTypes.SELECT }
+    ),
+    sequelize.query(
+      `SELECT
+        TRIM(university_name) AS university_name,
+        COALESCE(NULLIF(TRIM(country), ''), 'Africa') AS country,
+        COUNT(*)::int AS total_scholars,
+        SUM(CASE WHEN title IN ('Full Prof', 'Associate Prof', 'Assistant Prof') THEN 1 ELSE 0 END)::int AS professors_count,
+        SUM(CASE WHEN title = 'Dr' OR title NOT IN ('Full Prof', 'Associate Prof', 'Assistant Prof') THEN 1 ELSE 0 END)::int AS doctors_count,
+        COALESCE(SUM(citations_count), 0)::bigint AS total_citations,
+        COALESCE(SUM(publications_count), 0)::bigint AS total_publications,
+        COALESCE(AVG(google_h_index), 0)::float AS avg_h_index,
+        COALESCE(SUM(phd_count), 0)::bigint AS total_phds_supervised,
+        COALESCE(SUM(msc_count), 0)::bigint AS total_mscs_supervised,
+        COALESCE(SUM(patents_count), 0)::bigint AS total_patents,
+        MAX(NULLIF(TRIM(discipline), '')) AS top_discipline
+      FROM scholar_profiles
+      WHERE university_name IS NOT NULL AND TRIM(university_name) != ''
+      GROUP BY TRIM(university_name), COALESCE(NULLIF(TRIM(country), ''), 'Africa')
+      ORDER BY total_scholars DESC, total_citations DESC
+      LIMIT 500`,
+      { type: sequelize.QueryTypes.SELECT }
+    ),
+    sequelize.query(
+      `SELECT
+        TRIM(country) AS country,
+        COUNT(*)::int AS total_scholars,
+        SUM(CASE WHEN title IN ('Full Prof', 'Associate Prof', 'Assistant Prof') THEN 1 ELSE 0 END)::int AS professors_count,
+        SUM(CASE WHEN title = 'Dr' OR title NOT IN ('Full Prof', 'Associate Prof', 'Assistant Prof') THEN 1 ELSE 0 END)::int AS doctors_count,
+        COUNT(DISTINCT NULLIF(TRIM(university_name), ''))::int AS universities_count,
+        ARRAY_AGG(DISTINCT NULLIF(TRIM(university_name), '')) FILTER (WHERE NULLIF(TRIM(university_name), '') IS NOT NULL) AS universities,
+        COALESCE(SUM(citations_count), 0)::bigint AS total_citations,
+        COALESCE(SUM(publications_count), 0)::bigint AS total_publications,
+        COALESCE(AVG(google_h_index), 0)::float AS avg_h_index,
+        COALESCE(SUM(phd_count), 0)::bigint AS total_phds_supervised,
+        COALESCE(SUM(msc_count), 0)::bigint AS total_mscs_supervised,
+        COALESCE(SUM(patents_count), 0)::bigint AS total_patents
+      FROM scholar_profiles
+      WHERE country IS NOT NULL AND TRIM(country) != ''
+      GROUP BY TRIM(country)
+      ORDER BY total_scholars DESC, total_citations DESC`,
+      { type: sequelize.QueryTypes.SELECT }
+    )
   ]);
 
-  let totalProfessors = 0;
-  let totalDoctors = 0;
-  let totalPhdHolders = 0;
-  let totalDscHolders = 0;
-  let totalCitations = 0;
-  let totalPublications = 0;
-  let totalPhdsSupervised = 0;
-  let totalMscsSupervised = 0;
-  let totalPatents = 0;
+  const totals = totalsRows[0] || {};
+  const liveCountries = countryRows.map((c) => ({
+    country: c.country,
+    totalScholars: Number(c.total_scholars || 0),
+    professorsCount: Number(c.professors_count || 0),
+    doctorsCount: Number(c.doctors_count || 0),
+    universitiesCount: Number(c.universities_count || 0),
+    universities: Array.isArray(c.universities) ? [...c.universities].sort().slice(0, 25) : [],
+    totalCitations: Number(c.total_citations || 0),
+    totalPublications: Number(c.total_publications || 0),
+    avgHIndex: Math.round(Number(c.avg_h_index || 0) * 10) / 10,
+    totalPhdsSupervised: Number(c.total_phds_supervised || 0),
+    totalMscsSupervised: Number(c.total_mscs_supervised || 0),
+    totalPatents: Number(c.total_patents || 0)
+  }));
 
-  const countryMap = new Map();
-  const uniMap = new Map();
-
-  for (const p of profiles) {
-    const isProf = PROFESSOR_TITLES.has(p.title);
-    if (isProf) totalProfessors += 1;
-    else totalDoctors += 1;
-
-    if (p.highest_degree === 'DSc') totalDscHolders += 1;
-    else totalPhdHolders += 1;
-
-    const citations = Number(p.citations_count || 0);
-    const pubs = Number(p.publications_count || 0);
-    const hIndex = Number(p.google_h_index || 0);
-    const phdsSup = Number(p.phd_count || 0);
-    const mscsSup = Number(p.msc_count || 0);
-    const patents = Number(p.patents_count || 0);
-
-    totalCitations += citations;
-    totalPublications += pubs;
-    totalPhdsSupervised += phdsSup;
-    totalMscsSupervised += mscsSup;
-    totalPatents += patents;
-
-    const countryName = String(p.country || '').trim();
-    const uniName = String(p.university_name || '').trim();
-
-    if (countryName) {
-      if (!countryMap.has(countryName)) {
-        countryMap.set(countryName, {
-          country: countryName,
-          totalScholars: 0,
-          professorsCount: 0,
-          doctorsCount: 0,
-          universitiesSet: new Set(),
-          totalCitations: 0,
-          totalPublications: 0,
-          hIndexSum: 0,
-          totalPhdsSupervised: 0,
-          totalMscsSupervised: 0,
-          totalPatents: 0
-        });
-      }
-      const cEntry = countryMap.get(countryName);
-      cEntry.totalScholars += 1;
-      if (isProf) cEntry.professorsCount += 1;
-      else cEntry.doctorsCount += 1;
-      if (uniName) cEntry.universitiesSet.add(uniName);
-      cEntry.totalCitations += citations;
-      cEntry.totalPublications += pubs;
-      cEntry.hIndexSum += hIndex;
-      cEntry.totalPhdsSupervised += phdsSup;
-      cEntry.totalMscsSupervised += mscsSup;
-      cEntry.totalPatents += patents;
-    }
-
-    if (uniName) {
-      const uniKey = `${uniName.toLowerCase()}||${countryName.toLowerCase()}`;
-      if (!uniMap.has(uniKey)) {
-        uniMap.set(uniKey, {
-          universityName: uniName,
-          country: countryName || 'Africa',
-          totalScholars: 0,
-          professorsCount: 0,
-          doctorsCount: 0,
-          totalCitations: 0,
-          totalPublications: 0,
-          hIndexSum: 0,
-          totalPhdsSupervised: 0,
-          totalMscsSupervised: 0,
-          totalPatents: 0,
-          disciplineCounts: new Map()
-        });
-      }
-      const uEntry = uniMap.get(uniKey);
-      uEntry.totalScholars += 1;
-      if (isProf) uEntry.professorsCount += 1;
-      else uEntry.doctorsCount += 1;
-      uEntry.totalCitations += citations;
-      uEntry.totalPublications += pubs;
-      uEntry.hIndexSum += hIndex;
-      uEntry.totalPhdsSupervised += phdsSup;
-      uEntry.totalMscsSupervised += mscsSup;
-      uEntry.totalPatents += patents;
-      const disc = String(p.discipline || '').trim();
-      if (disc) {
-        uEntry.disciplineCounts.set(disc, (uEntry.disciplineCounts.get(disc) || 0) + 1);
-      }
-    }
-  }
-
-  const liveCountries = Array.from(countryMap.values())
-    .map((c) => ({
-      country: c.country,
-      totalScholars: c.totalScholars,
-      professorsCount: c.professorsCount,
-      doctorsCount: c.doctorsCount,
-      universitiesCount: c.universitiesSet.size,
-      universities: Array.from(c.universitiesSet).sort(),
-      totalCitations: c.totalCitations,
-      totalPublications: c.totalPublications,
-      avgHIndex: c.totalScholars > 0 ? Math.round((c.hIndexSum / c.totalScholars) * 10) / 10 : 0,
-      totalPhdsSupervised: c.totalPhdsSupervised,
-      totalMscsSupervised: c.totalMscsSupervised,
-      totalPatents: c.totalPatents
-    }))
-    .sort((a, b) => b.totalScholars - a.totalScholars || b.totalCitations - a.totalCitations);
-
-  const liveUniversities = Array.from(uniMap.values())
-    .map((u) => {
-      let topDiscipline = 'Multidisciplinary';
-      let bestCount = 0;
-      for (const [disc, cnt] of u.disciplineCounts.entries()) {
-        if (cnt > bestCount) {
-          bestCount = cnt;
-          topDiscipline = disc;
-        }
-      }
-      return {
-        universityName: u.universityName,
-        country: u.country,
-        totalScholars: u.totalScholars,
-        professorsCount: u.professorsCount,
-        doctorsCount: u.doctorsCount,
-        totalCitations: u.totalCitations,
-        totalPublications: u.totalPublications,
-        avgHIndex: u.totalScholars > 0 ? Math.round((u.hIndexSum / u.totalScholars) * 10) / 10 : 0,
-        totalPhdsSupervised: u.totalPhdsSupervised,
-        totalMscsSupervised: u.totalMscsSupervised,
-        totalPatents: u.totalPatents,
-        topDiscipline
-      };
-    })
-    .sort((a, b) => b.totalScholars - a.totalScholars || b.totalCitations - a.totalCitations);
-
-  const totalHIndexSum = profiles.reduce((acc, p) => acc + Number(p.google_h_index || 0), 0);
+  const liveUniversities = universityRows.map((u) => ({
+    universityName: u.university_name,
+    country: u.country,
+    totalScholars: Number(u.total_scholars || 0),
+    professorsCount: Number(u.professors_count || 0),
+    doctorsCount: Number(u.doctors_count || 0),
+    totalCitations: Number(u.total_citations || 0),
+    totalPublications: Number(u.total_publications || 0),
+    avgHIndex: Math.round(Number(u.avg_h_index || 0) * 10) / 10,
+    totalPhdsSupervised: Number(u.total_phds_supervised || 0),
+    totalMscsSupervised: Number(u.total_mscs_supervised || 0),
+    totalPatents: Number(u.total_patents || 0),
+    topDiscipline: u.top_discipline || 'Multidisciplinary'
+  }));
 
   const result = {
     liveRegistry: {
       totalRegisteredUsers,
-      totalScholars: profiles.length,
-      totalProfessors,
-      totalDoctors,
-      totalPhdHolders,
-      totalDscHolders,
-      totalUniversities: liveUniversities.length,
-      totalCountries: liveCountries.length,
-      totalCitations,
-      totalPublications,
-      avgHIndex: profiles.length > 0 ? Math.round((totalHIndexSum / profiles.length) * 10) / 10 : 0,
-      totalPhdsSupervised,
-      totalMscsSupervised,
-      totalPatents
+      totalScholars: Number(totals.total_scholars || 0),
+      totalProfessors: Number(totals.total_professors || 0),
+      totalDoctors: Number(totals.total_doctors || 0),
+      totalPhdHolders: Number(totals.total_phd_holders || 0),
+      totalDscHolders: Number(totals.total_dsc_holders || 0),
+      totalUniversities: Number(totals.total_universities ?? liveUniversities.length),
+      totalCountries: Number(totals.total_countries ?? liveCountries.length),
+      totalCitations: Number(totals.total_citations || 0),
+      totalPublications: Number(totals.total_publications || 0),
+      avgHIndex: Math.round(Number(totals.avg_h_index || 0) * 10) / 10,
+      totalPhdsSupervised: Number(totals.total_phds_supervised || 0),
+      totalMscsSupervised: Number(totals.total_mscs_supervised || 0),
+      totalPatents: Number(totals.total_patents || 0)
     },
     liveCountries,
     liveUniversities
