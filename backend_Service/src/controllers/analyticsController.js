@@ -11,7 +11,7 @@ async function computeLiveRegistryStats() {
   }
 
   const [totalRegisteredUsers, profiles] = await Promise.all([
-    User.count(),
+    User.count({ where: { role: 'SCHOLAR' } }),
     ScholarProfile.findAll({
       attributes: [
         'title',
@@ -77,7 +77,10 @@ async function computeLiveRegistryStats() {
           universitiesSet: new Set(),
           totalCitations: 0,
           totalPublications: 0,
-          hIndexSum: 0
+          hIndexSum: 0,
+          totalPhdsSupervised: 0,
+          totalMscsSupervised: 0,
+          totalPatents: 0
         });
       }
       const cEntry = countryMap.get(countryName);
@@ -88,6 +91,9 @@ async function computeLiveRegistryStats() {
       cEntry.totalCitations += citations;
       cEntry.totalPublications += pubs;
       cEntry.hIndexSum += hIndex;
+      cEntry.totalPhdsSupervised += phdsSup;
+      cEntry.totalMscsSupervised += mscsSup;
+      cEntry.totalPatents += patents;
     }
 
     if (uniName) {
@@ -102,6 +108,9 @@ async function computeLiveRegistryStats() {
           totalCitations: 0,
           totalPublications: 0,
           hIndexSum: 0,
+          totalPhdsSupervised: 0,
+          totalMscsSupervised: 0,
+          totalPatents: 0,
           disciplineCounts: new Map()
         });
       }
@@ -112,6 +121,9 @@ async function computeLiveRegistryStats() {
       uEntry.totalCitations += citations;
       uEntry.totalPublications += pubs;
       uEntry.hIndexSum += hIndex;
+      uEntry.totalPhdsSupervised += phdsSup;
+      uEntry.totalMscsSupervised += mscsSup;
+      uEntry.totalPatents += patents;
       const disc = String(p.discipline || '').trim();
       if (disc) {
         uEntry.disciplineCounts.set(disc, (uEntry.disciplineCounts.get(disc) || 0) + 1);
@@ -129,7 +141,10 @@ async function computeLiveRegistryStats() {
       universities: Array.from(c.universitiesSet).sort(),
       totalCitations: c.totalCitations,
       totalPublications: c.totalPublications,
-      avgHIndex: c.totalScholars > 0 ? Math.round((c.hIndexSum / c.totalScholars) * 10) / 10 : 0
+      avgHIndex: c.totalScholars > 0 ? Math.round((c.hIndexSum / c.totalScholars) * 10) / 10 : 0,
+      totalPhdsSupervised: c.totalPhdsSupervised,
+      totalMscsSupervised: c.totalMscsSupervised,
+      totalPatents: c.totalPatents
     }))
     .sort((a, b) => b.totalScholars - a.totalScholars || b.totalCitations - a.totalCitations);
 
@@ -152,10 +167,15 @@ async function computeLiveRegistryStats() {
         totalCitations: u.totalCitations,
         totalPublications: u.totalPublications,
         avgHIndex: u.totalScholars > 0 ? Math.round((u.hIndexSum / u.totalScholars) * 10) / 10 : 0,
+        totalPhdsSupervised: u.totalPhdsSupervised,
+        totalMscsSupervised: u.totalMscsSupervised,
+        totalPatents: u.totalPatents,
         topDiscipline
       };
     })
     .sort((a, b) => b.totalScholars - a.totalScholars || b.totalCitations - a.totalCitations);
+
+  const totalHIndexSum = profiles.reduce((acc, p) => acc + Number(p.google_h_index || 0), 0);
 
   const result = {
     liveRegistry: {
@@ -169,6 +189,7 @@ async function computeLiveRegistryStats() {
       totalCountries: liveCountries.length,
       totalCitations,
       totalPublications,
+      avgHIndex: profiles.length > 0 ? Math.round((totalHIndexSum / profiles.length) * 10) / 10 : 0,
       totalPhdsSupervised,
       totalMscsSupervised,
       totalPatents

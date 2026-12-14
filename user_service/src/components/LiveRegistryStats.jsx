@@ -176,7 +176,10 @@ export default function LiveRegistryStats({
                       <th className="py-3 px-3 text-right">Doctors</th>
                       <th className="py-3 px-3 text-right">Citations</th>
                       <th className="py-3 px-3 text-right">Pubs</th>
-                      <th className="py-3 px-4 text-right">Avg h-index</th>
+                      <th className="py-3 px-3 text-right">Avg h-index</th>
+                      <th className="py-3 px-3 text-right">Ph.D.s Sup.</th>
+                      <th className="py-3 px-3 text-right">M.Sc.s Sup.</th>
+                      <th className="py-3 px-4 text-right">Patents</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -193,7 +196,10 @@ export default function LiveRegistryStats({
                         <td className="py-3 px-3 text-right font-semibold text-emerald-700">{u.doctorsCount.toLocaleString()}</td>
                         <td className="py-3 px-3 text-right font-semibold text-slate-800">{u.totalCitations.toLocaleString()}</td>
                         <td className="py-3 px-3 text-right text-slate-600">{u.totalPublications.toLocaleString()}</td>
-                        <td className="py-3 px-4 text-right text-slate-600">{u.avgHIndex}</td>
+                        <td className="py-3 px-3 text-right text-slate-600">{u.avgHIndex}</td>
+                        <td className="py-3 px-3 text-right text-slate-600">{(u.totalPhdsSupervised || 0).toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right text-slate-600">{(u.totalMscsSupervised || 0).toLocaleString()}</td>
+                        <td className="py-3 px-4 text-right text-slate-600">{(u.totalPatents || 0).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -233,7 +239,12 @@ export default function LiveRegistryStats({
                       <th className="py-3 px-3 text-right">Doctors</th>
                       <th className="py-3 px-3 text-right">Universities</th>
                       <th className="py-3 px-4">Registered Institutions</th>
-                      <th className="py-3 px-4 text-right">Citations</th>
+                      <th className="py-3 px-3 text-right">Citations</th>
+                      <th className="py-3 px-3 text-right">Pubs</th>
+                      <th className="py-3 px-3 text-right">Avg h-index</th>
+                      <th className="py-3 px-3 text-right">Ph.D.s Sup.</th>
+                      <th className="py-3 px-3 text-right">M.Sc.s Sup.</th>
+                      <th className="py-3 px-4 text-right">Patents</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -251,7 +262,12 @@ export default function LiveRegistryStats({
                         <td className="py-3 px-4 text-slate-600 max-w-xs truncate" title={(c.universities || []).join(', ')}>
                           {(c.universities || []).join(', ')}
                         </td>
-                        <td className="py-3 px-4 text-right font-semibold text-slate-800">{c.totalCitations.toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right font-semibold text-slate-800">{c.totalCitations.toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right text-slate-600">{(c.totalPublications || 0).toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right text-slate-600">{c.avgHIndex ?? 0}</td>
+                        <td className="py-3 px-3 text-right text-slate-600">{(c.totalPhdsSupervised || 0).toLocaleString()}</td>
+                        <td className="py-3 px-3 text-right text-slate-600">{(c.totalMscsSupervised || 0).toLocaleString()}</td>
+                        <td className="py-3 px-4 text-right text-slate-600">{(c.totalPatents || 0).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -263,7 +279,7 @@ export default function LiveRegistryStats({
 
         {/* Tab 3: Africa Essential Metrics Overview */}
         {view === 'overview' && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="p-4 rounded-2xl border border-slate-200 bg-white">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">Total Citations</span>
               <span className="text-2xl font-black text-slate-900 mt-1 block">
@@ -277,15 +293,27 @@ export default function LiveRegistryStats({
               </span>
             </div>
             <div className="p-4 rounded-2xl border border-slate-200 bg-white">
+              <span className="text-[11px] font-bold uppercase text-slate-500 block">Avg h-index</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {liveRegistry.avgHIndex ?? 0}
+              </span>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">Ph.D.s Supervised</span>
               <span className="text-2xl font-black text-slate-900 mt-1 block">
                 {liveRegistry.totalPhdsSupervised.toLocaleString()}
               </span>
             </div>
             <div className="p-4 rounded-2xl border border-slate-200 bg-white">
-              <span className="text-[11px] font-bold uppercase text-slate-500 block">M.Sc.s &amp; Patents</span>
+              <span className="text-[11px] font-bold uppercase text-slate-500 block">M.Sc.s Supervised</span>
               <span className="text-2xl font-black text-slate-900 mt-1 block">
-                {liveRegistry.totalMscsSupervised.toLocaleString()} / {liveRegistry.totalPatents.toLocaleString()}
+                {liveRegistry.totalMscsSupervised.toLocaleString()}
+              </span>
+            </div>
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white">
+              <span className="text-[11px] font-bold uppercase text-slate-500 block">Patents</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {liveRegistry.totalPatents.toLocaleString()}
               </span>
             </div>
           </div>
