@@ -61,9 +61,97 @@ const PAN_AFRICAN_COUNTRY_DATA = {
   'Zimbabwe': { professors: '16,500+', phds: '13,000+', scholars: '29,500+', applications: 21, laureates: 4, flagship: 'University of Zimbabwe', countryCode: 'ZW' }
 };
 
+// Approximate geographic centroids [lat, lon] for all 54 African nations (with slight offsets in dense clusters for clean click targets)
+const COUNTRY_COORDS = {
+  'Algeria': [28.0, 2.6],
+  'Angola': [-12.3, 17.5],
+  'Benin': [9.6, 2.3],
+  'Botswana': [-22.3, 24.7],
+  'Burkina Faso': [12.3, -1.6],
+  'Burundi': [-3.6, 29.9],
+  'Cabo Verde': [15.5, -23.0],
+  'Cameroon': [5.6, 12.4],
+  'Central African Republic': [6.6, 20.9],
+  'Chad': [15.4, 18.7],
+  'Comoros': [-11.8, 43.5],
+  'Congo (Republic of the Congo)': [-1.0, 15.2],
+  'Congo (Democratic Republic of the Congo)': [-2.9, 23.6],
+  "Côte d'Ivoire": [7.5, -5.5],
+  'Djibouti': [11.8, 42.6],
+  'Egypt': [26.8, 30.8],
+  'Equatorial Guinea': [1.6, 10.3],
+  'Eritrea': [15.3, 38.9],
+  'Eswatini': [-26.5, 31.5],
+  'Ethiopia': [9.1, 40.5],
+  'Gabon': [-0.8, 11.6],
+  'Gambia': [13.5, -16.2],
+  'Ghana': [7.9, -1.0],
+  'Guinea': [10.4, -10.9],
+  'Guinea-Bissau': [11.8, -15.6],
+  'Kenya': [0.2, 37.9],
+  'Lesotho': [-29.6, 28.2],
+  'Liberia': [6.4, -9.4],
+  'Libya': [27.0, 17.2],
+  'Madagascar': [-19.0, 46.7],
+  'Malawi': [-13.2, 34.3],
+  'Mali': [17.6, -3.9],
+  'Mauritania': [20.3, -10.5],
+  'Mauritius': [-20.3, 56.5],
+  'Morocco': [31.8, -6.5],
+  'Mozambique': [-18.2, 35.5],
+  'Namibia': [-22.6, 17.1],
+  'Niger': [17.6, 8.1],
+  'Nigeria': [9.1, 8.7],
+  'Rwanda': [-1.9, 29.9],
+  'São Tomé and Príncipe': [0.3, 6.7],
+  'Senegal': [14.7, -14.4],
+  'Seychelles': [-4.7, 55.2],
+  'Sierra Leone': [8.5, -11.8],
+  'Somalia': [5.2, 46.2],
+  'South Africa': [-30.6, 22.9],
+  'South Sudan': [7.3, 30.2],
+  'Sudan': [15.5, 30.2],
+  'Tanzania': [-6.4, 34.9],
+  'Togo': [8.2, 1.0],
+  'Tunisia': [34.0, 9.5],
+  'Uganda': [1.4, 32.3],
+  'Zambia': [-13.1, 27.8],
+  'Zimbabwe': [-19.0, 29.2]
+};
+
+const projectPoint = (lat, lon) => ({
+  x: Math.round((24 + ((lon + 24) / 82) * 512) * 10) / 10,
+  y: Math.round((24 + ((38 - lat) / 74) * 512) * 10) / 10
+});
+
+const AFRICA_MAINLAND_COORDS = [
+  [35.8, -5.4], [36.8, 3.0], [37.1, 10.2], [33.0, 12.0], [31.2, 20.0], [31.5, 32.3],
+  [28.0, 34.5], [22.0, 36.8], [15.6, 39.5], [11.8, 43.3], [11.9, 51.3], [5.0, 48.2],
+  [-1.5, 41.5], [-6.8, 39.3], [-11.0, 40.5], [-17.8, 36.9], [-25.9, 32.6], [-33.9, 25.6],
+  [-34.4, 18.5], [-26.6, 15.1], [-17.2, 11.8], [-6.0, 12.3], [1.0, 9.4], [4.0, 9.2],
+  [6.4, 3.4], [5.3, -4.0], [4.4, -7.5], [8.5, -13.2], [14.7, -17.5], [20.8, -17.0],
+  [27.6, -13.2], [33.6, -7.6]
+];
+
+const MADAGASCAR_COORDS = [
+  [-12.0, 49.3], [-15.5, 50.2], [-21.0, 48.3], [-25.2, 47.0], [-25.0, 44.1], [-18.5, 44.0], [-14.0, 47.9]
+];
+
+const toSvgPath = (coords) =>
+  coords
+    .map(([lat, lon], idx) => {
+      const { x, y } = projectPoint(lat, lon);
+      return `${idx === 0 ? 'M' : 'L'} ${x} ${y}`;
+    })
+    .join(' ') + ' Z';
+
+const AFRICA_MAINLAND_PATH = toSvgPath(AFRICA_MAINLAND_COORDS);
+const MADAGASCAR_PATH = toSvgPath(MADAGASCAR_COORDS);
+
 const AfricanExcellenceMap = () => {
   const [stats, setStats] = useState(null);
   const [selectedCountry, setSelectedCountry] = useState('Nigeria');
+  const [hoveredCountry, setHoveredCountry] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -162,130 +250,138 @@ const AfricanExcellenceMap = () => {
 
       {/* Interactive Map & Detail Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Stylized Vector Map of Africa */}
+        {/* Interactive Vector Map of Africa (All 54 Nations) */}
         <div className="lg:col-span-7 bg-slate-950/60 border border-slate-800 rounded-2xl p-6 relative flex flex-col items-center justify-center min-h-[380px]">
-          <div className="text-xs text-slate-500 uppercase tracking-widest font-mono mb-4 text-center">
-            Interactive Continental Radar — Click Country Node
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="text-xs text-slate-400 uppercase tracking-widest font-mono">
+              Interactive Continental Radar — All 54 Nations
+            </div>
+            <div className="text-xs font-semibold text-amber-400 min-h-[18px]">
+              {hoveredCountry
+                ? `${hoveredCountry} (${countryData[hoveredCountry]?.countryCode || ''})`
+                : `Selected: ${selectedCountry}`}
+            </div>
           </div>
 
-          {/* Africa Stylized Vector Map */}
-          <svg viewBox="0 0 500 520" className="w-full max-w-[400px] h-auto drop-shadow-2xl">
-            {/* Continental Silhouette Outline */}
+          {/* Africa Projected Vector Map */}
+          <svg
+            viewBox="0 0 560 560"
+            className="w-full max-w-[440px] h-auto drop-shadow-2xl"
+            role="img"
+            aria-label="Interactive map of all 54 African countries"
+          >
+            {/* Subtle Radar Latitude / Longitude Grid */}
+            <g stroke="#1e293b" strokeWidth="1" strokeDasharray="3 4" opacity="0.7">
+              <line x1="24" y1="140" x2="536" y2="140" />
+              <line x1="24" y1="280" x2="536" y2="280" />
+              <line x1="24" y1="420" x2="536" y2="420" />
+              <line x1="152" y1="24" x2="152" y2="536" />
+              <line x1="280" y1="24" x2="280" y2="536" />
+              <line x1="408" y1="24" x2="408" y2="536" />
+            </g>
+
+            {/* Continental Mainland Outline */}
             <path
-              d="M 170 40 C 230 35, 330 40, 360 80 C 400 130, 420 180, 470 200 C 490 220, 460 250, 410 270 C 370 290, 350 340, 340 380 C 320 440, 270 490, 250 500 C 230 490, 210 440, 190 380 C 170 330, 130 310, 100 290 C 70 260, 50 220, 60 180 C 70 140, 120 90, 170 40 Z"
+              d={AFRICA_MAINLAND_PATH}
               fill="#0f172a"
               stroke="#334155"
-              strokeWidth="2.5"
-              className="transition-colors"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
             />
             {/* Madagascar */}
             <path
-              d="M 430 360 C 445 350, 455 380, 440 430 C 430 445, 420 430, 425 390 Z"
+              d={MADAGASCAR_PATH}
               fill="#1e293b"
               stroke="#475569"
-              strokeWidth="2"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
             />
 
-            {/* Country Nodes on the SVG */}
-            {/* North Africa / Egypt */}
-            <g 
-              onClick={() => setSelectedCountry('Egypt')}
-              className="cursor-pointer group"
-            >
-              <circle cx="340" cy="110" r={selectedCountry === 'Egypt' ? '14' : '9'} fill={selectedCountry === 'Egypt' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="340" y="113" textAnchor="middle" fontSize="9" fill="#ffffff" fontWeight="bold" pointerEvents="none">EG</text>
-              <text x="340" y="130" textAnchor="middle" fontSize="9" fill={selectedCountry === 'Egypt' ? '#f59e0b' : '#94a3b8'} fontWeight="bold">Egypt</text>
-            </g>
+            {/* All 54 African Country Nodes */}
+            {countries.map((countryName) => {
+              const coords = COUNTRY_COORDS[countryName];
+              if (!coords) return null;
+              const { x, y } = projectPoint(coords[0], coords[1]);
+              const code = countryData[countryName]?.countryCode || countryName.slice(0, 2).toUpperCase();
+              const isSelected = selectedCountry === countryName;
+              const isHovered = hoveredCountry === countryName;
+              const radius = isSelected ? 11 : isHovered ? 8.5 : 5.5;
+              const fill = isSelected ? '#f59e0b' : isHovered ? '#38bdf8' : '#3b82f6';
 
-            {/* Morocco */}
-            <g 
-              onClick={() => setSelectedCountry('Morocco')}
-              className="cursor-pointer group"
-            >
-              <circle cx="150" cy="80" r={selectedCountry === 'Morocco' ? '14' : '9'} fill={selectedCountry === 'Morocco' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="150" y="83" textAnchor="middle" fontSize="9" fill="#ffffff" fontWeight="bold" pointerEvents="none">MA</text>
-              <text x="150" y="100" textAnchor="middle" fontSize="9" fill={selectedCountry === 'Morocco' ? '#f59e0b' : '#94a3b8'} fontWeight="bold">Morocco</text>
-            </g>
-
-            {/* West Africa / Nigeria */}
-            <g 
-              onClick={() => setSelectedCountry('Nigeria')}
-              className="cursor-pointer group"
-            >
-              <circle cx="210" cy="220" r={selectedCountry === 'Nigeria' ? '16' : '11'} fill={selectedCountry === 'Nigeria' ? '#10b981' : '#10b981'} className="transition-all duration-300 group-hover:scale-125 animate-pulse" />
-              <text x="210" y="223" textAnchor="middle" fontSize="10" fill="#ffffff" fontWeight="bold" pointerEvents="none">NG</text>
-              <text x="210" y="242" textAnchor="middle" fontSize="10" fill={selectedCountry === 'Nigeria' ? '#10b981' : '#cbd5e1'} fontWeight="bold">Nigeria</text>
-            </g>
-
-            {/* Ghana */}
-            <g 
-              onClick={() => setSelectedCountry('Ghana')}
-              className="cursor-pointer group"
-            >
-              <circle cx="150" cy="230" r={selectedCountry === 'Ghana' ? '14' : '9'} fill={selectedCountry === 'Ghana' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="150" y="233" textAnchor="middle" fontSize="9" fill="#ffffff" fontWeight="bold" pointerEvents="none">GH</text>
-              <text x="150" y="250" textAnchor="middle" fontSize="9" fill={selectedCountry === 'Ghana' ? '#f59e0b' : '#94a3b8'} fontWeight="bold">Ghana</text>
-            </g>
-
-            {/* Senegal */}
-            <g 
-              onClick={() => setSelectedCountry('Senegal')}
-              className="cursor-pointer group"
-            >
-              <circle cx="95" cy="200" r={selectedCountry === 'Senegal' ? '14' : '9'} fill={selectedCountry === 'Senegal' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="95" y="203" textAnchor="middle" fontSize="9" fill="#ffffff" fontWeight="bold" pointerEvents="none">SN</text>
-              <text x="95" y="220" textAnchor="middle" fontSize="9" fill={selectedCountry === 'Senegal' ? '#f59e0b' : '#94a3b8'} fontWeight="bold">Senegal</text>
-            </g>
-
-            {/* East Africa / Kenya */}
-            <g 
-              onClick={() => setSelectedCountry('Kenya')}
-              className="cursor-pointer group"
-            >
-              <circle cx="360" cy="270" r={selectedCountry === 'Kenya' ? '15' : '10'} fill={selectedCountry === 'Kenya' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="360" y="273" textAnchor="middle" fontSize="10" fill="#ffffff" fontWeight="bold" pointerEvents="none">KE</text>
-              <text x="360" y="292" textAnchor="middle" fontSize="10" fill={selectedCountry === 'Kenya' ? '#f59e0b' : '#cbd5e1'} fontWeight="bold">Kenya</text>
-            </g>
-
-            {/* Uganda */}
-            <g 
-              onClick={() => setSelectedCountry('Uganda')}
-              className="cursor-pointer group"
-            >
-              <circle cx="320" cy="265" r={selectedCountry === 'Uganda' ? '14' : '9'} fill={selectedCountry === 'Uganda' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="320" y="268" textAnchor="middle" fontSize="9" fill="#ffffff" fontWeight="bold" pointerEvents="none">UG</text>
-              <text x="320" y="283" textAnchor="middle" fontSize="8" fill={selectedCountry === 'Uganda' ? '#f59e0b' : '#94a3b8'} fontWeight="bold">Uganda</text>
-            </g>
-
-            {/* Ethiopia */}
-            <g 
-              onClick={() => setSelectedCountry('Ethiopia')}
-              className="cursor-pointer group"
-            >
-              <circle cx="370" cy="200" r={selectedCountry === 'Ethiopia' ? '14' : '9'} fill={selectedCountry === 'Ethiopia' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="370" y="203" textAnchor="middle" fontSize="9" fill="#ffffff" fontWeight="bold" pointerEvents="none">ET</text>
-              <text x="370" y="220" textAnchor="middle" fontSize="9" fill={selectedCountry === 'Ethiopia' ? '#f59e0b' : '#94a3b8'} fontWeight="bold">Ethiopia</text>
-            </g>
-
-            {/* Rwanda */}
-            <g 
-              onClick={() => setSelectedCountry('Rwanda')}
-              className="cursor-pointer group"
-            >
-              <circle cx="310" cy="290" r={selectedCountry === 'Rwanda' ? '13' : '8'} fill={selectedCountry === 'Rwanda' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="310" y="293" textAnchor="middle" fontSize="8" fill="#ffffff" fontWeight="bold" pointerEvents="none">RW</text>
-            </g>
-
-            {/* Southern Africa / South Africa */}
-            <g 
-              onClick={() => setSelectedCountry('South Africa')}
-              className="cursor-pointer group"
-            >
-              <circle cx="270" cy="460" r={selectedCountry === 'South Africa' ? '16' : '11'} fill={selectedCountry === 'South Africa' ? '#f59e0b' : '#3b82f6'} className="transition-all duration-300 group-hover:scale-125" />
-              <text x="270" y="463" textAnchor="middle" fontSize="10" fill="#ffffff" fontWeight="bold" pointerEvents="none">ZA</text>
-              <text x="270" y="484" textAnchor="middle" fontSize="10" fill={selectedCountry === 'South Africa' ? '#f59e0b' : '#cbd5e1'} fontWeight="bold">South Africa</text>
-            </g>
+              return (
+                <g
+                  key={countryName}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Select ${countryName}`}
+                  onClick={() => setSelectedCountry(countryName)}
+                  onMouseEnter={() => setHoveredCountry(countryName)}
+                  onMouseLeave={() => setHoveredCountry(null)}
+                  onFocus={() => setHoveredCountry(countryName)}
+                  onBlur={() => setHoveredCountry(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedCountry(countryName);
+                    }
+                  }}
+                  className="cursor-pointer focus:outline-hidden"
+                >
+                  {isSelected && (
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={16}
+                      fill="none"
+                      stroke="#f59e0b"
+                      strokeWidth="1.5"
+                      opacity="0.6"
+                      className="animate-ping"
+                    />
+                  )}
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={radius}
+                    fill={fill}
+                    stroke={isSelected || isHovered ? '#ffffff' : '#0f172a'}
+                    strokeWidth={isSelected ? 2 : 1.2}
+                    className="transition-all duration-200"
+                  />
+                  {(isSelected || isHovered) && (
+                    <text
+                      x={x}
+                      y={y + 3}
+                      textAnchor="middle"
+                      fontSize="7.5"
+                      fill="#0f172a"
+                      fontWeight="800"
+                      pointerEvents="none"
+                    >
+                      {code}
+                    </text>
+                  )}
+                  {isSelected && (
+                    <text
+                      x={x}
+                      y={y - 15}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fill="#fbbf24"
+                      fontWeight="bold"
+                      pointerEvents="none"
+                    >
+                      {countryName}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
           </svg>
+
+          <div className="mt-3 text-[11px] text-slate-500 text-center">
+            Click any of the 54 country nodes or use the selector to inspect national metrics.
+          </div>
         </div>
 
         {/* Selected Country Spotlight Card */}
