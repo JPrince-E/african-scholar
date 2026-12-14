@@ -279,40 +279,40 @@ export default function LiveRegistryStats({
 
         {/* Tab 3: Africa Essential Metrics Overview */}
         {view === 'overview' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0">
+          <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0 text-center">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">Total Citations</span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums break-words">
+              <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block tabular-nums break-words">
                 {liveRegistry.totalCitations.toLocaleString()}
               </span>
             </div>
-            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0 text-center">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">Total Publications</span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums break-words">
+              <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block tabular-nums break-words">
                 {liveRegistry.totalPublications.toLocaleString()}
               </span>
             </div>
-            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0 text-center">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">Avg h-index</span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums">
+              <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block tabular-nums">
                 {liveRegistry.avgHIndex ?? 0}
               </span>
             </div>
-            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0 text-center">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">Ph.D.s Supervised</span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums break-words">
+              <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block tabular-nums break-words">
                 {liveRegistry.totalPhdsSupervised.toLocaleString()}
               </span>
             </div>
-            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0 text-center">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">M.Sc.s Supervised</span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums break-words">
+              <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block tabular-nums break-words">
                 {liveRegistry.totalMscsSupervised.toLocaleString()}
               </span>
             </div>
-            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white min-w-0 text-center">
               <span className="text-[11px] font-bold uppercase text-slate-500 block">Patents</span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums break-words">
+              <span className="text-lg sm:text-xl font-black text-slate-900 mt-1 block tabular-nums break-words">
                 {liveRegistry.totalPatents.toLocaleString()}
               </span>
             </div>
