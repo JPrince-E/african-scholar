@@ -47,6 +47,9 @@ export default function AdminAdvertisementsPage() {
     target_url: '',
     placement: 'HERO_BANNER',
     pricing_tier: 'MONTHLY',
+    duration_units: 1,
+    daily_start_hour: 9,
+    daily_end_hour: 15,
     amount_usd: 250
   });
 
@@ -140,7 +143,16 @@ export default function AdminAdvertisementsPage() {
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await api.post('/advertisements/admin/create', newAd);
+      const payload = {
+        ...newAd,
+        duration_units:
+          newAd.pricing_tier === 'HOURLY'
+            ? Math.max(1, Number(newAd.daily_end_hour) - Number(newAd.daily_start_hour))
+            : Math.max(1, Number(newAd.duration_units) || 1),
+        daily_start_hour: newAd.pricing_tier === 'HOURLY' ? Number(newAd.daily_start_hour) : null,
+        daily_end_hour: newAd.pricing_tier === 'HOURLY' ? Number(newAd.daily_end_hour) : null
+      };
+      const res = await api.post('/advertisements/admin/create', payload);
       if (res.data.success) {
         setMessage('New advertisement created and published directly!');
         setCreateModalOpen(false);
@@ -154,6 +166,9 @@ export default function AdminAdvertisementsPage() {
           target_url: '',
           placement: 'HERO_BANNER',
           pricing_tier: 'MONTHLY',
+          duration_units: 1,
+          daily_start_hour: 9,
+          daily_end_hour: 15,
           amount_usd: 250
         });
         fetchAds();
@@ -708,8 +723,17 @@ export default function AdminAdvertisementsPage() {
                     value={newAd.pricing_tier}
                     onChange={(e) => {
                       const tier = e.target.value;
-                      const amounts = { HOURLY: 2, DAILY: 15, WEEKLY: 80, MONTHLY: 250, YEARLY: 2400 };
-                      setNewAd({ ...newAd, pricing_tier: tier, amount_usd: amounts[tier] || 250 });
+                      const rates = { HOURLY: 2, DAILY: 15, WEEKLY: 80, MONTHLY: 250, YEARLY: 2400 };
+                      const units =
+                        tier === 'HOURLY'
+                          ? Math.max(1, Number(newAd.daily_end_hour) - Number(newAd.daily_start_hour))
+                          : 1;
+                      setNewAd({
+                        ...newAd,
+                        pricing_tier: tier,
+                        duration_units: units,
+                        amount_usd: (rates[tier] || 250) * units
+                      });
                     }}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white"
                   >
@@ -728,13 +752,89 @@ export default function AdminAdvertisementsPage() {
                     onChange={(e) => setNewAd({ ...newAd, placement: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white"
                   >
-                    <option value="HERO_BANNER">Hero Banner</option>
-                    <option value="SIDEBAR">Sidebar Widget</option>
-                    <option value="DIRECTORY_FEED">Directory Sponsored Feed</option>
-                    <option value="FOOTER">Footer Banner</option>
+                    <option value="HERO_BANNER">Hero Billboard Banner</option>
+                    <option value="SIDEBAR">Directory Sticky Sidebar</option>
+                    <option value="DIRECTORY_FEED">Scholar Directory Feed</option>
                   </select>
                 </div>
               </div>
+
+              {newAd.pricing_tier === 'HOURLY' ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Start Hour (UTC)</label>
+                    <select
+                      value={newAd.daily_start_hour}
+                      onChange={(e) => {
+                        const start = Number(e.target.value);
+                        const end = newAd.daily_end_hour <= start ? Math.min(24, start + 1) : newAd.daily_end_hour;
+                        const units = end - start;
+                        setNewAd({
+                          ...newAd,
+                          daily_start_hour: start,
+                          daily_end_hour: end,
+                          duration_units: units,
+                          amount_usd: units * 2
+                        });
+                      }}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white"
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={h}>
+                          {String(h).padStart(2, '0')}:00 UTC
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">End Hour (UTC)</label>
+                    <select
+                      value={newAd.daily_end_hour}
+                      onChange={(e) => {
+                        const end = Number(e.target.value);
+                        const units = Math.max(1, end - newAd.daily_start_hour);
+                        setNewAd({
+                          ...newAd,
+                          daily_end_hour: end,
+                          duration_units: units,
+                          amount_usd: units * 2
+                        });
+                      }}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white"
+                    >
+                      {Array.from({ length: 24 }, (_, idx) => idx + 1)
+                        .filter((h) => h > newAd.daily_start_hour)
+                        .map((h) => (
+                          <option key={h} value={h}>
+                            {String(h).padStart(2, '0')}:00 UTC
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Duration Units (Fee: ${newAd.amount_usd} USD)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={newAd.duration_units}
+                    onChange={(e) => {
+                      const units = Math.max(1, parseInt(e.target.value, 10) || 1);
+                      const rates = { DAILY: 15, WEEKLY: 80, MONTHLY: 250, YEARLY: 2400 };
+                      setNewAd({
+                        ...newAd,
+                        duration_units: units,
+                        amount_usd: (rates[newAd.pricing_tier] || 250) * units
+                      });
+                    }}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Description</label>

@@ -91,9 +91,45 @@ function calculateAdQuote({ pricingTier, durationUnits = 1, dailyStartHour = nul
   };
 }
 
+/**
+ * Compute start and expiry timestamps for an approved ad campaign.
+ * HOURLY campaigns align to the booked daily UTC window instead of expiring early if approved earlier in the day.
+ */
+function computeScheduleWindow(quote, now = new Date()) {
+  if (
+    quote.pricingTier === 'HOURLY' &&
+    quote.dailyStartHour !== null &&
+    quote.dailyEndHour !== null
+  ) {
+    const todayMidnightUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const todayStart = todayMidnightUtc + quote.dailyStartHour * 60 * 60 * 1000;
+    const todayEnd = todayMidnightUtc + quote.dailyEndHour * 60 * 60 * 1000;
+    const windowMs = todayEnd - todayStart;
+    const nowMs = now.getTime();
+
+    if (nowMs < todayStart) {
+      return { startsAt: new Date(todayStart), expiresAt: new Date(todayEnd) };
+    }
+    if (nowMs < todayEnd && todayEnd - nowMs >= Math.min(30 * 60 * 1000, windowMs * 0.5)) {
+      return { startsAt: now, expiresAt: new Date(todayEnd) };
+    }
+    const oneDayMs = 24 * 60 * 60 * 1000;
+    return {
+      startsAt: new Date(todayStart + oneDayMs),
+      expiresAt: new Date(todayEnd + oneDayMs)
+    };
+  }
+
+  return {
+    startsAt: now,
+    expiresAt: new Date(now.getTime() + quote.durationMs)
+  };
+}
+
 module.exports = {
   USD_TO_NGN_RATE,
   AD_PLANS,
   VALID_PLACEMENTS,
-  calculateAdQuote
+  calculateAdQuote,
+  computeScheduleWindow
 };

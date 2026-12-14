@@ -16,11 +16,11 @@ const AD_PRICING_PLANS = [
     unit: '/ hour',
     unitLabel: 'hour',
     maxUnits: 24,
-    subtitle: 'Run during your selected daily UTC hours',
+    subtitle: 'Run for selected hours in a day (UTC)',
     bestFor: 'Webinars, keynote sessions & timed deadlines',
     popular: false,
     features: [
-      'Pick daily UTC start & end hours (1–24 hrs)',
+      'Pick exact start & end UTC hours (1–24 hrs)',
       'Choose Hero Billboard, Sidebar, or Directory Feed',
       'Upload custom banner image or direct URL',
       'Track impressions & clicks in your Dashboard'
@@ -108,6 +108,12 @@ const PLACEMENT_LABELS = {
 
 const formatHourUtc = (h) => `${String(h).padStart(2, '0')}:00 UTC`;
 
+const formatHourLocal = (utcHour) => {
+  const d = new Date();
+  d.setUTCHours(utcHour, 0, 0, 0);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
 export default function AdvertisementShowcase() {
   const [activeAds, setActiveAds] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -178,9 +184,11 @@ export default function AdvertisementShowcase() {
   const selectedPlanObj = AD_PRICING_PLANS.find((p) => p.tier === formData.pricing_tier) || AD_PRICING_PLANS[3];
   const exchangeRate = paystackConfig?.exchange_rate || 1500;
 
+  const startHourNum = Number.isFinite(Number(formData.daily_start_hour)) ? Number(formData.daily_start_hour) : 9;
+  const endHourNum = Number.isFinite(Number(formData.daily_end_hour)) ? Number(formData.daily_end_hour) : 15;
   const effectiveUnits =
     formData.pricing_tier === 'HOURLY'
-      ? Math.max(1, (Number(formData.daily_end_hour) || 15) - (Number(formData.daily_start_hour) || 9))
+      ? Math.max(1, endHourNum - startHourNum)
       : Math.min(selectedPlanObj.maxUnits, Math.max(1, Number(formData.duration_units) || 1));
 
   const calculatedTotalUsd = Number((selectedPlanObj.priceNumber * effectiveUnits).toFixed(2));
@@ -636,59 +644,64 @@ export default function AdvertisementShowcase() {
                   </div>
 
                   {formData.pricing_tier === 'HOURLY' ? (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                          Start (UTC)
-                        </label>
-                        <select
-                          aria-label="Daily start hour UTC"
-                          value={formData.daily_start_hour}
-                          onChange={(e) => {
-                            const start = Number(e.target.value);
-                            const end = formData.daily_end_hour <= start ? Math.min(24, start + 1) : formData.daily_end_hour;
-                            setFormData({
-                              ...formData,
-                              daily_start_hour: start,
-                              daily_end_hour: end,
-                              duration_units: end - start
-                            });
-                          }}
-                          className="w-full p-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 font-semibold"
-                        >
-                          {Array.from({ length: 24 }, (_, h) => (
-                            <option key={h} value={h}>
-                              {formatHourUtc(h)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                          End (UTC)
-                        </label>
-                        <select
-                          aria-label="Daily end hour UTC"
-                          value={formData.daily_end_hour}
-                          onChange={(e) => {
-                            const end = Number(e.target.value);
-                            setFormData({
-                              ...formData,
-                              daily_end_hour: end,
-                              duration_units: Math.max(1, end - formData.daily_start_hour)
-                            });
-                          }}
-                          className="w-full p-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 font-semibold"
-                        >
-                          {Array.from({ length: 24 }, (_, idx) => idx + 1)
-                            .filter((h) => h > formData.daily_start_hour)
-                            .map((h) => (
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                            Start (UTC)
+                          </label>
+                          <select
+                            aria-label="Daily start hour UTC"
+                            value={formData.daily_start_hour}
+                            onChange={(e) => {
+                              const start = Number(e.target.value);
+                              const end = formData.daily_end_hour <= start ? Math.min(24, start + 1) : formData.daily_end_hour;
+                              setFormData({
+                                ...formData,
+                                daily_start_hour: start,
+                                daily_end_hour: end,
+                                duration_units: end - start
+                              });
+                            }}
+                            className="w-full p-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 font-semibold"
+                          >
+                            {Array.from({ length: 24 }, (_, h) => (
                               <option key={h} value={h}>
                                 {formatHourUtc(h)}
                               </option>
                             ))}
-                        </select>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                            End (UTC)
+                          </label>
+                          <select
+                            aria-label="Daily end hour UTC"
+                            value={formData.daily_end_hour}
+                            onChange={(e) => {
+                              const end = Number(e.target.value);
+                              setFormData({
+                                ...formData,
+                                daily_end_hour: end,
+                                duration_units: Math.max(1, end - formData.daily_start_hour)
+                              });
+                            }}
+                            className="w-full p-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 font-semibold"
+                          >
+                            {Array.from({ length: 24 }, (_, idx) => idx + 1)
+                              .filter((h) => h > formData.daily_start_hour)
+                              .map((h) => (
+                                <option key={h} value={h}>
+                                  {formatHourUtc(h)}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
                       </div>
+                      <p className="text-[11px] text-slate-500">
+                        {effectiveUnits} {effectiveUnits === 1 ? 'hour' : 'hours'} (${calculatedTotalUsd}) · Local time: {formatHourLocal(startHourNum)} – {formatHourLocal(endHourNum % 24)}
+                      </p>
                     </div>
                   ) : (
                     <div>

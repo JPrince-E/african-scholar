@@ -2,7 +2,7 @@ const path = require('path');
 const { DataTypes, Op } = require('sequelize');
 const { Advertisement, sequelize } = require('../models');
 const emailService = require('../services/emailService');
-const { AD_PLANS, USD_TO_NGN_RATE, VALID_PLACEMENTS, calculateAdQuote } = require('../config/adPlans');
+const { AD_PLANS, USD_TO_NGN_RATE, VALID_PLACEMENTS, calculateAdQuote, computeScheduleWindow } = require('../config/adPlans');
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
 
@@ -434,8 +434,7 @@ exports.approveAdAdmin = async (req, res) => {
       dailyStartHour: ad.daily_start_hour,
       dailyEndHour: ad.daily_end_hour
     });
-    const startsAt = new Date();
-    const expiresAt = new Date(startsAt.getTime() + quote.durationMs);
+    const { startsAt, expiresAt } = computeScheduleWindow(quote);
 
     await ad.update({
       status: 'APPROVED',
@@ -448,9 +447,14 @@ exports.approveAdAdmin = async (req, res) => {
       admin_notes: admin_notes || 'Approved for continental display.'
     });
 
+    const windowNote =
+      ad.pricing_tier === 'HOURLY' && ad.daily_start_hour !== null && ad.daily_end_hour !== null
+        ? `scheduled for ${String(ad.daily_start_hour).padStart(2, '0')}:00–${String(ad.daily_end_hour).padStart(2, '0')} UTC on ${startsAt.toISOString().split('T')[0]}`
+        : `live until ${expiresAt.toISOString().split('T')[0]}`;
+
     return res.json({
       success: true,
-      message: `Advertisement for "${ad.business_name}" approved and live until ${expiresAt.toISOString().split('T')[0]}.`,
+      message: `Advertisement for "${ad.business_name}" approved and ${windowNote}.`,
       advertisement: ad
     });
   } catch (error) {
@@ -553,8 +557,7 @@ exports.createAdAdmin = async (req, res) => {
       dailyStartHour: daily_start_hour,
       dailyEndHour: daily_end_hour
     });
-    const startsAt = new Date();
-    const expiresAt = new Date(startsAt.getTime() + quote.durationMs);
+    const { startsAt, expiresAt } = computeScheduleWindow(quote);
 
     const ad = await Advertisement.create({
       business_name,

@@ -495,6 +495,11 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
                   <h4 className="font-bold text-slate-900 text-sm">{campaign.headline}</h4>
                   {campaign.expires_at && (
                     <p className="text-[11px] text-slate-500">
+                      {campaign.pricing_tier === 'HOURLY' &&
+                      campaign.daily_start_hour !== null &&
+                      campaign.daily_end_hour !== null
+                        ? `Window: ${String(campaign.daily_start_hour).padStart(2, '0')}:00–${String(campaign.daily_end_hour).padStart(2, '0')} UTC · `
+                        : ''}
                       Active until {new Date(campaign.expires_at).toLocaleDateString('en-GB')}
                     </p>
                   )}
