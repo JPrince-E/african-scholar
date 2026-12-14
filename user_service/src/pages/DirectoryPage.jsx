@@ -221,7 +221,7 @@ export default function DirectoryPage({ setActiveTab }) {
   const [total, setTotal] = useState(0);
   const [directoryTotal, setDirectoryTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'grid'
   const [showRankSheet, setShowRankSheet] = useState(false);
   const [feedAds, setFeedAds] = useState([]);
 
