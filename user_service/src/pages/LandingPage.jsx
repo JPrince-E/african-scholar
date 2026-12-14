@@ -4,18 +4,15 @@ import {
   BookOpen,
   Users,
   Search,
-  TrendingUp,
-  Globe2,
   CheckCircle2,
   ArrowRight,
   GraduationCap,
-  Building2,
-  Star,
-  Quote
+  Building2
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import SponsorBanner from '../components/SponsorBanner';
+import LiveRegistryStats from '../components/LiveRegistryStats';
 import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from '../utils/awardsData';
 
 const AfricanExcellenceMap = lazy(() => import('../components/AfricanExcellenceMap'));
@@ -78,12 +75,9 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
   const [awards, setAwards] = useState([]);
   const [awardCategory, setAwardCategory] = useState('PROFESSORIAL'); // 'PROFESSORIAL' | 'DOCTORAL'
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [stats, setStats] = useState({
-    totalProfessors: 5,
-    totalUniversities: 5,
-    totalCitations: 80920,
-    totalPublications: 517
-  });
+  const [liveRegistry, setLiveRegistry] = useState(null);
+  const [liveCountries, setLiveCountries] = useState([]);
+  const [liveUniversities, setLiveUniversities] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Periodically cycle through laureate images (every 4 seconds)
@@ -97,9 +91,10 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [scholarsRes, awardsRes] = await Promise.all([
+        const [scholarsRes, awardsRes, statsRes] = await Promise.all([
           api.get('/profiles/directory?limit=3&sortBy=citations_count'),
-          api.get('/awards')
+          api.get('/awards'),
+          api.get('/analytics/continental-stats')
         ]);
 
         if (scholarsRes.data.success) {
@@ -107,6 +102,11 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         }
         if (awardsRes.data.success) {
           setAwards(awardsRes.data.awards);
+        }
+        if (statsRes.data?.success && statsRes.data.liveRegistry) {
+          setLiveRegistry(statsRes.data.liveRegistry);
+          setLiveCountries(statsRes.data.liveCountries || []);
+          setLiveUniversities(statsRes.data.liveUniversities || []);
         }
       } catch (err) {
         console.error('Error loading landing data:', err);
@@ -264,17 +264,23 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                     </div>
                   </div>
 
-                  {/* Stat widgets on card (Requirements 2 & 3) */}
+                  {/* Stat widgets on card */}
                   <div className="grid grid-cols-2 gap-3 text-center">
                     <div className="p-3.5 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md flex flex-col items-center justify-center text-center">
                       <span className="text-[11px] text-slate-300 block text-center">Total Citations Recorded</span>
-                      <span className="text-xl font-black text-amber-300 mt-0.5 block text-center">1M +</span>
-                      <span className="text-[10px] text-emerald-400 font-medium block text-center">Verified Scopus / Google Scholar</span>
+                      <span className="text-xl font-black text-amber-300 mt-0.5 block text-center">
+                        {liveRegistry ? liveRegistry.totalCitations.toLocaleString() : '—'}
+                      </span>
+                      <span className="text-[10px] text-emerald-400 font-medium block text-center">Verified Google Scholar / Scopus</span>
                     </div>
                     <div className="p-3.5 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md flex flex-col items-center justify-center text-center">
-                      <span className="text-[11px] text-slate-300 block text-center">African Universities</span>
-                      <span className="text-xl font-black text-white mt-0.5 block text-center">1300+</span>
-                      <span className="text-[10px] text-azure-300 font-medium block text-center">Pan-African Spread</span>
+                      <span className="text-[11px] text-slate-300 block text-center">Registered Universities</span>
+                      <span className="text-xl font-black text-white mt-0.5 block text-center">
+                        {liveRegistry ? liveRegistry.totalUniversities.toLocaleString() : '—'}
+                      </span>
+                      <span className="text-[10px] text-azure-300 font-medium block text-center">
+                        Across {liveRegistry ? liveRegistry.totalCountries : '—'} African Countries
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -311,46 +317,68 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         <SponsorBanner placement="HERO_BANNER" />
       </div>
 
-      {/* 3. PLATFORM KPI COUNTERS - Distinct Rich Background Containers (Requirements 4, 5, 6, 17) */}
+      {/* 3. PLATFORM KPI COUNTERS - Live Registry Figures */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Container 1: Azure / Indigo Background */}
+          {/* Container 1: Registered Scholars & Accounts */}
           <div className="bg-gradient-to-br from-blue-50 to-indigo-100/90 border-2 border-blue-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
               <div className="inline-flex p-3 rounded-2xl bg-blue-600 text-white mb-3 shadow-md shadow-blue-500/30">
                 <Users className="w-6 h-6" />
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">850k+ Profs • 650k+ PhDs</div>
-              <div className="text-xs font-black uppercase tracking-wider text-blue-900 mt-1.5">1.5M+ Scholars Mapped Across Africa</div>
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                {liveRegistry ? liveRegistry.totalScholars.toLocaleString() : '—'}
+              </div>
+              <div className="text-xs font-black uppercase tracking-wider text-blue-900 mt-1.5">
+                Registered Scholars ({liveRegistry ? `${liveRegistry.totalRegisteredUsers.toLocaleString()} Accounts` : 'Live'})
+              </div>
             </div>
-            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-blue-200/60">Nigeria, Kenya, Ghana, S.A., Egypt</p>
+            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-blue-200/60">
+              {liveRegistry
+                ? `${liveRegistry.totalProfessors.toLocaleString()} Professors · ${liveRegistry.totalDoctors.toLocaleString()} Doctors`
+                : 'Loading live breakdown...'}
+            </p>
           </div>
 
-          {/* Container 2: Emerald / Mint Background */}
+          {/* Container 2: Registered Universities */}
           <div className="bg-gradient-to-br from-emerald-50 to-teal-100/90 border-2 border-emerald-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
               <div className="inline-flex p-3 rounded-2xl bg-emerald-600 text-white mb-3 shadow-md shadow-emerald-500/30">
                 <Building2 className="w-6 h-6" />
               </div>
-              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">1000+</div>
-              <div className="text-xs font-black uppercase tracking-wider text-emerald-900 mt-1">Universities Covered</div>
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                {liveRegistry ? liveRegistry.totalUniversities.toLocaleString() : '—'}
+              </div>
+              <div className="text-xs font-black uppercase tracking-wider text-emerald-900 mt-1">
+                Registered Universities
+              </div>
             </div>
-            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-emerald-200/60">Institutions of higher learning</p>
+            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-emerald-200/60">
+              Across {liveRegistry ? liveRegistry.totalCountries : '—'} African Countries Represented
+            </p>
           </div>
 
-          {/* Container 3: Amber / Warm Gold Background */}
+          {/* Container 3: Research Output */}
           <div className="bg-gradient-to-br from-amber-50 to-orange-100/90 border-2 border-amber-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
               <div className="inline-flex p-3 rounded-2xl bg-amber-600 text-white mb-3 shadow-md shadow-amber-500/30">
                 <BookOpen className="w-6 h-6" />
               </div>
-              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">12,500+</div>
-              <div className="text-xs font-black uppercase tracking-wider text-amber-900 mt-1">Indexed Publications</div>
+              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                {liveRegistry ? liveRegistry.totalPublications.toLocaleString() : '—'}
+              </div>
+              <div className="text-xs font-black uppercase tracking-wider text-amber-900 mt-1">
+                Indexed Publications
+              </div>
             </div>
-            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-amber-200/60">Q1 & Q2 Scientific Journals</p>
+            <p className="text-xs text-slate-600 font-semibold mt-3 pt-3 border-t border-amber-200/60">
+              {liveRegistry
+                ? `${liveRegistry.totalCitations.toLocaleString()} Citations · ${liveRegistry.totalPhdsSupervised.toLocaleString()} Ph.D.s Supervised`
+                : 'Peer-reviewed outputs & mentorship'}
+            </p>
           </div>
 
-          {/* Container 4: Purple / Violet Background */}
+          {/* Container 4: Annual Award Pool */}
           <div className="bg-gradient-to-br from-purple-50 to-pink-100/90 border-2 border-purple-200/90 rounded-3xl p-7 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 text-center flex flex-col justify-between">
             <div>
               <div className="inline-flex p-3 rounded-2xl bg-purple-600 text-white mb-3 shadow-md shadow-purple-500/30">
@@ -364,38 +392,13 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         </div>
       </section>
 
-      {/* 4. FEATURED UNIVERSITIES STRIP (Requirement 7: Big & Bold Heading) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <div className="space-y-2">
-          <h3 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            Faculty Networked from Leading African Universities
-          </h3>
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-medium">
-            Doctoral researchers, deans, and professors across African institutions.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-          {[
-            'University of Cape Town (South Africa)',
-            'Cairo University (Egypt)',
-            'University of Ibadan (Nigeria)',
-            'University of the Witwatersrand (South Africa)',
-            'Makerere University (Uganda)',
-            'Kwame Nkrumah University of Science & Technology (Ghana)',
-            'University of Nairobi (Kenya)',
-            'Stellenbosch University (South Africa)'
-          ].map((uni, idx) => (
-            <div
-              key={idx}
-              className="px-5 py-3 rounded-2xl bg-white border border-slate-200/90 shadow-sm text-xs sm:text-sm font-bold text-slate-800 hover:border-brand-400 hover:text-brand-600 hover:shadow-md transition cursor-default flex items-center space-x-2.5"
-            >
-              <Building2 className="w-4 h-4 text-brand-500" />
-              <span>{uni}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* 4. LIVE REGISTERED NETWORK BREAKDOWN (Universities, Countries & Totals) */}
+      <LiveRegistryStats
+        liveRegistry={liveRegistry}
+        liveCountries={liveCountries}
+        liveUniversities={liveUniversities}
+        setActiveTab={setActiveTab}
+      />
 
       {/* 5. 2027 ACADEMIC AWARD TIERS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
