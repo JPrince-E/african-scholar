@@ -167,7 +167,7 @@ export default function LiveRegistryStats({
             ) : (
               <div className="overflow-x-auto max-h-96 overflow-y-auto rounded-2xl border border-slate-200">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200 sticky top-0">
+                  <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200 sticky top-0 whitespace-nowrap">
                     <tr>
                       <th className="py-3 px-4">University Name</th>
                       <th className="py-3 px-4">Country</th>
@@ -231,14 +231,14 @@ export default function LiveRegistryStats({
             ) : (
               <div className="overflow-x-auto max-h-96 overflow-y-auto rounded-2xl border border-slate-200">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200 sticky top-0">
+                  <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200 sticky top-0 whitespace-nowrap">
                     <tr>
                       <th className="py-3 px-4">Country</th>
                       <th className="py-3 px-3 text-right">Scholars</th>
                       <th className="py-3 px-3 text-right">Profs</th>
                       <th className="py-3 px-3 text-right">Doctors</th>
                       <th className="py-3 px-3 text-right">Universities</th>
-                      <th className="py-3 px-4">Registered Institutions</th>
+                      <th className="py-3 px-4">Institutions</th>
                       <th className="py-3 px-3 text-right">Citations</th>
                       <th className="py-3 px-3 text-right">Pubs</th>
                       <th className="py-3 px-3 text-right">Avg h-index</th>
