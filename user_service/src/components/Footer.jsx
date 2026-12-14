@@ -78,7 +78,7 @@ export default function Footer({ setActiveTab }) {
 
           {/* Col 3: Award Tiers */}
           <div className="lg:col-span-2 space-y-3">
-            <h4 className="eyebrow-accent">Award Tiers</h4>
+            <h2 className="eyebrow-accent">Award Tiers</h2>
             <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
                 <button
@@ -107,7 +107,7 @@ export default function Footer({ setActiveTab }) {
                   <span>Global Laureate</span>
                 </button>
               </li>
-              <li className="text-xs text-slate-400 pt-1">
+              <li className="text-xs text-slate-300 pt-1">
                 Doctoral &amp; Professorial Honours
               </li>
             </ul>
@@ -115,7 +115,7 @@ export default function Footer({ setActiveTab }) {
 
           {/* Col 4: Governance & Support */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="eyebrow-accent">Support &amp; Legal</h4>
+            <h2 className="eyebrow-accent">Support &amp; Legal</h2>
             <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
                 <button onClick={() => setActiveTab('contact')} className="text-left block hover:text-white transition">

@@ -23,7 +23,7 @@ const getCampaignDisplayStatus = (campaign) => {
   return { label: 'Paused', cls: 'bg-slate-200 text-slate-700' };
 };
 
-export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) {
+export default function UserDashboardPage({ setActiveTab }) {
   const { user, loading: authLoading } = useAuth();
   const [myApplications, setMyApplications] = useState([]);
   const [myAds, setMyAds] = useState([]);

@@ -5,17 +5,12 @@ import {
   XCircle,
   Clock,
   ExternalLink,
-  DollarSign,
   Eye,
   EyeOff,
   Trash2,
   Plus,
-  RefreshCw,
   AlertCircle,
-  Building,
   Mail,
-  Phone,
-  Tag,
   ShieldCheck,
   X
 } from 'lucide-react';

@@ -3,7 +3,6 @@ import {
   X,
   Mail,
   Lock,
-  Award,
   AlertCircle,
   ArrowRight,
   User,
@@ -611,8 +610,8 @@ export default function AuthModal({ setActiveTab }) {
             )}
           </div>
 
-          {/* Quick Demo Pre-fill for testing (Login mode only) */}
-          {!isRegister && (
+          {/* Quick Demo Pre-fill for local dev testing only */}
+          {import.meta.env.DEV && !isRegister && (
             <div className="mt-4 pt-4 border-t border-slate-100 text-center">
               <button
                 type="button"

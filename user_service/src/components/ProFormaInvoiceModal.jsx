@@ -18,7 +18,7 @@ export default function ProFormaInvoiceModal({
   exchangeRate = 1500
 }) {
   const [companyName, setCompanyName] = useState(initialCompany);
-  const [billingContact, setBillingContact] = useState(initialContact);
+  const [billingContact] = useState(initialContact);
   const [billingEmail, setBillingEmail] = useState(initialEmail || 'billing@partner-org.com');
   const [billingCountry, setBillingCountry] = useState('Nigeria');
   const [selectedTier, setSelectedTier] = useState(initialTier);
