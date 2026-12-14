@@ -432,19 +432,9 @@ export default function DirectoryPage({ setActiveTab }) {
       {/* Directory Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-              Scholars Directory
-            </h1>
-            {directoryTotal > 0 && (
-              <span className="text-sm font-bold text-slate-600 tabular-nums">
-                {directoryTotal.toLocaleString()} {directoryTotal === 1 ? 'scholar' : 'scholars'}
-                {(country || university || search || category !== 'ALL' || citationTier) && total !== directoryTotal
-                  ? ` · ${total.toLocaleString()} matching`
-                  : ''}
-              </span>
-            )}
-          </div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            Scholars Directory
+          </h1>
           <p className="text-sm text-slate-600 mt-1">
             Verified researchers, department heads, and faculty chairs across African universities.
           </p>
