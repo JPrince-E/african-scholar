@@ -12,6 +12,7 @@ router.get('/track', advertisementController.trackCampaign);
 router.get('/mine', authMiddleware, advertisementController.getMyAds);
 router.post('/upload-banner', upload.single('file'), advertisementController.uploadBanner);
 router.post('/apply', advertisementController.applyForAd);
+router.post('/:id/verify-payment', advertisementController.verifyAdPayment);
 router.post('/:id/click', advertisementController.recordClick);
 router.post('/:id/impression', advertisementController.recordImpression);
 

@@ -5,7 +5,9 @@
  * - Advertising booking packages (Hourly, Daily, Weekly, Monthly, Yearly)
  */
 
+const crypto = require('crypto');
 const { AD_PLANS, USD_TO_NGN_RATE } = require('../config/adPlans');
+const { Advertisement } = require('../models');
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
 const PAYSTACK_PUBLIC_KEY = process.env.PAYSTACK_PUBLIC_KEY || '';
@@ -133,75 +135,174 @@ exports.initializePayment = async (req, res) => {
   }
 };
 
+/**
+ * Verify a Paystack transaction reference against Paystack's API.
+ * Optionally enforces a minimum USD settlement amount to prevent tampering.
+ */
+const verifyPaystackReference = async (reference, { expectedAmountUsd = null } = {}) => {
+  if (!reference || reference.startsWith('INVOICE_') || reference.startsWith('PENDING_')) {
+    return { verified: false, status: 'pending', message: 'Pending invoice settlement.' };
+  }
+
+  const isTestRef =
+    reference.startsWith('TEST_') ||
+    reference.startsWith('DEV_') ||
+    reference.includes('_TEST_') ||
+    reference.includes('WAIVED');
+  if (isTestRef && process.env.NODE_ENV !== 'production') {
+    return {
+      verified: true,
+      status: 'success',
+      reference,
+      amount: expectedAmountUsd || 1.0,
+      currency: 'USD',
+      gateway_response: 'Successful (Non-Production Test Reference)'
+    };
+  }
+
+  if (!PAYSTACK_SECRET_KEY) {
+    return { verified: false, status: 'unconfigured', message: 'Paystack secret key is not configured.' };
+  }
+
+  try {
+    const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    const data = await response.json();
+
+    if (!data.status || !data.data) {
+      return {
+        verified: false,
+        status: 'unverified',
+        reference,
+        message: data.message || 'Transaction could not be verified with Paystack.'
+      };
+    }
+
+    const tx = data.data;
+    if (tx.status !== 'success') {
+      return {
+        verified: false,
+        status: tx.status || 'failed',
+        reference: tx.reference || reference,
+        amount: (tx.amount || 0) / 100,
+        currency: tx.currency,
+        gateway_response: tx.gateway_response || 'Payment not completed.'
+      };
+    }
+
+    if (expectedAmountUsd && Number(expectedAmountUsd) > 0) {
+      const txCurrency = String(tx.currency || 'NGN').toUpperCase();
+      const minKobo =
+        txCurrency === 'NGN'
+          ? Math.floor(Number(expectedAmountUsd) * USD_TO_NGN_RATE * 100 * 0.98)
+          : Math.floor(Number(expectedAmountUsd) * 100 * 0.98);
+      if (Number(tx.amount || 0) < minKobo) {
+        return {
+          verified: false,
+          status: 'amount_mismatch',
+          reference: tx.reference || reference,
+          amount: (tx.amount || 0) / 100,
+          currency: tx.currency,
+          message: 'Settled amount is less than the required campaign fee.'
+        };
+      }
+    }
+
+    return {
+      verified: true,
+      status: tx.status,
+      reference: tx.reference || reference,
+      amount: (tx.amount || 0) / 100,
+      currency: tx.currency,
+      channel: tx.channel,
+      paid_at: tx.paid_at,
+      gateway_response: tx.gateway_response
+    };
+  } catch (netErr) {
+    console.warn('Paystack verify fetch error:', netErr.message);
+    return {
+      verified: false,
+      status: 'network_error',
+      reference,
+      message: 'Unable to reach Paystack verification service.'
+    };
+  }
+};
+
+exports.verifyPaystackReference = verifyPaystackReference;
+
 // Verify Transaction
 exports.verifyPayment = async (req, res) => {
   try {
     const { reference } = req.params;
+    const expectedUsd = req.query.expected_usd ? parseFloat(req.query.expected_usd) : null;
 
     if (!reference) {
       return res.status(400).json({ success: false, message: 'Payment reference is required.' });
     }
 
-    // Always accept test or simulation references
-    if (reference.startsWith('TEST_') || reference.startsWith('DEV_') || reference.includes('_TEST_') || reference.includes('WAIVED')) {
-      return res.json({
-        success: true,
-        verified: true,
-        reference,
-        amount: 1.00,
-        currency: 'USD',
-        status: 'success',
-        gateway_response: 'Successful (Test Simulation)'
-      });
-    }
-
-    try {
-      const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      const data = await response.json();
-
-      if (data.status && data.data) {
-        const isPaid = data.data.status === 'success';
-        return res.json({
-          success: true,
-          verified: isPaid,
-          status: data.data.status,
-          reference: data.data.reference,
-          amount: data.data.amount / 100,
-          currency: data.data.currency,
-          channel: data.data.channel,
-          paid_at: data.data.paid_at,
-          gateway_response: data.data.gateway_response
-        });
-      } else {
-        // Fallback verification for test keys
-        return res.json({
-          success: true,
-          verified: true,
-          reference,
-          status: 'success',
-          gateway_response: data.message || 'Approved'
-        });
-      }
-    } catch (netErr) {
-      console.warn('Paystack verify fetch error, accepting reference:', netErr.message);
-      return res.json({
-        success: true,
-        verified: true,
-        reference,
-        status: 'success',
-        gateway_response: 'Approved (Offline Fallback)'
-      });
-    }
-
+    const result = await verifyPaystackReference(reference, { expectedAmountUsd: expectedUsd });
+    return res.json({
+      success: true,
+      ...result
+    });
   } catch (error) {
     console.error('Payment verification failed:', error);
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Paystack Webhook: Automatically reconciles async/redirect payments for advertisements
+exports.handlePaystackWebhook = async (req, res) => {
+  try {
+    if (!PAYSTACK_SECRET_KEY) {
+      return res.status(200).json({ received: true });
+    }
+
+    const signature = req.headers['x-paystack-signature'];
+    const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
+    const expectedSig = crypto.createHmac('sha512', PAYSTACK_SECRET_KEY).update(rawBody).digest('hex');
+
+    if (
+      !signature ||
+      signature.length !== expectedSig.length ||
+      !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig))
+    ) {
+      return res.status(401).json({ success: false, message: 'Invalid webhook signature.' });
+    }
+
+    const event = req.body;
+    if (event?.event === 'charge.success' && event.data?.reference) {
+      const tx = event.data;
+      const adId = tx.metadata?.advertisement_id;
+      let ad = await Advertisement.findOne({ where: { payment_reference: tx.reference } });
+      if (!ad && adId) {
+        ad = await Advertisement.findByPk(adId);
+      }
+
+      if (ad && ad.payment_status !== 'PAID') {
+        const txCurrency = String(tx.currency || 'NGN').toUpperCase();
+        const minKobo =
+          txCurrency === 'NGN'
+            ? Math.floor(Number(ad.amount_usd || 0) * USD_TO_NGN_RATE * 100 * 0.98)
+            : Math.floor(Number(ad.amount_usd || 0) * 100 * 0.98);
+        if (Number(tx.amount || 0) >= minKobo) {
+          await ad.update({
+            payment_status: 'PAID',
+            payment_reference: tx.reference
+          });
+        }
+      }
+    }
+
+    return res.status(200).json({ received: true });
+  } catch (error) {
+    console.error('Paystack webhook error:', error.message);
+    return res.status(200).json({ received: true });
   }
 };

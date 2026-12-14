@@ -124,6 +124,8 @@ export default function AdvertisementShowcase() {
   const [errorMsg, setErrorMsg] = useState('');
   const [paystackConfig, setPaystackConfig] = useState(null);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState('');
 
   const [formData, setFormData] = useState({
     business_name: '',
@@ -229,6 +231,25 @@ export default function AdvertisementShowcase() {
       setErrorMsg(err.response?.data?.message || 'Banner upload failed. Please use JPG, PNG, or WebP under 10 MB.');
     } finally {
       setUploadingBanner(false);
+    }
+  };
+
+  const handleVerifySubmittedPayment = async () => {
+    if (!submittedAd?.id) return;
+    setVerifyingPayment(true);
+    setVerifyMsg('');
+    try {
+      const res = await api.post(`/advertisements/${submittedAd.id}/verify-payment`, {
+        payment_reference: submittedAd.payment_reference
+      });
+      if (res.data?.verified) {
+        setSubmittedAd(res.data.advertisement);
+        setVerifyMsg('Payment confirmed and linked to your campaign.');
+      }
+    } catch (err) {
+      setVerifyMsg(err.response?.data?.message || 'Payment not yet confirmed by Paystack.');
+    } finally {
+      setVerifyingPayment(false);
     }
   };
 
@@ -760,6 +781,12 @@ export default function AdvertisementShowcase() {
                     type="url"
                     value={formData.target_url}
                     onChange={(e) => setFormData({ ...formData, target_url: e.target.value })}
+                    onBlur={(e) => {
+                      const val = e.target.value.trim();
+                      if (val && !/^https?:\/\//i.test(val)) {
+                        setFormData((prev) => ({ ...prev, target_url: `https://${val}` }));
+                      }
+                    }}
                     placeholder="https://yourbrand.com/symposium"
                     className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-hidden focus:border-brand-500"
                   />
@@ -952,7 +979,25 @@ export default function AdvertisementShowcase() {
                   </div>
                 </div>
 
+                {verifyMsg && (
+                  <p className="text-xs font-semibold text-emerald-800 bg-white/80 px-3 py-2 rounded-lg border border-emerald-200">
+                    {verifyMsg}
+                  </p>
+                )}
+
                 <div className="flex flex-wrap justify-center gap-2 pt-2">
+                  {submittedAd?.payment_status !== 'PAID' &&
+                    submittedAd?.payment_reference &&
+                    !submittedAd.payment_reference.startsWith('INVOICE_') && (
+                      <button
+                        type="button"
+                        disabled={verifyingPayment}
+                        onClick={handleVerifySubmittedPayment}
+                        className="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition disabled:opacity-50"
+                      >
+                        {verifyingPayment ? 'Checking...' : 'Verify Paystack Payment'}
+                      </button>
+                    )}
                   <button
                     type="button"
                     onClick={() => setInvoiceModalOpen(true)}
@@ -985,6 +1030,8 @@ export default function AdvertisementShowcase() {
           initialCompany={formData.business_name || 'Partner Institution / Corporate Sponsor'}
           initialContact={formData.contact_name || 'Corporate Partnerships Officer'}
           initialEmail={formData.contact_email || 'billing@partner-org.com'}
+          initialInvoiceNo={submittedAd?.campaign_code ? `INV-${submittedAd.campaign_code}` : undefined}
+          exchangeRate={exchangeRate}
         />
       )}
     </section>

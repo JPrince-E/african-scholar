@@ -13,7 +13,9 @@ export default function ProFormaInvoiceModal({
   initialUnits = 1,
   initialCompany = 'Partner Institution / Corporate Sponsor',
   initialContact = 'Corporate Partnerships Officer',
-  initialEmail = ''
+  initialEmail = '',
+  initialInvoiceNo = '',
+  exchangeRate = 1500
 }) {
   const [companyName, setCompanyName] = useState(initialCompany);
   const [billingContact, setBillingContact] = useState(initialContact);
@@ -21,7 +23,9 @@ export default function ProFormaInvoiceModal({
   const [billingCountry, setBillingCountry] = useState('Nigeria');
   const [selectedTier, setSelectedTier] = useState(initialTier);
   const [durationUnits, setDurationUnits] = useState(Math.max(1, Number(initialUnits) || 1));
-  const [invoiceNumber] = useState(() => `PAS-INV-2027-${Math.floor(10000 + Math.random() * 90000)}`);
+  const [invoiceNumber] = useState(
+    () => initialInvoiceNo || `PAS-INV-2027-${Math.floor(10000 + Math.random() * 90000)}`
+  );
   const [dates] = useState(() => ({
     issue: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
     due: new Date(Date.now() + 14 * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -74,7 +78,7 @@ export default function ProFormaInvoiceModal({
 
   const currentTier = tiers[selectedTier] || tiers.MONTHLY;
   const totalUsd = Number((currentTier.usd * Math.max(1, Number(durationUnits) || 1)).toFixed(2));
-  const ngnEquivalent = Math.round(totalUsd * 1500).toLocaleString();
+  const ngnEquivalent = Math.round(totalUsd * (Number(exchangeRate) || 1500)).toLocaleString();
 
   const handleExport = () => {
     printWithDocumentTitle(`Pan-African_Scholars_Invoice_${invoiceNumber}`);

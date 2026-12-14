@@ -7,6 +7,21 @@ import ScholarEmbedBadge from '../components/ScholarEmbedBadge';
 import LaureateCertificateModal from '../components/LaureateCertificateModal';
 import ApplicationTimelineStepper from '../components/ApplicationTimelineStepper';
 import NominationDossierModal from '../components/NominationDossierModal';
+import ProFormaInvoiceModal from '../components/ProFormaInvoiceModal';
+import { ensurePaystackLoaded } from '../utils/paystack';
+
+const getCampaignDisplayStatus = (campaign) => {
+  if (campaign.currently_serving) return { label: 'Live Now', cls: 'bg-emerald-100 text-emerald-800' };
+  if (campaign.status === 'REJECTED') return { label: 'Rejected', cls: 'bg-rose-100 text-rose-800' };
+  if (campaign.status === 'PENDING_REVIEW') return { label: 'Pending Review', cls: 'bg-amber-100 text-amber-800' };
+  if (campaign.expires_at && new Date(campaign.expires_at) <= new Date()) {
+    return { label: 'Completed', cls: 'bg-slate-200 text-slate-700' };
+  }
+  if (campaign.status === 'APPROVED' && campaign.is_active) {
+    return { label: 'Scheduled', cls: 'bg-blue-100 text-blue-800' };
+  }
+  return { label: 'Paused', cls: 'bg-slate-200 text-slate-700' };
+};
 
 export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) {
   const { user, loading: authLoading } = useAuth();
@@ -16,6 +31,72 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
   const [certModalWinner, setCertModalWinner] = useState(null);
   const [selectedDossierApp, setSelectedDossierApp] = useState(null);
   const [remindedReferees, setRemindedReferees] = useState({});
+  const [payingAdId, setPayingAdId] = useState(null);
+  const [invoiceAd, setInvoiceAd] = useState(null);
+  const [adActionMessage, setAdActionMessage] = useState('');
+
+  const handlePayCampaign = async (campaign) => {
+    setPayingAdId(campaign.id);
+    setAdActionMessage('');
+    try {
+      const initRes = await api.post('/payments/initialize', {
+        email: user.email,
+        amount: campaign.amount_usd,
+        currency: 'USD',
+        purpose: 'ADVERTISEMENT',
+        metadata: {
+          advertisement_id: campaign.id,
+          campaign_code: campaign.campaign_code
+        }
+      });
+      if (!initRes.data?.success) {
+        throw new Error(initRes.data?.message || 'Unable to initialize payment');
+      }
+      const { reference, publicKey, authorization_url, amount_ngn } = initRes.data;
+      await ensurePaystackLoaded();
+
+      if (window.PaystackPop && publicKey) {
+        const handler = window.PaystackPop.setup({
+          key: publicKey,
+          email: user.email,
+          amount: Math.round((amount_ngn || campaign.amount_usd * 1500) * 100),
+          currency: 'NGN',
+          ref: reference,
+          callback: async (response) => {
+            try {
+              const verifyRes = await api.post(`/advertisements/${campaign.id}/verify-payment`, {
+                payment_reference: response?.reference || reference
+              });
+              if (verifyRes.data?.verified) {
+                setMyAds((prev) =>
+                  prev.map((c) => (c.id === campaign.id ? { ...c, payment_status: 'PAID' } : c))
+                );
+                setAdActionMessage(`Payment confirmed for ${campaign.campaign_code}.`);
+              }
+            } catch (err) {
+              setAdActionMessage(err.response?.data?.message || 'Payment verification pending.');
+            } finally {
+              setPayingAdId(null);
+            }
+          },
+          onClose: () => {
+            setPayingAdId(null);
+          }
+        });
+        handler.openIframe();
+      } else if (authorization_url) {
+        window.open(authorization_url, '_blank', 'noopener,noreferrer');
+        setAdActionMessage(`Complete checkout in the opened tab, then refresh to verify ${campaign.campaign_code}.`);
+        setPayingAdId(null);
+      } else {
+        setAdActionMessage('Paystack checkout is unavailable right now. Use Invoice instead.');
+        setPayingAdId(null);
+      }
+    } catch (err) {
+      setAdActionMessage(err.message || 'Unable to initialize Paystack checkout.');
+      setPayingAdId(null);
+    }
+  };
 
   const handleSendReminder = (refEmail, refName) => {
     setRemindedReferees((prev) => ({ ...prev, [refEmail]: true }));
@@ -474,53 +555,87 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
             <p className="text-xs text-slate-500 mt-0.5">
               Review status, scheduled window, impressions, clicks, and CTR for your booked campaigns.
             </p>
+            {adActionMessage && (
+              <p className="mt-2 text-xs font-semibold text-brand-700">{adActionMessage}</p>
+            )}
           </div>
 
           <div className="space-y-3">
-            {myAds.map((campaign) => (
-              <div
-                key={campaign.id}
-                className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-slate-500">{campaign.campaign_code}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-200 text-slate-800">
-                      {campaign.currently_serving ? 'Live Now' : campaign.status}
-                    </span>
-                    <span className="text-[11px] text-slate-500">
-                      {campaign.placement} · {campaign.pricing_tier} (x{campaign.duration_units})
-                    </span>
+            {myAds.map((campaign) => {
+              const statusBadge = getCampaignDisplayStatus(campaign);
+              return (
+                <div
+                  key={campaign.id}
+                  className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-slate-500">{campaign.campaign_code}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${statusBadge.cls}`}>
+                        {statusBadge.label}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          campaign.payment_status === 'PAID'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        }`}
+                      >
+                        {campaign.payment_status === 'PAID' ? 'Paid' : `Pending ($${campaign.amount_usd})`}
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        {campaign.placement} · {campaign.pricing_tier} (x{campaign.duration_units})
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-slate-900 text-sm">{campaign.headline}</h4>
+                    {campaign.expires_at && (
+                      <p className="text-[11px] text-slate-500">
+                        {campaign.pricing_tier === 'HOURLY' &&
+                        campaign.daily_start_hour !== null &&
+                        campaign.daily_end_hour !== null
+                          ? `Window: ${String(campaign.daily_start_hour).padStart(2, '0')}:00–${String(campaign.daily_end_hour).padStart(2, '0')} UTC · `
+                          : ''}
+                        Active until {new Date(campaign.expires_at).toLocaleDateString('en-GB')}
+                      </p>
+                    )}
+                    {campaign.payment_status !== 'PAID' && campaign.status !== 'REJECTED' && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                        <button
+                          type="button"
+                          disabled={payingAdId === campaign.id}
+                          onClick={() => handlePayCampaign(campaign)}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition disabled:opacity-50"
+                        >
+                          {payingAdId === campaign.id ? 'Opening Checkout...' : `Pay $${campaign.amount_usd} Online`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceAd(campaign)}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-[11px] transition"
+                        >
+                          Pro-Forma Invoice
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <h4 className="font-bold text-slate-900 text-sm">{campaign.headline}</h4>
-                  {campaign.expires_at && (
-                    <p className="text-[11px] text-slate-500">
-                      {campaign.pricing_tier === 'HOURLY' &&
-                      campaign.daily_start_hour !== null &&
-                      campaign.daily_end_hour !== null
-                        ? `Window: ${String(campaign.daily_start_hour).padStart(2, '0')}:00–${String(campaign.daily_end_hour).padStart(2, '0')} UTC · `
-                        : ''}
-                      Active until {new Date(campaign.expires_at).toLocaleDateString('en-GB')}
-                    </p>
-                  )}
-                </div>
 
-                <div className="flex items-center gap-4 shrink-0 text-center">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Impressions</span>
-                    <span className="font-black text-slate-900">{campaign.impressions_count.toLocaleString()}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Clicks</span>
-                    <span className="font-black text-slate-900">{campaign.clicks_count.toLocaleString()}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">CTR</span>
-                    <span className="font-black text-brand-700">{campaign.ctr_percent}%</span>
+                  <div className="flex items-center gap-4 shrink-0 text-center">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Impressions</span>
+                      <span className="font-black text-slate-900">{campaign.impressions_count.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Clicks</span>
+                      <span className="font-black text-slate-900">{campaign.clicks_count.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">CTR</span>
+                      <span className="font-black text-brand-700">{campaign.ctr_percent}%</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -538,6 +653,18 @@ export default function UserDashboardPage({ setActiveTab, setSelectedAwardId }) 
           profile={user.profile}
           userEmail={user.email}
           onClose={() => setSelectedDossierApp(null)}
+        />
+      )}
+
+      {invoiceAd && (
+        <ProFormaInvoiceModal
+          onClose={() => setInvoiceAd(null)}
+          initialTier={invoiceAd.pricing_tier}
+          initialUnits={invoiceAd.duration_units}
+          initialCompany={invoiceAd.business_name}
+          initialContact={user.profile ? `${user.profile.first_name} ${user.profile.surname}` : user.email}
+          initialEmail={user.email}
+          initialInvoiceNo={invoiceAd.campaign_code ? `INV-${invoiceAd.campaign_code}` : undefined}
         />
       )}
     </div>

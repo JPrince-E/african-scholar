@@ -406,10 +406,24 @@ export default function AdminAdvertisementsPage() {
                         )}
                         {isApproved && (
                           <span className={`px-3 py-1 rounded-full font-black text-[10px] uppercase tracking-wider flex items-center space-x-1 shadow-sm ${
-                            ad.is_active ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-300'
+                            ad.currently_serving
+                              ? 'bg-emerald-500 text-white'
+                              : ad.is_expired
+                              ? 'bg-slate-600 text-slate-100'
+                              : ad.is_active
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-slate-700 text-slate-300'
                           }`}>
                             <CheckCircle2 className="w-3 h-3" />
-                            <span>{ad.is_active ? '● LIVE ON USER PORTAL' : 'PAUSED'}</span>
+                            <span>
+                              {ad.currently_serving
+                                ? '● LIVE NOW'
+                                : ad.is_expired
+                                ? 'COMPLETED / EXPIRED'
+                                : ad.is_active
+                                ? 'SCHEDULED'
+                                : 'PAUSED'}
+                            </span>
                           </span>
                         )}
                         {isRejected && (

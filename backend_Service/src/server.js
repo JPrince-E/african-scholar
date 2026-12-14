@@ -25,7 +25,7 @@ const advertisementRoutes = require('./routes/advertisementRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const seoRoutes = require('./routes/seoRoutes');
 const contactRoutes = require('./routes/contactRoutes');
-const { ensureAdvertisementSchema } = require('./controllers/advertisementController');
+const { ensureAdvertisementSchema, runAdLifecycleAutomation } = require('./controllers/advertisementController');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -78,7 +78,12 @@ app.use(cors({
   credentials: true
 }));
 
-app.use(express.json({ limit: '50mb' }));
+app.use(express.json({
+  limit: '50mb',
+  verify: (req, res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Track Prometheus HTTP metrics for Grafana dashboards
@@ -182,6 +187,17 @@ const startServer = async () => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Pan-African Scholars API running on http://0.0.0.0:${PORT}`);
     });
+
+    // Automated post-approval ad lifecycle sweeper (expires ended campaigns every 5 minutes)
+    runAdLifecycleAutomation().catch(() => {});
+    const adLifecycleTimer = setInterval(() => {
+      runAdLifecycleAutomation().catch((err) => {
+        console.warn('Scheduled ad lifecycle sweep warning:', err.message);
+      });
+    }, 5 * 60 * 1000);
+    if (typeof adLifecycleTimer.unref === 'function') {
+      adLifecycleTimer.unref();
+    }
   } catch (error) {
     console.error('❌ Failed to start backend server:', error);
     process.exit(1);

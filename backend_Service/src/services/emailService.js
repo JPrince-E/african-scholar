@@ -368,6 +368,119 @@ exports.sendAdvertisementConfirmationEmail = async ({
   });
 };
 
+exports.sendAdvertisementApprovedEmail = async ({
+  contactEmail,
+  contactName,
+  businessName,
+  headline,
+  campaignCode,
+  placement,
+  pricingTier,
+  startsAt,
+  expiresAt,
+  dailyStartHour,
+  dailyEndHour
+}) => {
+  const scheduleText =
+    pricingTier === 'HOURLY' && dailyStartHour !== null && dailyEndHour !== null
+      ? `${String(dailyStartHour).padStart(2, '0')}:00–${String(dailyEndHour).padStart(2, '0')} UTC (${new Date(startsAt).toUTCString().slice(0, 16)})`
+      : `${new Date(startsAt).toLocaleDateString('en-GB')} to ${new Date(expiresAt).toLocaleDateString('en-GB')}`;
+
+  const html = emailLayout({
+    heading: 'Advertisement Campaign Approved',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(contactName || businessName)},</p>
+      <p>Your advertisement campaign <strong>${escapeHtml(campaignCode || '')}</strong> for <strong>${escapeHtml(businessName)}</strong> has been approved and automated for live rotation.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 18px 0; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc;">
+        <tr>
+          <td style="padding: 14px 18px; font-size: 13px;">
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Headline:</span> <strong style="color: #0f172a;">${escapeHtml(headline)}</strong></div>
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Placement:</span> <strong style="color: #0f172a;">${escapeHtml(placement)} (${escapeHtml(pricingTier)})</strong></div>
+            <div><span style="color: #64748b;">Active Schedule:</span> <strong style="color: #0f172a;">${escapeHtml(scheduleText)}</strong></div>
+          </td>
+        </tr>
+      </table>
+      ${ctaButton('View Campaign Analytics', `${PUBLIC_SITE_URL}/dashboard`)}
+    `
+  });
+
+  return sendMail({
+    to: contactEmail,
+    subject: `Campaign Approved (${campaignCode || businessName}): ${headline}`,
+    html
+  });
+};
+
+exports.sendAdvertisementRejectedEmail = async ({
+  contactEmail,
+  contactName,
+  businessName,
+  headline,
+  campaignCode,
+  adminNotes
+}) => {
+  const html = emailLayout({
+    heading: 'Advertisement Review Update',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(contactName || businessName)},</p>
+      <p>Your advertisement submission <strong>${escapeHtml(campaignCode || '')}</strong> (<strong>${escapeHtml(headline)}</strong>) could not be approved in its current form.</p>
+      ${
+        adminNotes
+          ? `<div style="margin: 18px 0; padding: 14px 16px; border-left: 3px solid #c93800; background-color: #f8fafc;">
+               <div style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">Editorial Notes</div>
+               <div style="font-size: 13px; color: #1e293b;">${escapeHtml(adminNotes)}</div>
+             </div>`
+          : ''
+      }
+      <p>Please reply to this email or contact support if you would like to update your creative and resubmit.</p>
+    `
+  });
+
+  return sendMail({
+    to: contactEmail,
+    subject: `Campaign Update (${campaignCode || businessName})`,
+    html
+  });
+};
+
+exports.sendAdvertisementExpiredEmail = async ({
+  contactEmail,
+  contactName,
+  businessName,
+  headline,
+  campaignCode,
+  impressionsCount,
+  clicksCount
+}) => {
+  const impressions = Number(impressionsCount || 0);
+  const clicks = Number(clicksCount || 0);
+  const ctr = impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : '0.00';
+
+  const html = emailLayout({
+    heading: 'Campaign Completed — Performance Summary',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(contactName || businessName)},</p>
+      <p>Your scheduled advertisement campaign <strong>${escapeHtml(campaignCode || '')}</strong> (<strong>${escapeHtml(headline)}</strong>) has completed its run and was automatically concluded.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 18px 0; border: 1px solid #e2e8f0; border-radius: 8px; background-color: #f8fafc;">
+        <tr>
+          <td style="padding: 14px 18px; font-size: 13px;">
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Total Impressions:</span> <strong style="color: #0f172a;">${impressions.toLocaleString()}</strong></div>
+            <div style="margin-bottom: 6px;"><span style="color: #64748b;">Total Clicks:</span> <strong style="color: #0f172a;">${clicks.toLocaleString()}</strong></div>
+            <div><span style="color: #64748b;">Click-Through Rate (CTR):</span> <strong style="color: #0f172a;">${ctr}%</strong></div>
+          </td>
+        </tr>
+      </table>
+      ${ctaButton('Book Another Campaign', `${PUBLIC_SITE_URL}/#advertisements-section`)}
+    `
+  });
+
+  return sendMail({
+    to: contactEmail,
+    subject: `Campaign Summary (${campaignCode || businessName}): ${impressions.toLocaleString()} views`,
+    html
+  });
+};
+
 exports.sendContactInquiryEmail = async ({ name, email, category, subject, message }) => {
   const supportInbox = (process.env.SUPPORT_INBOX_EMAIL || DEFAULT_REPLY_TO).trim();
   const safeCategory = category || 'General Inquiry';

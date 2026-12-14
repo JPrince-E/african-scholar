@@ -1,12 +1,40 @@
 const path = require('path');
+const jwt = require('jsonwebtoken');
 const { DataTypes, Op } = require('sequelize');
-const { Advertisement, sequelize } = require('../models');
+const { Advertisement, User, sequelize } = require('../models');
 const emailService = require('../services/emailService');
+const { createUserNotification } = require('./notificationController');
+const { verifyPaystackReference } = require('./paymentController');
 const { AD_PLANS, USD_TO_NGN_RATE, VALID_PLACEMENTS, calculateAdQuote, computeScheduleWindow } = require('../config/adPlans');
 
-const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
-
 const formatCampaignCode = (id) => `PAS-AD-${String(id).padStart(4, '0')}`;
+
+const extractOptionalUserId = (req) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027');
+    return decoded?.id || null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const resolveUserIdForAd = async (ad) => {
+  if (ad?.user_id) return ad.user_id;
+  const email = String(ad?.contact_email || '').trim().toLowerCase();
+  if (!email) return null;
+  const user = await User.findOne({ where: { email }, attributes: ['id'] }).catch(() => null);
+  return user?.id || null;
+};
+
+const normalizeTargetUrl = (raw) => {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+};
 
 const isCurrentlyWithinSchedule = (ad, now = new Date()) => {
   if (ad.starts_at && new Date(ad.starts_at) > now) return false;
@@ -27,29 +55,73 @@ const isCurrentlyWithinSchedule = (ad, now = new Date()) => {
   return true;
 };
 
-const verifyPaystackSettlement = async (reference) => {
+const verifyAdPaymentSettlement = async (reference, expectedAmountUsd, excludeAdId = null) => {
   if (!reference || reference.startsWith('INVOICE_') || reference.startsWith('PENDING_')) {
     return 'PENDING';
   }
-  if (!PAYSTACK_SECRET_KEY) {
+  const existingPaid = await Advertisement.findOne({
+    where: {
+      payment_reference: reference,
+      payment_status: 'PAID',
+      ...(excludeAdId ? { id: { [Op.ne]: excludeAdId } } : {})
+    },
+    attributes: ['id']
+  });
+  if (existingPaid) {
     return 'PENDING';
   }
+  const verification = await verifyPaystackReference(reference, { expectedAmountUsd });
+  return verification.verified ? 'PAID' : 'PENDING';
+};
+
+/**
+ * Automated post-approval lifecycle sweeper:
+ * Deactivates expired campaigns and dispatches completion summaries.
+ */
+exports.runAdLifecycleAutomation = async () => {
   try {
-    const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-        'Content-Type': 'application/json'
+    const now = new Date();
+    const expiredAds = await Advertisement.findAll({
+      where: {
+        status: 'APPROVED',
+        is_active: true,
+        expires_at: { [Op.lte]: now }
       }
     });
-    const data = await response.json();
-    if (data.status && data.data && data.data.status === 'success') {
-      return 'PAID';
+
+    for (const ad of expiredAds) {
+      await ad.update({ is_active: false });
+      const code = ad.campaign_code || formatCampaignCode(ad.id);
+
+      emailService
+        .sendAdvertisementExpiredEmail({
+          contactEmail: ad.contact_email,
+          contactName: ad.contact_name,
+          businessName: ad.business_name,
+          headline: ad.headline,
+          campaignCode: code,
+          impressionsCount: ad.impressions_count,
+          clicksCount: ad.clicks_count
+        })
+        .catch((err) => console.warn('Ad expiration email warning:', err.message));
+
+      const targetUserId = await resolveUserIdForAd(ad);
+      if (targetUserId) {
+        createUserNotification({
+          userId: targetUserId,
+          title: `Campaign ${code} Completed`,
+          message: `"${ad.headline}" has finished its scheduled run with ${(ad.impressions_count || 0).toLocaleString()} impressions and ${(ad.clicks_count || 0).toLocaleString()} clicks.`,
+          type: 'SPONSOR',
+          link: '/dashboard'
+        }).catch(() => {});
+      }
     }
-  } catch (err) {
-    console.warn('Paystack verification failed for ad submission:', err.message);
+
+    return expiredAds.length;
+  } catch (error) {
+    console.warn('Ad lifecycle automation warning:', error.message);
+    return 0;
   }
-  return 'PENDING';
 };
 
 // Idempotent schema guard because server.js runs sequelize.sync({ alter: false })
@@ -188,8 +260,8 @@ exports.applyForAd = async (req, res) => {
       dailyEndHour: daily_end_hour
     });
 
-    const verifiedPaymentStatus = await verifyPaystackSettlement(payment_reference);
-    const userId = req.user?.id || null;
+    const verifiedPaymentStatus = await verifyAdPaymentSettlement(payment_reference, quote.amountUsd);
+    const userId = req.user?.id || extractOptionalUserId(req);
 
     const ad = await Advertisement.create({
       user_id: userId,
@@ -200,7 +272,7 @@ exports.applyForAd = async (req, res) => {
       headline: String(headline).trim(),
       description: description ? String(description).trim() : null,
       banner_image_url: String(banner_image_url).trim(),
-      target_url: target_url ? String(target_url).trim() : null,
+      target_url: normalizeTargetUrl(target_url),
       placement: safePlacement,
       pricing_tier: quote.pricingTier,
       duration_units: quote.durationUnits,
@@ -347,10 +419,45 @@ exports.getMyAds = async (req, res) => {
 exports.recordClick = async (req, res) => {
   try {
     const ad = await Advertisement.findByPk(req.params.id);
-    if (ad && ad.status === 'APPROVED' && ad.is_active) {
+    if (ad && ad.status === 'APPROVED' && ad.is_active && isCurrentlyWithinSchedule(ad)) {
       await ad.increment('clicks_count');
     }
     return res.json({ success: true });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Public/User: Verify & reconcile Paystack payment for an existing campaign
+exports.verifyAdPayment = async (req, res) => {
+  try {
+    const ad = await Advertisement.findByPk(req.params.id);
+    if (!ad) {
+      return res.status(404).json({ success: false, message: 'Campaign not found.' });
+    }
+    if (ad.payment_status === 'PAID') {
+      return res.json({ success: true, verified: true, payment_status: 'PAID', advertisement: ad });
+    }
+
+    const reference = String(req.body?.payment_reference || ad.payment_reference || '').trim();
+    const status = await verifyAdPaymentSettlement(reference, ad.amount_usd, ad.id);
+    if (status === 'PAID') {
+      await ad.update({ payment_status: 'PAID', payment_reference: reference });
+      return res.json({
+        success: true,
+        verified: true,
+        payment_status: 'PAID',
+        message: 'Payment verified and recorded.',
+        advertisement: ad
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      verified: false,
+      payment_status: ad.payment_status,
+      message: 'Payment has not settled yet. Please complete Paystack checkout or wait for webhook confirmation.'
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -360,7 +467,7 @@ exports.recordClick = async (req, res) => {
 exports.recordImpression = async (req, res) => {
   try {
     const ad = await Advertisement.findByPk(req.params.id);
-    if (ad && ad.status === 'APPROVED' && ad.is_active) {
+    if (ad && ad.status === 'APPROVED' && ad.is_active && isCurrentlyWithinSchedule(ad)) {
       await ad.increment('impressions_count');
     }
     return res.json({ success: true });
@@ -369,9 +476,11 @@ exports.recordImpression = async (req, res) => {
   }
 };
 
-// Admin: Get all ads (priority tiers first among pending)
+// Admin: Get all ads (runs automated expiration sweep first; priority tiers first among pending)
 exports.getAllAdsAdmin = async (req, res) => {
   try {
+    await exports.runAdLifecycleAutomation();
+
     const { status } = req.query;
     const where = {};
     if (status) {
@@ -383,6 +492,7 @@ exports.getAllAdsAdmin = async (req, res) => {
       order: [['id', 'DESC']]
     });
 
+    const now = new Date();
     const priorityRank = (ad) => {
       if (ad.status === 'PENDING_REVIEW' && (ad.pricing_tier === 'YEARLY' || ad.pricing_tier === 'MONTHLY')) {
         return 0;
@@ -390,10 +500,17 @@ exports.getAllAdsAdmin = async (req, res) => {
       if (ad.status === 'PENDING_REVIEW') return 1;
       return 2;
     };
-    const sortedAds = [...ads].sort((a, b) => {
-      const pDiff = priorityRank(a) - priorityRank(b);
-      return pDiff !== 0 ? pDiff : b.id - a.id;
-    });
+    const sortedAds = [...ads]
+      .sort((a, b) => {
+        const pDiff = priorityRank(a) - priorityRank(b);
+        return pDiff !== 0 ? pDiff : b.id - a.id;
+      })
+      .map((ad) => {
+        const json = ad.toJSON ? ad.toJSON() : { ...ad };
+        json.currently_serving = json.status === 'APPROVED' && json.is_active && isCurrentlyWithinSchedule(json, now);
+        json.is_expired = Boolean(json.status === 'APPROVED' && json.expires_at && new Date(json.expires_at) <= now);
+        return json;
+      });
 
     const [pendingCount, approvedCount, rejectedCount] = await Promise.all([
       Advertisement.count({ where: { status: 'PENDING_REVIEW' } }),
@@ -436,6 +553,7 @@ exports.approveAdAdmin = async (req, res) => {
     });
     const { startsAt, expiresAt } = computeScheduleWindow(quote);
 
+    const campaignCode = ad.campaign_code || formatCampaignCode(ad.id);
     await ad.update({
       status: 'APPROVED',
       is_active: true,
@@ -443,7 +561,7 @@ exports.approveAdAdmin = async (req, res) => {
       starts_at: startsAt,
       expires_at: expiresAt,
       payment_status: mark_paid ? 'PAID' : ad.payment_status,
-      campaign_code: ad.campaign_code || formatCampaignCode(ad.id),
+      campaign_code: campaignCode,
       admin_notes: admin_notes || 'Approved for continental display.'
     });
 
@@ -451,6 +569,35 @@ exports.approveAdAdmin = async (req, res) => {
       ad.pricing_tier === 'HOURLY' && ad.daily_start_hour !== null && ad.daily_end_hour !== null
         ? `scheduled for ${String(ad.daily_start_hour).padStart(2, '0')}:00–${String(ad.daily_end_hour).padStart(2, '0')} UTC on ${startsAt.toISOString().split('T')[0]}`
         : `live until ${expiresAt.toISOString().split('T')[0]}`;
+
+    emailService
+      .sendAdvertisementApprovedEmail({
+        contactEmail: ad.contact_email,
+        contactName: ad.contact_name,
+        businessName: ad.business_name,
+        headline: ad.headline,
+        campaignCode,
+        placement: ad.placement,
+        pricingTier: ad.pricing_tier,
+        startsAt,
+        expiresAt,
+        dailyStartHour: ad.daily_start_hour,
+        dailyEndHour: ad.daily_end_hour
+      })
+      .catch((err) => console.warn('Ad approval email warning:', err.message));
+
+    resolveUserIdForAd(ad)
+      .then((targetUserId) => {
+        if (!targetUserId) return null;
+        return createUserNotification({
+          userId: targetUserId,
+          title: `Campaign ${campaignCode} Approved`,
+          message: `Your advertisement "${ad.headline}" has been approved and is ${windowNote}.`,
+          type: 'SPONSOR',
+          link: '/dashboard'
+        });
+      })
+      .catch(() => {});
 
     return res.json({
       success: true,
@@ -474,11 +621,37 @@ exports.rejectAdAdmin = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Advertisement not found.' });
     }
 
+    const notes = admin_notes || 'Does not meet current academic advertising standards.';
     await ad.update({
       status: 'REJECTED',
       is_active: false,
-      admin_notes: admin_notes || 'Does not meet current academic advertising standards.'
+      admin_notes: notes
     });
+
+    const campaignCode = ad.campaign_code || formatCampaignCode(ad.id);
+    emailService
+      .sendAdvertisementRejectedEmail({
+        contactEmail: ad.contact_email,
+        contactName: ad.contact_name,
+        businessName: ad.business_name,
+        headline: ad.headline,
+        campaignCode,
+        adminNotes: notes
+      })
+      .catch((err) => console.warn('Ad rejection email warning:', err.message));
+
+    resolveUserIdForAd(ad)
+      .then((targetUserId) => {
+        if (!targetUserId) return null;
+        return createUserNotification({
+          userId: targetUserId,
+          title: `Campaign ${campaignCode} Update`,
+          message: `Your advertisement "${ad.headline}" was not approved. Reason: ${notes}`,
+          type: 'SPONSOR',
+          link: '/dashboard'
+        });
+      })
+      .catch(() => {});
 
     return res.json({
       success: true,
