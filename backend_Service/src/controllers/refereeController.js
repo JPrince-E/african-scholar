@@ -26,6 +26,11 @@ exports.inviteReferee = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Nomination application not found.' });
     }
 
+    const isPrivileged = ['SUPER_ADMIN', 'REVIEWER'].includes(req.user?.role);
+    if (!isPrivileged && application.user_id !== req.user?.id) {
+      return res.status(403).json({ success: false, message: 'Forbidden. You do not own this application.' });
+    }
+
     // Generate secure random token
     const token = crypto.randomBytes(24).toString('hex');
 
@@ -194,9 +199,24 @@ exports.submitEndorsement = async (req, res) => {
 exports.getApplicationReferees = async (req, res) => {
   try {
     const { applicationId } = req.params;
+    const application = await AwardApplication.findByPk(applicationId, { attributes: ['id', 'user_id'] });
+    if (!application) {
+      return res.status(404).json({ success: false, message: 'Application not found.' });
+    }
+
+    const isPrivileged = ['SUPER_ADMIN', 'REVIEWER'].includes(req.user?.role);
+    if (!isPrivileged && application.user_id !== req.user?.id) {
+      return res.status(403).json({ success: false, message: 'Forbidden. You do not own this application.' });
+    }
+
+    const attrs = ['id', 'referee_name', 'referee_email', 'referee_institution', 'referee_title', 'status', 'submitted_at', 'createdAt'];
+    if (isPrivileged) {
+      attrs.push('token');
+    }
+
     const referees = await RefereeEndorsement.findAll({
       where: { application_id: applicationId },
-      attributes: ['id', 'referee_name', 'referee_email', 'referee_institution', 'referee_title', 'status', 'token', 'submitted_at', 'createdAt']
+      attributes: attrs
     });
 
     res.json({ success: true, referees });

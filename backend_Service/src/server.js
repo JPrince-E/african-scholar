@@ -31,6 +31,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 // Baseline HTTP security headers across API and SEO responses
 app.use((req, res, next) => {
@@ -55,25 +56,41 @@ app.use(compression({ threshold: 1024 }));
 
 // CORS setup supporting both user and admin portals and subdomains
 const allowedOrigins = [
+  'https://www.panafricanscholars.com',
+  'https://panafricanscholars.com',
+  'https://admin.panafricanscholars.com',
   'http://localhost:3000',
   'http://localhost:3001',
   'http://admin.localhost:3001',
   'http://127.0.0.1:3000',
   'http://127.0.0.1:3001',
+  process.env.CANONICAL_SITE_URL,
   process.env.USER_CLIENT_URL,
   process.env.ADMIN_CLIENT_URL,
   process.env.ADMIN_SUBDOMAIN_URL,
   process.env.CLIENT_URL
 ].filter(Boolean);
 
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true; // Non-browser tools, curl, server-to-server webhooks
+  if (allowedOrigins.some((allowed) => origin === allowed || origin.startsWith(`${allowed}/`))) {
+    return true;
+  }
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+    return true;
+  }
+  if (/^https:\/\/african-scholar[a-z0-9-]*\.vercel\.app$/i.test(origin)) {
+    return true;
+  }
+  return false;
+};
+
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps, curl, postman)
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.some(allowed => origin === allowed || origin.startsWith(allowed)) || origin.includes('localhost')) {
+    if (isAllowedOrigin(origin)) {
       return callback(null, true);
     }
-    return callback(null, true); // Permissive fallback
+    return callback(null, false);
   },
   credentials: true
 }));
@@ -89,8 +106,16 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 // Track Prometheus HTTP metrics for Grafana dashboards
 app.use(metricsMiddleware);
 
-// Static uploads folder fallback
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Static uploads folder fallback (hardened against inline script execution)
+app.use(
+  '/uploads',
+  (req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    next();
+  },
+  express.static(path.join(__dirname, '../uploads'))
+);
 
 // Prometheus metrics endpoint for Grafana / Grafana Cloud Alloy
 app.get('/metrics', metricsHandler);

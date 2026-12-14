@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { sequelize, User, ScholarProfile } = require('../models');
 const emailService = require('../services/emailService');
+const { getJwtSecret } = require('../config/jwt');
 const { formatProfile, clearDirectoryCache } = require('./profileController');
 const {
   getSafeUserAvatarAttr,
@@ -18,7 +19,7 @@ const VALID_MARITAL = ['Single', 'Married'];
 const generateToken = (user) => {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
-    process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027',
+    getJwtSecret(),
     { expiresIn: '30d' }
   );
 };
@@ -314,7 +315,7 @@ exports.forgotPassword = async (req, res) => {
     });
 
     if (user) {
-      const jwtBase = process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027';
+      const jwtBase = getJwtSecret();
       const resetSecret = `${jwtBase}:${user.password_hash}`;
       const resetToken = jwt.sign(
         { purpose: 'password_reset', id: user.id, email: user.email },
@@ -363,7 +364,7 @@ exports.resetPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid or expired reset link.' });
     }
 
-    const jwtBase = process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027';
+    const jwtBase = getJwtSecret();
     const resetSecret = `${jwtBase}:${user.password_hash}`;
 
     let verified;

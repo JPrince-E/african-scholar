@@ -3,6 +3,15 @@ const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const cloudinary = require('../config/cloudinary');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+
+const ALLOWED_MIME_TO_EXT = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'application/pdf': '.pdf'
+};
 
 let storage;
 
@@ -23,12 +32,23 @@ try {
   }
   storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, uploadDir),
-    filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname}`)
+    filename: (req, file, cb) => {
+      const safeExt = ALLOWED_MIME_TO_EXT[file.mimetype] || '';
+      cb(null, `${Date.now()}-${crypto.randomUUID()}${safeExt}`);
+    }
   });
 }
 
+const fileFilter = (req, file, cb) => {
+  if (!ALLOWED_MIME_TO_EXT[file.mimetype]) {
+    return cb(new Error('Unsupported file type. Allowed formats: JPG, PNG, WebP, and PDF.'));
+  }
+  return cb(null, true);
+};
+
 const upload = multer({
   storage: storage,
+  fileFilter,
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 

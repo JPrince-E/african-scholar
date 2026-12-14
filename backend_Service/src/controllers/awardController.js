@@ -2,6 +2,7 @@ const { Award, AwardApplication, ScholarProfile, User, RefereeEndorsement } = re
 const emailService = require('../services/emailService');
 const { createUserNotification } = require('./notificationController');
 const { buildCertificateCode, buildVerificationDigest } = require('../utils/certificateAuth');
+const { verifyPaystackReference } = require('./paymentController');
 
 const safeParseJson = (val, fallback) => {
   if (val === null || val === undefined) return fallback;
@@ -122,6 +123,29 @@ exports.applyForAward = async (req, res) => {
           is_first_year: false,
           fee_amount_usd: 1.00,
           message: 'Your complimentary 1-year award application window has elapsed. An administrative verification fee of $1 USD is required to submit this nomination.'
+        });
+      }
+
+      const duplicateRef = await AwardApplication.findOne({
+        where: { payment_reference, payment_status: 'PAID' },
+        attributes: ['id']
+      });
+      if (duplicateRef) {
+        return res.status(402).json({
+          success: false,
+          requires_payment: true,
+          message: 'This payment reference has already been used for another nomination.'
+        });
+      }
+
+      const verification = await verifyPaystackReference(payment_reference, { expectedAmountUsd: 1.0 });
+      if (!verification.verified) {
+        return res.status(402).json({
+          success: false,
+          requires_payment: true,
+          is_first_year: false,
+          fee_amount_usd: 1.00,
+          message: verification.message || 'Payment verification failed. Please complete the $1 USD verification fee.'
         });
       }
     }

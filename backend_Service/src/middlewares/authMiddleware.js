@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
+const { getJwtSecret } = require('../config/jwt');
 
 const authMiddleware = async (req, res, next) => {
   try {
@@ -9,7 +10,7 @@ const authMiddleware = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027');
+    const decoded = jwt.verify(token, getJwtSecret());
 
     // Keep auth verification lightweight: handlers only need identity/role, not profile joins or large avatars
     const user = await User.findByPk(decoded.id, {

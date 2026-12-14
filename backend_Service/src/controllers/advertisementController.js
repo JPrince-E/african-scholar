@@ -5,6 +5,7 @@ const { Advertisement, User, sequelize } = require('../models');
 const emailService = require('../services/emailService');
 const { createUserNotification } = require('./notificationController');
 const { verifyPaystackReference } = require('./paymentController');
+const { getJwtSecret } = require('../config/jwt');
 const { AD_PLANS, USD_TO_NGN_RATE, VALID_PLACEMENTS, calculateAdQuote, computeScheduleWindow } = require('../config/adPlans');
 
 const formatCampaignCode = (id) => `PAS-AD-${String(id).padStart(4, '0')}`;
@@ -14,7 +15,7 @@ const extractOptionalUserId = (req) => {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'super_secret_jwt_key_african_scholar_2027');
+    const decoded = jwt.verify(token, getJwtSecret());
     return decoded?.id || null;
   } catch (_) {
     return null;

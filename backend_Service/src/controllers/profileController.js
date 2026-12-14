@@ -73,26 +73,59 @@ const formatProfile = (profile) => {
 
 exports.formatProfile = formatProfile;
 
+const ALLOWED_PROFILE_FIELDS = [
+  'title',
+  'highest_degree',
+  'first_name',
+  'initials',
+  'surname',
+  'gender',
+  'marital_status',
+  'official_email',
+  'secondary_email',
+  'phone',
+  'nationality',
+  'hobbies',
+  'bio',
+  'university_name',
+  'campus',
+  'city',
+  'country',
+  'discipline',
+  'research_focus',
+  'past_positions',
+  'present_positions',
+  'mentees_count',
+  'postdocs_count',
+  'phd_count',
+  'msc_count',
+  'honours_count',
+  'conferences_count',
+  'publications_count',
+  'citations_count',
+  'google_h_index',
+  'google_i10_index',
+  'awards_count',
+  'grants_count',
+  'patents_count',
+  'community_impact_activities'
+];
+
 // Create or update the logged in scholar's profile
 exports.upsertProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const profileData = { ...req.body, user_id: userId };
-
-    // Enforce default fee_paid = true for promo year if not specified
-    if (profileData.fee_paid === undefined) {
-      profileData.fee_paid = true;
+    const profileData = { user_id: userId };
+    for (const field of ALLOWED_PROFILE_FIELDS) {
+      if (req.body[field] !== undefined) {
+        profileData[field] = req.body[field];
+      }
     }
 
     let profile = await ScholarProfile.findOne({ where: { user_id: userId } });
     const isNewRegistration = !profile;
 
     if (profile) {
-      // PREVENT RESETTING TRIAL:
-      // When updating an existing profile, trial dates must NEVER be overwritten or pushed forward
-      delete profileData.trial_started_at;
-      delete profileData.trial_expires_at;
-
       // If existing profile was missing trial dates, seed from created_at
       if (!profile.trial_started_at) {
         const start = profile.created_at || new Date();
@@ -105,6 +138,7 @@ exports.upsertProfile = async (req, res) => {
       // BRAND NEW REGISTRATION:
       // Start 1-Year Free Trial counting from this registration moment
       const now = new Date();
+      profileData.fee_paid = true;
       profileData.trial_started_at = now;
       profileData.trial_expires_at = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
       profile = await ScholarProfile.create(profileData);
