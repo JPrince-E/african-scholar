@@ -34,6 +34,8 @@ const INITIAL_REGISTER_STATE = {
 
 export default function AuthModal({ setActiveTab }) {
   const { authModalOpen, authMode, closeAuth, login, register, openAuth } = useAuth();
+  const [accountType, setAccountType] = useState('SCHOLAR');
+  const [organizationName, setOrganizationName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -64,11 +66,12 @@ export default function AuthModal({ setActiveTab }) {
     setForgotSuccess('');
     setShowPassword(false);
     setShowConfirmPassword(false);
+    setAccountType('SCHOLAR');
   }, [authMode, authModalOpen]);
 
   // Fetch university suggestions when country changes in register mode
   useEffect(() => {
-    if (!authModalOpen || authMode !== 'register' || !profileFields.country) return;
+    if (!authModalOpen || authMode !== 'register' || accountType !== 'SCHOLAR' || !profileFields.country) return;
     let isMounted = true;
     setLoadingUniversities(true);
     fetchUniversitiesByCountry(profileFields.country)
@@ -84,7 +87,7 @@ export default function AuthModal({ setActiveTab }) {
     return () => {
       isMounted = false;
     };
-  }, [authModalOpen, authMode, profileFields.country]);
+  }, [authModalOpen, authMode, accountType, profileFields.country]);
 
   if (!authModalOpen) return null;
 
@@ -96,6 +99,8 @@ export default function AuthModal({ setActiveTab }) {
   };
 
   const resetForm = () => {
+    setAccountType('SCHOLAR');
+    setOrganizationName('');
     setEmail('');
     setPassword('');
     setConfirmPassword('');
@@ -144,16 +149,15 @@ export default function AuthModal({ setActiveTab }) {
         closeAuth();
         resetForm();
       } else {
-        await register({
-          email,
-          password,
-          ...profileFields
-        });
-        trackEvent('sign_up', { method: 'email' });
+        const payload = accountType === 'PARTNER'
+          ? { email, password, account_type: 'PARTNER', organization_name: organizationName }
+          : { email, password, account_type: 'SCHOLAR', ...profileFields };
+        await register(payload);
+        trackEvent('sign_up', { method: 'email', account_type: accountType });
         closeAuth();
         resetForm();
         if (setActiveTab) {
-          setActiveTab('register_scholar');
+          setActiveTab(accountType === 'PARTNER' ? 'dashboard' : 'register_scholar');
         }
       }
     } catch (err) {
@@ -172,7 +176,7 @@ export default function AuthModal({ setActiveTab }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
       <div
         className={`relative w-full ${
-          isRegister ? 'max-w-2xl' : 'max-w-md'
+          isRegister && accountType === 'SCHOLAR' ? 'max-w-2xl' : 'max-w-md'
         } max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-100 my-auto transition-all`}
       >
         {/* Header decoration */}
@@ -203,8 +207,10 @@ export default function AuthModal({ setActiveTab }) {
             {forgotMode
               ? 'Enter your email address to receive a password reset link'
               : isRegister
-              ? 'Create your verified faculty account, then complete your research & citation metrics'
-              : 'Access your academic profile & nomination portfolio'}
+              ? accountType === 'PARTNER'
+                ? 'Create a Partner account to book and manage advertisement campaigns'
+                : 'Create your verified faculty account, then complete your research & citation metrics'
+              : 'Access your academic profile, nominations, or partner campaigns'}
           </p>
         </div>
 
@@ -269,6 +275,55 @@ export default function AuthModal({ setActiveTab }) {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountType('SCHOLAR');
+                    setError('');
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition ${
+                    accountType === 'SCHOLAR'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Scholar / Faculty
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountType('PARTNER');
+                    setError('');
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition ${
+                    accountType === 'PARTNER'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Partner / Advertiser
+                </button>
+              </div>
+            )}
+            {isRegister && accountType === 'PARTNER' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                  Organization / Brand Name (Optional)
+                </label>
+                <div className="relative">
+                  <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    type="text"
+                    value={organizationName}
+                    onChange={(e) => setOrganizationName(e.target.value)}
+                    placeholder="e.g. Horizon Grants / University Press"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                  />
+                </div>
+              </div>
+            )}
+            {isRegister && accountType === 'SCHOLAR' && (
               <>
                 {/* Academic Identity */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -570,8 +625,10 @@ export default function AuthModal({ setActiveTab }) {
                 {loading
                   ? 'Processing...'
                   : isRegister
-                  ? 'Create Scholar Account & Continue'
-                  : 'Sign In to Profile'}
+                  ? accountType === 'PARTNER'
+                    ? 'Create Partner Account'
+                    : 'Create Scholar Account & Continue'
+                  : 'Sign In'}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>

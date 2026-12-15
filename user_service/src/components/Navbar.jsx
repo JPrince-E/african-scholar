@@ -133,23 +133,25 @@ export default function Navbar({ activeTab, setActiveTab }) {
                           }`}
                         >
                           <LayoutDashboard className="w-4 h-4 text-coral-500" />
-                          <span>My Dashboard & Nominations</span>
+                          <span>{user.role === 'PARTNER' ? 'Partner Campaigns' : 'My Dashboard & Nominations'}</span>
                         </button>
 
-                        <button
-                          onClick={() => {
-                            setActiveTab('register_scholar');
-                            setProfileDropdownOpen(false);
-                          }}
-                          className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
-                            activeTab === 'register_scholar'
-                              ? 'bg-coral-50 text-coral-700 font-bold'
-                              : 'text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <Settings className="w-4 h-4 text-slate-400" />
-                          <span>Update Profile Metrics</span>
-                        </button>
+                        {user.role !== 'PARTNER' && (
+                          <button
+                            onClick={() => {
+                              setActiveTab('register_scholar');
+                              setProfileDropdownOpen(false);
+                            }}
+                            className={`w-full flex items-center space-x-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                              activeTab === 'register_scholar'
+                                ? 'bg-coral-50 text-coral-700 font-bold'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <Settings className="w-4 h-4 text-slate-400" />
+                            <span>Update Profile Metrics</span>
+                          </button>
+                        )}
                       </div>
 
                       {/* Log Out Button */}

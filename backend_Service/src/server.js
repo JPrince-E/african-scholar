@@ -194,6 +194,11 @@ const startServer = async () => {
 
     // Ensure high-speed ranking & directory filter indexes exist without blocking boot
     const dialect = sequelize.getDialect();
+    if (dialect === 'postgres') {
+      await sequelize.query(`ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS 'PARTNER'`).catch((err) => {
+        console.warn('Role enum setup notice:', err.message);
+      });
+    }
     if (dialect === 'postgres' || dialect === 'sqlite') {
       const indexSqls = [
         'CREATE INDEX IF NOT EXISTS idx_scholar_profiles_citations ON scholar_profiles (citations_count DESC)',

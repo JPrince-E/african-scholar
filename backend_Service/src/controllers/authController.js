@@ -30,6 +30,8 @@ exports.register = async (req, res) => {
       email,
       password,
       role,
+      account_type,
+      organization_name,
       title,
       highest_degree,
       first_name,
@@ -65,20 +67,22 @@ exports.register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
-    // Force public self-registration role to SCHOLAR
-    const userRole = 'SCHOLAR';
+    // Allow public self-registration as SCHOLAR (default) or PARTNER (advertisers/sponsors)
+    const requestedType = String(account_type || role || 'SCHOLAR').trim().toUpperCase();
+    const userRole = requestedType === 'PARTNER' ? 'PARTNER' : 'SCHOLAR';
 
-    const hasProfileDetails = Boolean(
-      userRole === 'SCHOLAR' &&
-      typeof first_name === 'string' && first_name.trim() &&
-      typeof surname === 'string' && surname.trim()
-    );
-
-    if (hasProfileDetails) {
-      if (!university_name || !university_name.trim() || !country || !country.trim() || !city || !city.trim() || !discipline || !discipline.trim()) {
+    if (userRole === 'SCHOLAR') {
+      if (
+        !first_name || !String(first_name).trim() ||
+        !surname || !String(surname).trim() ||
+        !university_name || !String(university_name).trim() ||
+        !country || !String(country).trim() ||
+        !city || !String(city).trim() ||
+        !discipline || !String(discipline).trim()
+      ) {
         return res.status(400).json({
           success: false,
-          message: 'Please provide your university, country, city, and academic discipline.'
+          message: 'Scholar registration requires your first name, surname, university, country, city, and academic discipline.'
         });
       }
     }
@@ -93,7 +97,7 @@ exports.register = async (req, res) => {
       }, { transaction: t });
 
       let createdProfile = null;
-      if (hasProfileDetails) {
+      if (userRole === 'SCHOLAR') {
         const now = new Date();
         createdProfile = await ScholarProfile.create({
           user_id: createdUser.id,
@@ -126,10 +130,13 @@ exports.register = async (req, res) => {
     }
 
     // Send welcome email asynchronously
+    const welcomeName = profile
+      ? `${profile.first_name} ${profile.surname}`
+      : (organization_name && String(organization_name).trim()) || user.email.split('@')[0];
     emailService.sendWelcomeEmail({
       email: user.email,
-      name: profile ? `${profile.first_name} ${profile.surname}` : user.email.split('@')[0],
-      title: profile ? profile.title : 'Scholar'
+      name: welcomeName,
+      title: profile ? profile.title : (userRole === 'PARTNER' ? 'Partner' : 'Scholar')
     }).catch(e => console.error('Failed to send welcome email:', e.message));
 
     const token = generateToken(user);

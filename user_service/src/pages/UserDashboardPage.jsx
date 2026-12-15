@@ -108,8 +108,9 @@ export default function UserDashboardPage({ setActiveTab }) {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
+        const isPartner = user.role === 'PARTNER';
         const [appRes, adRes] = await Promise.allSettled([
-          api.get('/awards/user/my-applications'),
+          isPartner ? Promise.resolve({ data: { success: true, applications: [] } }) : api.get('/awards/user/my-applications'),
           api.get('/advertisements/mine')
         ]);
         if (appRes.status === 'fulfilled' && appRes.value.data?.success) {
@@ -148,6 +149,7 @@ export default function UserDashboardPage({ setActiveTab }) {
   }
 
   const profile = user.profile;
+  const isPartner = user.role === 'PARTNER';
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -198,31 +200,51 @@ export default function UserDashboardPage({ setActiveTab }) {
           />
           <div className="space-y-1">
             <p className="text-xs font-semibold text-slate-600">
-              {profile ? `${profile.title} (${profile.highest_degree})` : 'Scholar'} · <span className="text-emerald-700">Verified Faculty</span>
+              {isPartner
+                ? 'Partner / Advertiser'
+                : profile
+                ? `${profile.title} (${profile.highest_degree})`
+                : 'Scholar'}{' '}
+              · <span className="text-emerald-700">{isPartner ? 'Campaign Account' : 'Verified Faculty'}</span>
             </p>
             <h1 className="text-2xl font-black text-slate-900">
               {profile ? `${profile.first_name} ${profile.surname}` : user.email}
             </h1>
             <p className="text-xs text-slate-500">
-              {profile ? `${profile.university_name}, ${profile.country}` : 'University not yet configured'}
+              {isPartner
+                ? 'Manage your advertisement placements, payments, and performance'
+                : profile
+                ? `${profile.university_name}, ${profile.country}`
+                : 'University not yet configured'}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={() => setActiveTab('register_scholar')}
-            className="px-5 py-2.5 rounded-xl bg-azure-50 hover:bg-azure-100 text-azure-700 font-bold text-xs border border-azure-200/80 transition"
-          >
-            Edit Profile
-          </button>
-          <button
-            onClick={() => setActiveTab('awards')}
-            className="px-5 py-2.5 rounded-xl btn-coral font-bold text-xs shadow-md transition flex items-center space-x-1.5"
-          >
-            <Award className="w-4 h-4" />
-            <span>Apply For Award</span>
-          </button>
+          {isPartner ? (
+            <button
+              onClick={() => setActiveTab('landing')}
+              className="px-5 py-2.5 rounded-xl btn-coral font-bold text-xs shadow-md transition flex items-center space-x-1.5"
+            >
+              <span>Book New Campaign</span>
+            </button>
+          ) : (
+            <>
+              <button
+                onClick={() => setActiveTab('register_scholar')}
+                className="px-5 py-2.5 rounded-xl bg-azure-50 hover:bg-azure-100 text-azure-700 font-bold text-xs border border-azure-200/80 transition"
+              >
+                Edit Profile
+              </button>
+              <button
+                onClick={() => setActiveTab('awards')}
+                className="px-5 py-2.5 rounded-xl btn-coral font-bold text-xs shadow-md transition flex items-center space-x-1.5"
+              >
+                <Award className="w-4 h-4" />
+                <span>Apply For Award</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -344,7 +366,8 @@ export default function UserDashboardPage({ setActiveTab }) {
         <BannerCarousel />
       </div>
 
-      {/* Submitted Applications History */}
+      {/* Submitted Applications History (Scholars only) */}
+      {!isPartner && (
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-soft-xl space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
@@ -546,9 +569,10 @@ export default function UserDashboardPage({ setActiveTab }) {
           </div>
         )}
       </div>
+      )}
 
-      {/* Advertiser Campaign Analytics (shown only when user has booked campaigns) */}
-      {myAds.length > 0 && (
+      {/* Advertiser Campaign Analytics (always shown for Partner accounts, or when Scholar has campaigns) */}
+      {(isPartner || myAds.length > 0) && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-soft-xl space-y-5">
           <div className="border-b border-slate-100 pb-4">
             <h2 className="text-xl font-black text-slate-900">My Ad Campaigns</h2>
@@ -560,6 +584,20 @@ export default function UserDashboardPage({ setActiveTab }) {
             )}
           </div>
 
+          {myAds.length === 0 ? (
+            <div className="text-center py-10 space-y-3">
+              <p className="text-sm font-bold text-slate-700">No Campaigns Booked Yet</p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Promote your university, grant, conference, or product across the Pan-African Scholars network.
+              </p>
+              <button
+                onClick={() => setActiveTab('landing')}
+                className="px-5 py-2.5 rounded-xl btn-coral font-bold text-xs shadow-md transition"
+              >
+                Explore Ad Placements
+              </button>
+            </div>
+          ) : (
           <div className="space-y-3">
             {myAds.map((campaign) => {
               const statusBadge = getCampaignDisplayStatus(campaign);
@@ -637,6 +675,7 @@ export default function UserDashboardPage({ setActiveTab }) {
               );
             })}
           </div>
+          )}
         </div>
       )}
 

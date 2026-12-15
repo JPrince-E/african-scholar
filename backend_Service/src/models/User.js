@@ -20,7 +20,7 @@ const User = sequelize.define('User', {
     allowNull: false
   },
   role: {
-    type: DataTypes.ENUM('SUPER_ADMIN', 'REVIEWER', 'SCHOLAR'),
+    type: DataTypes.ENUM('SUPER_ADMIN', 'REVIEWER', 'SCHOLAR', 'PARTNER'),
     defaultValue: 'SCHOLAR'
   },
   avatar_url: {
