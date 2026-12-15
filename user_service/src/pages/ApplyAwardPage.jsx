@@ -128,7 +128,11 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
       item_name: selectedAward?.title || 'Award Application'
     });
     try {
-      const email = user?.email || 'scholar@africanscholar.org';
+      const email = user?.email;
+      if (!email) {
+        throw new Error('Please sign in with a valid email before paying.');
+      }
+
       const initRes = await api.post('/payments/initialize', {
         email,
         amount: 1.00,
@@ -140,10 +144,15 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
         }
       });
 
+      if (!initRes.data?.success) {
+        throw new Error(initRes.data?.message || 'Unable to initialize Paystack checkout.');
+      }
+
       await ensurePaystackLoaded();
 
-      if (initRes.data && initRes.data.success && window.PaystackPop && initRes.data.publicKey) {
-        const { reference, publicKey, amount_ngn } = initRes.data;
+      const { reference, publicKey, amount_ngn, authorization_url } = initRes.data;
+
+      if (window.PaystackPop && publicKey) {
         const handler = window.PaystackPop.setup({
           key: publicKey,
           email,
@@ -163,17 +172,21 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
         handler.openIframe();
         return;
       }
-    } catch (err) {
-      console.warn('Live Paystack init error, falling back to simulated authorization:', err.message);
-    }
 
-    // Fallback simulation
-    setTimeout(() => {
-      const generatedRef = `PAYSTACK-APP-${Date.now()}`;
-      setPaymentReference(generatedRef);
+      if (authorization_url) {
+        window.open(authorization_url, '_blank', 'noopener,noreferrer');
+        setError('Complete your payment in the opened Paystack window, then return here.');
+        setPaying(false);
+        return;
+      }
+
+      throw new Error('Paystack checkout could not be opened. Please disable any script blocker and retry.');
+    } catch (err) {
+      console.error('Paystack initialization failed:', err);
+      setError(err.response?.data?.message || err.message || 'Unable to initialize Paystack checkout. Please try again.');
       setPaying(false);
       setPaymentModalOpen(false);
-    }, 800);
+    }
   };
 
   const handleVerifyDoi = async () => {
