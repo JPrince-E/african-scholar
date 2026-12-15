@@ -55,7 +55,7 @@ export default function AdminNotificationsPage() {
       });
 
       if (res.data.success) {
-        setSuccessMsg('Notification successfully broadcasted to users!');
+        setSuccessMsg(res.data.message || 'Notification emailed to users!');
         setTitle('');
         setMessage('');
         setTargetUserId('');
@@ -107,7 +107,7 @@ export default function AdminNotificationsPage() {
             Notification Broadcasts
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Create and manage alerts displayed on scholar dashboards.
+            Send targeted or broadcast email notifications to registered scholars.
           </p>
         </div>
 

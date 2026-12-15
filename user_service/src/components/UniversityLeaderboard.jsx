@@ -1,14 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Trophy,
   Award,
   Building2,
-  Users,
   GraduationCap,
-  Globe2,
-  TrendingUp,
   X,
-  ShieldCheck,
   CheckCircle2
 } from 'lucide-react';
 
@@ -158,9 +153,9 @@ const TOP_10_AFRICAN_UNIVERSITIES = [
 ];
 
 const UniversityLeaderboard = () => {
-  const [leaderboard, setLeaderboard] = useState(TOP_10_AFRICAN_UNIVERSITIES);
+  const [leaderboard, setLeaderboard] = useState([]);
   const [filter, setFilter] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedUni, setSelectedUni] = useState(null);
 
   // Close modal on Escape key
@@ -179,11 +174,26 @@ const UniversityLeaderboard = () => {
       try {
         const res = await fetch(`${API_BASE_URL}/analytics/continental-stats`);
         const data = await res.json();
-        if (data.success && data.universityLeaderboard && data.universityLeaderboard.length > 0) {
-          setLeaderboard(data.universityLeaderboard);
+        if (data.success && Array.isArray(data.liveUniversities)) {
+          const ranked = [...data.liveUniversities]
+            .sort((a, b) => (b.totalCitations || 0) - (a.totalCitations || 0) || (b.totalScholars || 0) - (a.totalScholars || 0))
+            .slice(0, 15)
+            .map((u, idx) => ({
+              rank: idx + 1,
+              name: u.universityName,
+              country: u.country || 'Africa',
+              professorsCount: Number(u.professorsCount || 0),
+              doctoralCount: Number(u.doctorsCount || 0),
+              scholarsCount: Number(u.totalScholars || 0).toLocaleString(),
+              citationsEvaluated: Number(u.totalCitations || 0).toLocaleString(),
+              publicationsCount: Number(u.totalPublications || 0).toLocaleString(),
+              avgHIndex: u.avgHIndex ?? 0,
+              topDiscipline: u.topDiscipline || 'Multidisciplinary'
+            }));
+          setLeaderboard(ranked);
         }
       } catch (err) {
-        console.error('Leaderboard fetch error, using top 10 verified data:', err);
+        console.error('Leaderboard fetch error:', err);
       } finally {
         setLoading(false);
       }
@@ -247,58 +257,68 @@ const UniversityLeaderboard = () => {
             <tr className="bg-slate-800/80 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider border-b border-slate-700">
               <th className="py-4 px-4 text-center w-16">Rank</th>
               <th className="py-4 px-5">Institution & Country</th>
-              <th className="py-4 px-4 text-center">Laureates</th>
               <th className="py-4 px-4 text-center">Faculty</th>
-              <th className="py-4 px-4 text-center">Citations Evaluated</th>
-              <th className="py-4 px-5">Primary Discipline Strength</th>
-              <th className="py-4 px-4 text-right">Impact Score</th>
+              <th className="py-4 px-4 text-center">Publications</th>
+              <th className="py-4 px-4 text-center">Citations</th>
+              <th className="py-4 px-5">Primary Discipline</th>
+              <th className="py-4 px-4 text-right">Avg H-Index</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-sm">
-            {filtered.map((item) => (
-              <tr 
-                key={item.rank} 
-                onClick={() => setSelectedUni(item)}
-                className="hover:bg-slate-800/60 transition group cursor-pointer"
-                title="Click to view university faculty profile"
-              >
-                <td className="py-4 px-4 text-center">
-                  {getMedal(item.rank)}
-                </td>
-                <td className="py-4 px-5">
-                  <div className="font-bold text-white group-hover:text-coral-400 transition">
-                    <span>{item.name}</span>
-                  </div>
-                  <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-300 uppercase tracking-wider">
-                      {item.countryCode || (item.country ? item.country.slice(0, 2).toUpperCase() : 'AF')}
-                    </span>
-                    <span>{item.country}</span>
-                  </div>
-                </td>
-                <td className="py-4 px-4 text-center">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                    <Award className="w-3 h-3 text-amber-400 mr-1" />
-                    <span>{item.laureatesCount}</span>
-                  </span>
-                </td>
-                <td className="py-4 px-4 text-center text-slate-300 font-mono text-xs">
-                  {item.scholarsCount}
-                </td>
-                <td className="py-4 px-4 text-center text-slate-300 font-mono text-xs">
-                  {item.citationsEvaluated}
-                </td>
-                <td className="py-4 px-5 text-xs text-slate-400">
-                  {item.topDiscipline}
-                </td>
-                <td className="py-4 px-4 text-right">
-                  <div className="text-base font-extrabold text-emerald-400 font-mono">
-                    {item.impactScore}
-                  </div>
-                  <div className="text-[10px] text-slate-500 uppercase">/ 100 Index</div>
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="py-10 text-center text-xs text-slate-400">
+                  Loading university rankings...
                 </td>
               </tr>
-            ))}
+            ) : filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-10 text-center text-xs text-slate-400">
+                  No matching institutions found in the registry yet.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((item) => (
+                <tr
+                  key={`${item.rank}-${item.name}`}
+                  onClick={() => setSelectedUni(item)}
+                  className="hover:bg-slate-800/60 transition group cursor-pointer"
+                  title="Click to view university faculty profile"
+                >
+                  <td className="py-4 px-4 text-center">
+                    {getMedal(item.rank)}
+                  </td>
+                  <td className="py-4 px-5">
+                    <div className="font-bold text-white group-hover:text-coral-400 transition">
+                      <span>{item.name}</span>
+                    </div>
+                    <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+                        {item.countryCode || (item.country ? item.country.slice(0, 2).toUpperCase() : 'AF')}
+                      </span>
+                      <span>{item.country}</span>
+                    </div>
+                  </td>
+                  <td className="py-4 px-4 text-center text-slate-300 font-mono text-xs">
+                    {item.scholarsCount}
+                  </td>
+                  <td className="py-4 px-4 text-center text-slate-300 font-mono text-xs">
+                    {item.publicationsCount}
+                  </td>
+                  <td className="py-4 px-4 text-center text-slate-300 font-mono text-xs">
+                    {item.citationsEvaluated}
+                  </td>
+                  <td className="py-4 px-5 text-xs text-slate-400">
+                    {item.topDiscipline}
+                  </td>
+                  <td className="py-4 px-4 text-right">
+                    <div className="text-base font-extrabold text-emerald-400 font-mono">
+                      {item.avgHIndex}
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -336,12 +356,12 @@ const UniversityLeaderboard = () => {
               {/* Impact Highlights */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Impact Index</span>
-                  <span className="text-xl font-black text-emerald-600">{selectedUni.impactScore}</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Avg H-Index</span>
+                  <span className="text-xl font-black text-emerald-600">{selectedUni.avgHIndex}</span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Laureates</span>
-                  <span className="text-xl font-black text-amber-600">{selectedUni.laureatesCount}</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Publications</span>
+                  <span className="text-xl font-black text-amber-600">{selectedUni.publicationsCount}</span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Faculty</span>
@@ -366,7 +386,7 @@ const UniversityLeaderboard = () => {
                     <div>
                       <span className="text-[10px] font-bold text-purple-700 uppercase block">Professorial Faculty</span>
                       <span className="text-lg font-black text-purple-950">
-                        {selectedUni.professorsCount ? selectedUni.professorsCount.toLocaleString() : '1,200+'} Chairs
+                        {selectedUni.professorsCount.toLocaleString()}
                       </span>
                       <span className="text-[11px] text-purple-600 block">Full & Associate Professors</span>
                     </div>
@@ -379,7 +399,7 @@ const UniversityLeaderboard = () => {
                     <div>
                       <span className="text-[10px] font-bold text-teal-700 uppercase block">Doctoral Scholars</span>
                       <span className="text-lg font-black text-teal-950">
-                        {selectedUni.doctoralCount ? selectedUni.doctoralCount.toLocaleString() : '2,800+'} Ph.D.
+                        {selectedUni.doctoralCount.toLocaleString()}
                       </span>
                       <span className="text-[11px] text-teal-600 block">Doctoral & Postdoc Fellows</span>
                     </div>

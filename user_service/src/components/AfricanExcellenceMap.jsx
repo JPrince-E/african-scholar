@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Globe2, Building2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Building2 } from 'lucide-react';
 import { AFRICAN_COUNTRIES } from '../utils/africanData';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://african-scholar-production.up.railway.app/api' : 'http://localhost:5000/api');
@@ -173,9 +173,32 @@ const AfricanExcellenceMap = () => {
 
   const [metricFilter, setMetricFilter] = useState('ALL'); // 'ALL' | 'PROFESSORS' | 'PHDS'
 
-  const countryData = { ...PAN_AFRICAN_COUNTRY_DATA, ...(stats?.countryStats || {}) };
+  const liveRegistry = stats?.liveRegistry || null;
+  const liveCountryMap = useMemo(() => {
+    const map = {};
+    (stats?.liveCountries || []).forEach((c) => {
+      if (c.country) map[c.country] = c;
+    });
+    return map;
+  }, [stats]);
+
   const countries = AFRICAN_COUNTRIES;
-  const activeCountry = countryData[selectedCountry] || PAN_AFRICAN_COUNTRY_DATA['Nigeria'];
+  const baseCountry = PAN_AFRICAN_COUNTRY_DATA[selectedCountry] || {};
+  const liveCountry = liveCountryMap[selectedCountry] || null;
+  const activeCountry = {
+    countryCode: baseCountry.countryCode || selectedCountry.slice(0, 2).toUpperCase(),
+    professors: (liveCountry?.professorsCount ?? 0).toLocaleString(),
+    phds: (liveCountry?.doctorsCount ?? 0).toLocaleString(),
+    scholars: (liveCountry?.totalScholars ?? 0).toLocaleString(),
+    universitiesCount: (liveCountry?.universitiesCount ?? 0).toLocaleString(),
+    totalCitations: (liveCountry?.totalCitations ?? 0).toLocaleString(),
+    flagship: liveCountry?.universities?.[0] || 'No registered institution yet'
+  };
+
+  const totalAllStr = loading ? '...' : (liveRegistry?.totalScholars ?? 0).toLocaleString();
+  const totalProfStr = loading ? '...' : (liveRegistry?.totalProfessors ?? 0).toLocaleString();
+  const totalDocStr = loading ? '...' : (liveRegistry?.totalDoctors ?? 0).toLocaleString();
+  const totalCountriesStr = loading ? '...' : (liveRegistry?.totalCountries ?? 0).toLocaleString();
 
   return (
     <div className="hero-solid-bg bg-dot-pattern border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
@@ -186,7 +209,7 @@ const AfricanExcellenceMap = () => {
             Continental Academic Footprint
           </h2>
           <p className="text-slate-400 text-sm sm:text-base mt-1.5">
-            Scholars and institutions mapped across all 54 African countries.
+            Live registered scholars and institutions mapped across all 54 African nations.
           </p>
         </div>
 
@@ -201,7 +224,7 @@ const AfricanExcellenceMap = () => {
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            All Scholars (1.5M+)
+            All Scholars ({totalAllStr})
           </button>
           <button
             type="button"
@@ -212,7 +235,7 @@ const AfricanExcellenceMap = () => {
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Professors (850k+)
+            Professors ({totalProfStr})
           </button>
           <button
             type="button"
@@ -223,7 +246,7 @@ const AfricanExcellenceMap = () => {
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Ph.D. Scholars (650k+)
+            Doctors / Ph.D. ({totalDocStr})
           </button>
         </div>
       </div>
@@ -231,20 +254,20 @@ const AfricanExcellenceMap = () => {
       {/* Metrics Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         <div className="bg-slate-800/70 border border-slate-700/60 rounded-2xl p-4 text-center">
-          <div className="text-2xl sm:text-3xl font-extrabold text-amber-400">54</div>
-          <div className="text-xs text-slate-400 font-medium mt-0.5">African Nations</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-amber-400">{totalCountriesStr}</div>
+          <div className="text-xs text-slate-400 font-medium mt-0.5">Active African Nations</div>
         </div>
         <div className={`bg-slate-800/70 border rounded-2xl p-4 text-center transition ${metricFilter === 'PROFESSORS' ? 'border-blue-400 bg-blue-950/40' : 'border-slate-700/60'}`}>
-          <div className="text-2xl sm:text-3xl font-extrabold text-blue-400">850k+</div>
-          <div className="text-xs text-slate-300 font-semibold mt-0.5">Professors Mapped</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-blue-400">{totalProfStr}</div>
+          <div className="text-xs text-slate-300 font-semibold mt-0.5">Professors Registered</div>
         </div>
         <div className={`bg-slate-800/70 border rounded-2xl p-4 text-center transition ${metricFilter === 'PHDS' ? 'border-emerald-400 bg-emerald-950/40' : 'border-slate-700/60'}`}>
-          <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400">650k+</div>
-          <div className="text-xs text-slate-300 font-semibold mt-0.5">Ph.D. Scholars Mapped</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400">{totalDocStr}</div>
+          <div className="text-xs text-slate-300 font-semibold mt-0.5">Doctors (Ph.D.) Registered</div>
         </div>
         <div className="bg-slate-800/70 border border-slate-700/60 rounded-2xl p-4 text-center">
-          <div className="text-2xl sm:text-3xl font-extrabold text-purple-400">1.5M+</div>
-          <div className="text-xs text-slate-400 font-medium mt-0.5">Total Enrolled Scholars</div>
+          <div className="text-2xl sm:text-3xl font-extrabold text-purple-400">{totalAllStr}</div>
+          <div className="text-xs text-slate-400 font-medium mt-0.5">Total Registered Scholars</div>
         </div>
       </div>
 
@@ -258,7 +281,7 @@ const AfricanExcellenceMap = () => {
             </div>
             <div className="text-xs font-semibold text-amber-400 min-h-[18px]">
               {hoveredCountry
-                ? `${hoveredCountry} (${countryData[hoveredCountry]?.countryCode || ''})`
+                ? `${hoveredCountry} (${PAN_AFRICAN_COUNTRY_DATA[hoveredCountry]?.countryCode || ''}) · ${(liveCountryMap[hoveredCountry]?.totalScholars ?? 0).toLocaleString()} scholars`
                 : `Selected: ${selectedCountry}`}
             </div>
           </div>
@@ -302,11 +325,12 @@ const AfricanExcellenceMap = () => {
               const coords = COUNTRY_COORDS[countryName];
               if (!coords) return null;
               const { x, y } = projectPoint(coords[0], coords[1]);
-              const code = countryData[countryName]?.countryCode || countryName.slice(0, 2).toUpperCase();
+              const code = PAN_AFRICAN_COUNTRY_DATA[countryName]?.countryCode || countryName.slice(0, 2).toUpperCase();
+              const hasScholars = (liveCountryMap[countryName]?.totalScholars ?? 0) > 0;
               const isSelected = selectedCountry === countryName;
               const isHovered = hoveredCountry === countryName;
               const radius = isSelected ? 11 : isHovered ? 8.5 : 5.5;
-              const fill = isSelected ? '#f59e0b' : isHovered ? '#38bdf8' : '#3b82f6';
+              const fill = isSelected ? '#f59e0b' : isHovered ? '#38bdf8' : hasScholars ? '#10b981' : '#3b82f6';
 
               return (
                 <g
@@ -397,8 +421,8 @@ const AfricanExcellenceMap = () => {
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[10px] text-slate-500 font-bold uppercase">Honored Laureates</div>
-              <div className="text-xl font-extrabold text-amber-400">{activeCountry.laureates}</div>
+              <div className="text-[10px] text-slate-500 font-bold uppercase">Universities</div>
+              <div className="text-xl font-extrabold text-amber-400">{activeCountry.universitiesCount}</div>
             </div>
           </div>
 
@@ -429,8 +453,8 @@ const AfricanExcellenceMap = () => {
               <div className="text-base font-bold text-amber-300 mt-0.5">{activeCountry.scholars}</div>
             </div>
             <div className="bg-slate-800/40 border border-slate-700/50 rounded-xl p-3">
-              <div className="text-[10px] text-slate-400 uppercase font-semibold">Evaluated Dossiers</div>
-              <div className="text-base font-bold text-white mt-0.5">{activeCountry.applications}</div>
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Total Citations</div>
+              <div className="text-base font-bold text-white mt-0.5">{activeCountry.totalCitations}</div>
             </div>
           </div>
 
@@ -456,7 +480,7 @@ const AfricanExcellenceMap = () => {
             >
               {countries.map((c) => (
                 <option key={c} value={c}>
-                  {c} ({countryData[c]?.countryCode || c.slice(0, 2).toUpperCase()})
+                  {c} ({PAN_AFRICAN_COUNTRY_DATA[c]?.countryCode || c.slice(0, 2).toUpperCase()})
                 </option>
               ))}
             </select>

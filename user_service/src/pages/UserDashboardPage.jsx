@@ -98,11 +98,19 @@ export default function UserDashboardPage({ setActiveTab }) {
     }
   };
 
-  const handleSendReminder = (refEmail, refName) => {
-    setRemindedReferees((prev) => ({ ...prev, [refEmail]: true }));
-    setTimeout(() => {
-      alert(`Automated reminder notification successfully dispatched to ${refName} (${refEmail}) from the Pan-African Scholars evaluation bot.`);
-    }, 200);
+  const handleSendReminder = async (applicationId, refEmail, refName) => {
+    const key = `${applicationId}:${refEmail}`;
+    setRemindedReferees((prev) => ({ ...prev, [key]: 'sending' }));
+    try {
+      await api.post(`/referees/application/${applicationId}/remind`, {
+        refereeEmail: refEmail,
+        refereeName: refName
+      });
+      setRemindedReferees((prev) => ({ ...prev, [key]: 'sent' }));
+    } catch (err) {
+      console.error('Failed to send referee reminder:', err);
+      setRemindedReferees((prev) => ({ ...prev, [key]: 'error' }));
+    }
   };
 
   useEffect(() => {
@@ -477,7 +485,9 @@ export default function UserDashboardPage({ setActiveTab }) {
                         );
                       }
                       return list.map((ref, idx) => {
-                        const isSent = remindedReferees[ref.email];
+                        const reminderState = remindedReferees[`${app.id}:${ref.email}`];
+                        const isSent = reminderState === 'sent';
+                        const isSending = reminderState === 'sending';
                         const isEndorsed = ref.status === 'Endorsed' || ref.status === 'SUBMITTED';
                         const statusLabel =
                           ref.status === 'SUBMITTED' || ref.status === 'Endorsed'
@@ -508,23 +518,27 @@ export default function UserDashboardPage({ setActiveTab }) {
                             {!isEndorsed && ref.email && (
                               <button
                                 type="button"
-                                onClick={() => handleSendReminder(ref.email, ref.name)}
-                                disabled={isSent}
+                                onClick={() => handleSendReminder(app.id, ref.email, ref.name)}
+                                disabled={isSent || isSending}
                                 className={`w-full py-1.5 px-2 rounded-lg text-[10px] font-bold transition flex items-center justify-center space-x-1 ${
                                   isSent
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : reminderState === 'error'
+                                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
                                     : 'bg-azure-50 hover:bg-azure-100 text-azure-700 border border-azure-200'
                                 }`}
                               >
                                 {isSent ? (
                                   <>
                                     <Check className="w-3 h-3 text-emerald-600" />
-                                    <span>Reminder Dispatched</span>
+                                    <span>Reminder Sent</span>
                                   </>
+                                ) : isSending ? (
+                                  <span>Sending...</span>
                                 ) : (
                                   <>
                                     <Send className="w-3 h-3" />
-                                    <span>Send One-Click Reminder</span>
+                                    <span>{reminderState === 'error' ? 'Retry Reminder' : 'Send Reminder'}</span>
                                   </>
                                 )}
                               </button>

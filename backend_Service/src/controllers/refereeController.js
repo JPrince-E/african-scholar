@@ -95,6 +95,93 @@ exports.inviteReferee = async (req, res) => {
   }
 };
 
+exports.remindReferee = async (req, res) => {
+  try {
+    const { applicationId } = req.params;
+    const { refereeEmail, refereeName } = req.body;
+    const cleanEmail = typeof refereeEmail === 'string' ? refereeEmail.trim().toLowerCase() : '';
+
+    if (!cleanEmail) {
+      return res.status(400).json({ success: false, message: 'Referee email is required.' });
+    }
+
+    const application = await AwardApplication.findByPk(applicationId, {
+      include: [
+        {
+          model: User,
+          as: 'applicant',
+          include: [{ model: ScholarProfile, as: 'profile' }]
+        },
+        { model: Award, as: 'award' }
+      ]
+    });
+
+    if (!application) {
+      return res.status(404).json({ success: false, message: 'Nomination application not found.' });
+    }
+
+    const isPrivileged = ['SUPER_ADMIN', 'REVIEWER'].includes(req.user?.role);
+    if (!isPrivileged && application.user_id !== req.user?.id) {
+      return res.status(403).json({ success: false, message: 'Forbidden. You do not own this application.' });
+    }
+
+    let endorsement = await RefereeEndorsement.findOne({
+      where: { application_id: application.id, referee_email: cleanEmail }
+    });
+
+    if (endorsement && endorsement.status === 'SUBMITTED') {
+      return res.status(400).json({ success: false, message: 'This referee has already submitted their endorsement.' });
+    }
+
+    if (!endorsement) {
+      const token = crypto.randomBytes(24).toString('hex');
+      endorsement = await RefereeEndorsement.create({
+        application_id: application.id,
+        scholar_user_id: application.user_id,
+        referee_name: (refereeName && refereeName.trim()) || cleanEmail,
+        referee_email: cleanEmail,
+        token,
+        status: 'INVITED'
+      });
+    }
+
+    const candidateProfile = application.applicant?.profile;
+    const candidateName = candidateProfile
+      ? `${candidateProfile.title || 'Prof.'} ${candidateProfile.first_name} ${candidateProfile.surname}`
+      : 'Pan-African Scholar Candidate';
+    const candidateInstitution =
+      candidateProfile?.university_name || candidateProfile?.primary_affiliation || 'African Academic Institution';
+    const awardTitle = application.award?.title || 'Pan-African Scholars Honors';
+    const rawBaseUrl = (
+      process.env.CANONICAL_SITE_URL ||
+      process.env.USER_CLIENT_URL ||
+      'https://www.panafricanscholars.com'
+    ).replace(/\/+$/, '');
+    const clientBaseUrl =
+      rawBaseUrl === 'https://panafricanscholars.com'
+        ? 'https://www.panafricanscholars.com'
+        : rawBaseUrl;
+    const endorsementUrl = `${clientBaseUrl}/endorse/${endorsement.token}`;
+
+    await emailService.sendRefereeInvitationEmail({
+      refereeEmail: endorsement.referee_email,
+      refereeName: endorsement.referee_name,
+      candidateName,
+      candidateInstitution,
+      awardTitle,
+      endorsementUrl
+    });
+
+    return res.json({
+      success: true,
+      message: `Reminder email sent to ${endorsement.referee_name} (${endorsement.referee_email}).`
+    });
+  } catch (error) {
+    console.error('Remind referee error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 exports.getEndorsementByToken = async (req, res) => {
   try {
     const { token } = req.params;
