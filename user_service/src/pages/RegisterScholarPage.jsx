@@ -297,6 +297,28 @@ export default function RegisterScholarPage({ setActiveTab }) {
     );
   }
 
+  if (user.role === 'PARTNER') {
+    return (
+      <div className="max-w-2xl mx-auto my-16 p-8 bg-white rounded-3xl border border-slate-200 shadow-soft-xl text-center space-y-5">
+        <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+          <BookOpen className="w-8 h-8" />
+        </div>
+        <div>
+          <h2 className="text-2xl font-extrabold text-slate-900">Partner / Advertiser Account</h2>
+          <p className="text-sm text-slate-600 mt-2 max-w-md mx-auto">
+            Partner accounts are dedicated to managing advertisement placements and sponsorships. To register a faculty profile in the Scholars Directory, please sign in with a Scholar account.
+          </p>
+        </div>
+        <button
+          onClick={() => setActiveTab('dashboard')}
+          className="px-6 py-3 rounded-xl btn-coral font-bold text-sm shadow-md transition"
+        >
+          Go to Partner Campaigns
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Step Tracker Header */}

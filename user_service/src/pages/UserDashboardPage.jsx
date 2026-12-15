@@ -151,6 +151,13 @@ export default function UserDashboardPage({ setActiveTab }) {
   const profile = user.profile;
   const isPartner = user.role === 'PARTNER';
 
+  const goToAdPlacements = () => {
+    setActiveTab('landing');
+    setTimeout(() => {
+      document.getElementById('advertisements-section')?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
+  };
+
   const getStatusBadge = (status) => {
     switch (status) {
       case 'SUBMITTED':
@@ -223,7 +230,7 @@ export default function UserDashboardPage({ setActiveTab }) {
         <div className="flex flex-wrap items-center gap-3">
           {isPartner ? (
             <button
-              onClick={() => setActiveTab('landing')}
+              onClick={goToAdPlacements}
               className="px-5 py-2.5 rounded-xl btn-coral font-bold text-xs shadow-md transition flex items-center space-x-1.5"
             >
               <span>Book New Campaign</span>
@@ -591,7 +598,7 @@ export default function UserDashboardPage({ setActiveTab }) {
                 Promote your university, grant, conference, or product across the Pan-African Scholars network.
               </p>
               <button
-                onClick={() => setActiveTab('landing')}
+                onClick={goToAdPlacements}
                 className="px-5 py-2.5 rounded-xl btn-coral font-bold text-xs shadow-md transition"
               >
                 Explore Ad Placements

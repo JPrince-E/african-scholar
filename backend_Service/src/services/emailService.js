@@ -177,11 +177,21 @@ const ctaButton = (href, label) => `
   </div>
 `;
 
-exports.sendWelcomeEmail = async ({ email, name, title }) => {
-  const greeting = title && name ? `${title} ${name}` : (name || 'Scholar');
+exports.sendWelcomeEmail = async ({ email, name, title, role = 'SCHOLAR' }) => {
+  const isPartner = role === 'PARTNER';
+  const greeting = isPartner
+    ? (name || 'Partner')
+    : (title && name ? `${title} ${name}` : (name || 'Scholar'));
   const html = emailLayout({
     heading: 'Welcome to Pan-African Scholars',
-    bodyHtml: `
+    bodyHtml: isPartner
+      ? `
+      <p style="margin-top: 0;">Dear ${escapeHtml(greeting)},</p>
+      <p>Your Partner &amp; Advertiser account on Pan-African Scholars is ready.</p>
+      <p>From your dashboard, you can book advertisement placements, download pro-forma invoices, and track campaign impressions and clicks.</p>
+      ${ctaButton(`${PUBLIC_SITE_URL}/dashboard`, 'Open Partner Dashboard')}
+    `
+      : `
       <p style="margin-top: 0;">Dear ${escapeHtml(greeting)},</p>
       <p>Your account on the Pan-African Scholars registry is ready.</p>
       <p>From your dashboard, you can update your academic metrics, link your publications, and submit award nominations.</p>

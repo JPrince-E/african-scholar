@@ -41,7 +41,8 @@ const { createUserNotification } = require('./notificationController');
 exports.getAnalytics = async (req, res) => {
   try {
     const totalProfessors = await ScholarProfile.count();
-    const totalUsers = await User.count();
+    const totalUsers = await User.count({ where: { role: 'SCHOLAR' } });
+    const totalPartners = await User.count({ where: { role: 'PARTNER' } });
     const totalApplications = await AwardApplication.count();
     const totalAwards = await Award.count();
 
@@ -106,6 +107,7 @@ exports.getAnalytics = async (req, res) => {
       analytics: {
         totalProfessors,
         totalUsers,
+        totalPartners,
         totalApplications,
         totalAwards,
         professorsByCountry,

@@ -136,7 +136,8 @@ exports.register = async (req, res) => {
     emailService.sendWelcomeEmail({
       email: user.email,
       name: welcomeName,
-      title: profile ? profile.title : (userRole === 'PARTNER' ? 'Partner' : 'Scholar')
+      title: profile ? profile.title : (userRole === 'PARTNER' ? 'Partner' : 'Scholar'),
+      role: userRole
     }).catch(e => console.error('Failed to send welcome email:', e.message));
 
     const token = generateToken(user);

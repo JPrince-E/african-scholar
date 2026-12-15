@@ -15,9 +15,9 @@ router.delete('/admin/:id', authMiddleware, roleGuard(['SUPER_ADMIN']), awardCon
 
 router.get('/:id', awardController.getAwardById);
 
-// Protected user application submissions
-router.get('/eligibility/check', authMiddleware, awardController.checkApplicationEligibility);
-router.post('/apply', authMiddleware, awardController.applyForAward);
-router.get('/user/my-applications', authMiddleware, awardController.getMyApplications);
+// Protected user application submissions (Scholars only)
+router.get('/eligibility/check', authMiddleware, roleGuard(['SCHOLAR', 'SUPER_ADMIN']), awardController.checkApplicationEligibility);
+router.post('/apply', authMiddleware, roleGuard(['SCHOLAR', 'SUPER_ADMIN']), awardController.applyForAward);
+router.get('/user/my-applications', authMiddleware, roleGuard(['SCHOLAR', 'SUPER_ADMIN']), awardController.getMyApplications);
 
 module.exports = router;

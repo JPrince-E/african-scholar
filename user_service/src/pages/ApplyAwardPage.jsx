@@ -439,6 +439,24 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
     );
   }
 
+  if (user.role === 'PARTNER') {
+    return (
+      <div className="max-w-xl mx-auto my-16 p-8 bg-white rounded-3xl border border-slate-200 shadow-soft-xl text-center space-y-4">
+        <Award className="w-12 h-12 text-amber-500 mx-auto" />
+        <h3 className="text-xl font-bold text-slate-900">Scholar Account Required</h3>
+        <p className="text-xs text-slate-500">
+          Partner / Advertiser accounts are for managing campaigns and sponsorships. Please sign in with a Scholar account to submit an Academic Award nomination.
+        </p>
+        <button
+          onClick={() => setActiveTab('dashboard')}
+          className="px-6 py-2.5 rounded-xl btn-coral text-white font-bold text-xs"
+        >
+          Go to Partner Campaigns
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header */}
