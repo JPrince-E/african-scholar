@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { LogOut, Menu, X, ChevronRight, LayoutDashboard, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import NotificationBell from './NotificationBell';
 
 export default function Navbar({ activeTab, setActiveTab }) {
   const { user, logout, openAuth } = useAuth();
@@ -15,31 +14,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
     { id: 'awards', label: 'Academic Awards' },
     { id: 'register_scholar', label: 'Profile Registration' },
   ];
-
-  const handleNotificationNavigate = (link) => {
-    if (!link) return;
-    if (link.startsWith('http://') || link.startsWith('https://')) {
-      window.open(link, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    const clean = link.replace(/^\/+/, '');
-    if (clean === 'awards/apply' || clean === 'apply' || clean === 'apply_award') {
-      setActiveTab('apply_award');
-    } else if (clean === 'awards') {
-      setActiveTab('awards');
-    } else if (clean === 'directory') {
-      setActiveTab('directory');
-    } else if (clean === 'register_scholar' || clean.includes('register')) {
-      setActiveTab('register_scholar');
-    } else if (clean === 'verify') {
-      setActiveTab('verify');
-    } else if (clean === 'dashboard') {
-      setActiveTab('dashboard');
-    } else {
-      window.history.pushState(null, '', link);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }
-  };
 
   // Close profile dropdown when clicking outside
   useEffect(() => {
@@ -101,12 +75,10 @@ export default function Navbar({ activeTab, setActiveTab }) {
             })}
           </div>
 
-          {/* User Auth Action & Notification Bell */}
+          {/* User Auth Action */}
           <div className="hidden md:flex items-center space-x-3">
             {user ? (
-              <>
-                <NotificationBell onNavigate={handleNotificationNavigate} />
-                <div className="relative" ref={profileDropdownRef}>
+              <div className="relative" ref={profileDropdownRef}>
                 {/* Profile Avatar Button (Icon/Picture only, no name) */}
                 <button
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
@@ -197,7 +169,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
                   </div>
                 )}
               </div>
-              </>
             ) : (
               <div className="flex items-center space-x-3">
                 <button
@@ -216,9 +187,8 @@ export default function Navbar({ activeTab, setActiveTab }) {
             )}
           </div>
 
-          {/* Mobile Notification Bell & menu button */}
+          {/* Mobile menu button */}
           <div className="md:hidden flex items-center space-x-1">
-            {user && <NotificationBell onNavigate={handleNotificationNavigate} />}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

@@ -526,3 +526,28 @@ exports.sendContactAcknowledgementEmail = async ({ name, email, subject }) => {
     html
   });
 };
+
+exports.sendNotificationEmail = async ({ to, name, title, message, link = '/dashboard' }) => {
+  if (!to || !title || !message) return { success: false, error: 'Missing recipient, title, or message' };
+
+  const targetUrl = /^https?:\/\//i.test(link)
+    ? link
+    : `${PUBLIC_SITE_URL}${link.startsWith('/') ? link : `/${link}`}`;
+
+  const html = emailLayout({
+    heading: title,
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(name || 'Scholar')},</p>
+      <div style="font-size: 14px; color: #1e293b; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0;">
+        ${escapeHtml(message)}
+      </div>
+      ${ctaButton('Open Pan-African Scholars', targetUrl)}
+    `
+  });
+
+  return sendMail({
+    to,
+    subject: `${title} — Pan-African Scholars`,
+    html
+  });
+};

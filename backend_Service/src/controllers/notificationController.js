@@ -1,12 +1,39 @@
-const { Notification, NotificationRead, User } = require('../models');
+const { Notification, NotificationRead, User, ScholarProfile } = require('../models');
 const { Op } = require('sequelize');
+const emailService = require('../services/emailService');
 
 const VALID_TYPES = ['SUBMISSION', 'REFEREE', 'REVIEW', 'AWARD', 'SPONSOR', 'INFO'];
 
-exports.createUserNotification = async ({ userId, title, message, type = 'INFO', link = '/dashboard' }) => {
+const formatUserName = (user) => {
+  if (user?.profile) {
+    return `${user.profile.title || ''} ${user.profile.first_name || ''} ${user.profile.surname || ''}`.trim() || user.email;
+  }
+  return user?.email || 'Scholar';
+};
+
+const dispatchNotificationEmailToUser = async (userId, { title, message, link }) => {
+  try {
+    const user = await User.findByPk(userId, {
+      attributes: ['id', 'email'],
+      include: [{ model: ScholarProfile, as: 'profile', attributes: ['title', 'first_name', 'surname'], required: false }]
+    });
+    if (!user?.email) return;
+    await emailService.sendNotificationEmail({
+      to: user.email,
+      name: formatUserName(user),
+      title,
+      message,
+      link
+    });
+  } catch (err) {
+    console.error('Failed emailing user notification:', err.message);
+  }
+};
+
+exports.createUserNotification = async ({ userId, title, message, type = 'INFO', link = '/dashboard', sendEmail = false }) => {
   try {
     if (!userId || !title || !message) return null;
-    return await Notification.create({
+    const created = await Notification.create({
       user_id: userId,
       title,
       message,
@@ -15,6 +42,10 @@ exports.createUserNotification = async ({ userId, title, message, type = 'INFO',
       is_read: false,
       read_by: []
     });
+    if (sendEmail) {
+      dispatchNotificationEmailToUser(userId, { title, message, link });
+    }
+    return created;
   } catch (err) {
     console.error('Failed creating user notification:', err.message);
     return null;
@@ -183,19 +214,63 @@ exports.createNotification = async (req, res) => {
       resolvedUserId = parsedId;
     }
 
+    const resolvedTitle = title.trim();
+    const resolvedMessage = message.trim();
+    const resolvedLink = link && link.trim() ? link.trim() : '/dashboard';
+
     const newNotification = await Notification.create({
       user_id: resolvedUserId,
-      title: title.trim(),
-      message: message.trim(),
+      title: resolvedTitle,
+      message: resolvedMessage,
       type: VALID_TYPES.includes(type) ? type : 'INFO',
-      link: link && link.trim() ? link.trim() : '/dashboard',
+      link: resolvedLink,
       is_read: false,
       read_by: []
     });
 
+    if (resolvedUserId) {
+      dispatchNotificationEmailToUser(resolvedUserId, {
+        title: resolvedTitle,
+        message: resolvedMessage,
+        link: resolvedLink
+      });
+    } else {
+      // Broadcast announcement: email registered scholars asynchronously in small batches
+      (async () => {
+        try {
+          const users = await User.findAll({
+            where: { role: 'SCHOLAR' },
+            attributes: ['id', 'email'],
+            include: [{ model: ScholarProfile, as: 'profile', attributes: ['title', 'first_name', 'surname'], required: false }]
+          });
+          const batchSize = 10;
+          for (let i = 0; i < users.length; i += batchSize) {
+            const batch = users.slice(i, i + batchSize);
+            await Promise.allSettled(
+              batch
+                .filter((u) => u.email)
+                .map((u) =>
+                  emailService.sendNotificationEmail({
+                    to: u.email,
+                    name: formatUserName(u),
+                    title: resolvedTitle,
+                    message: resolvedMessage,
+                    link: resolvedLink
+                  })
+                )
+            );
+          }
+        } catch (err) {
+          console.error('Broadcast notification email error:', err.message);
+        }
+      })();
+    }
+
     res.status(201).json({
       success: true,
-      message: 'Notification published.',
+      message: resolvedUserId
+        ? 'Notification published and emailed to the scholar.'
+        : 'Notification published and queued for email delivery.',
       notification: newNotification
     });
   } catch (error) {

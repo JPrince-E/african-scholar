@@ -1,6 +1,7 @@
 const crypto = require('crypto');
-const { RefereeEndorsement, AwardApplication, User, ScholarProfile, Award, Notification } = require('../models');
+const { RefereeEndorsement, AwardApplication, User, ScholarProfile, Award } = require('../models');
 const emailService = require('../services/emailService');
+const { createUserNotification } = require('./notificationController');
 
 exports.inviteReferee = async (req, res) => {
   try {
@@ -175,13 +176,14 @@ exports.submitEndorsement = async (req, res) => {
     endorsement.submitted_at = new Date();
     await endorsement.save();
 
-    // Create in-app notification for the applicant
-    Notification.create({
-      user_id: endorsement.scholar_user_id,
+    // Create notification and send email to the applicant
+    createUserNotification({
+      userId: endorsement.scholar_user_id,
       title: 'Peer Endorsement Received',
       message: `Your referee ${endorsement.referee_name} has submitted their confidential recommendation for your nomination dossier.`,
       type: 'REFEREE',
-      link: '/dashboard'
+      link: '/dashboard',
+      sendEmail: true
     }).catch(err => console.error('Notification creation failed:', err));
 
     return res.json({
