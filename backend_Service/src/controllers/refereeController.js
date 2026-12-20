@@ -32,6 +32,18 @@ exports.inviteReferee = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden. You do not own this application.' });
     }
 
+    const cleanRefereeEmail = refereeEmail.trim().toLowerCase();
+    const existingInvite = await RefereeEndorsement.findOne({
+      where: { application_id: application.id, referee_email: cleanRefereeEmail },
+      attributes: ['id', 'status']
+    });
+    if (existingInvite) {
+      return res.status(409).json({
+        success: false,
+        message: 'This referee has already been invited for this nomination.'
+      });
+    }
+
     // Generate secure random token
     const token = crypto.randomBytes(24).toString('hex');
 
@@ -39,7 +51,7 @@ exports.inviteReferee = async (req, res) => {
       application_id: application.id,
       scholar_user_id: application.user_id,
       referee_name: refereeName.trim(),
-      referee_email: refereeEmail.trim().toLowerCase(),
+      referee_email: cleanRefereeEmail,
       referee_institution: refereeInstitution ? refereeInstitution.trim() : null,
       referee_title: refereeTitle ? refereeTitle.trim() : null,
       token,
@@ -131,6 +143,19 @@ exports.remindReferee = async (req, res) => {
 
     if (endorsement && endorsement.status === 'SUBMITTED') {
       return res.status(400).json({ success: false, message: 'This referee has already submitted their endorsement.' });
+    }
+
+    const REMIND_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+    if (endorsement) {
+      const lastTouched = new Date(endorsement.updatedAt || endorsement.updated_at || endorsement.createdAt || endorsement.created_at || 0).getTime();
+      if (lastTouched > 0 && Date.now() - lastTouched < REMIND_COOLDOWN_MS) {
+        return res.status(429).json({
+          success: false,
+          message: 'A reminder was already sent to this referee within the last 24 hours.'
+        });
+      }
+      endorsement.changed('updatedAt', true);
+      await endorsement.save();
     }
 
     if (!endorsement) {
