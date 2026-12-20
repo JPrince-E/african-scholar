@@ -1,9 +1,16 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
 const { sequelize, User, ScholarProfile } = require('../models');
 const emailService = require('../services/emailService');
 const { getJwtSecret } = require('../config/jwt');
 const { formatProfile, clearDirectoryCache } = require('./profileController');
+const {
+  normalizeEmailForDedup,
+  normalizePhone,
+  hasRedeemedTrial,
+  recordTrialRedemption
+} = require('../utils/identityGuard');
 const {
   getSafeUserAvatarAttr,
   isDataImageAvatar,
@@ -64,12 +71,33 @@ exports.register = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User with this email already exists.' });
     }
 
+    // Detect email +alias / Gmail dot-trick duplicates
+    const dedupEmail = normalizeEmailForDedup(cleanEmail);
+    const domain = cleanEmail.split('@')[1] || '';
+    if (domain) {
+      const domainSuffix = domain === 'gmail.com' ? '%@gmail.com' : `%@${domain}`;
+      const sameDomainUsers = await User.findAll({
+        where: { email: { [Op.iLike]: domainSuffix } },
+        attributes: ['id', 'email'],
+        limit: 500
+      });
+      if (sameDomainUsers.some((u) => normalizeEmailForDedup(u.email) === dedupEmail)) {
+        return res.status(409).json({
+          success: false,
+          message: 'An account using an alias of this email address already exists. Please sign in instead.'
+        });
+      }
+    }
+
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
     // Allow public self-registration as SCHOLAR (default) or PARTNER (advertisers/sponsors)
     const requestedType = String(account_type || role || 'SCHOLAR').trim().toUpperCase();
     const userRole = requestedType === 'PARTNER' ? 'PARTNER' : 'SCHOLAR';
+
+    const cleanPhone = normalizePhone(phone);
+    let trialAlreadyUsed = false;
 
     if (userRole === 'SCHOLAR') {
       if (
@@ -85,6 +113,46 @@ exports.register = async (req, res) => {
           message: 'Scholar registration requires your first name, surname, university, country, city, and academic discipline.'
         });
       }
+
+      if (cleanPhone) {
+        const phoneMatch = await ScholarProfile.findOne({
+          where: { phone: cleanPhone },
+          attributes: ['id']
+        });
+        if (phoneMatch) {
+          return res.status(409).json({
+            success: false,
+            message: 'This phone number is already linked to an existing scholar account. Please sign in instead.'
+          });
+        }
+      }
+
+      const duplicateScholar = await ScholarProfile.findOne({
+        where: {
+          [Op.and]: [
+            sequelize.where(sequelize.fn('LOWER', sequelize.fn('TRIM', sequelize.col('first_name'))), first_name.trim().toLowerCase()),
+            sequelize.where(sequelize.fn('LOWER', sequelize.fn('TRIM', sequelize.col('surname'))), surname.trim().toLowerCase()),
+            sequelize.where(sequelize.fn('LOWER', sequelize.fn('TRIM', sequelize.col('university_name'))), university_name.trim().toLowerCase()),
+            sequelize.where(sequelize.fn('LOWER', sequelize.fn('TRIM', sequelize.col('country'))), country.trim().toLowerCase())
+          ]
+        },
+        attributes: ['id']
+      });
+      if (duplicateScholar) {
+        return res.status(409).json({
+          success: false,
+          message: 'A scholar profile with this full name and university already exists. Please sign in or contact support@panafricanscholars.com.'
+        });
+      }
+
+      trialAlreadyUsed = await hasRedeemedTrial({
+        email: cleanEmail,
+        phone: cleanPhone,
+        firstName: first_name,
+        surname,
+        universityName: university_name,
+        country
+      });
     }
 
     const { user, profile } = await sequelize.transaction(async (t) => {
@@ -109,21 +177,32 @@ exports.register = async (req, res) => {
           gender: VALID_GENDERS.includes(gender) ? gender : 'Male',
           marital_status: VALID_MARITAL.includes(marital_status) ? marital_status : 'Married',
           official_email: cleanEmail,
-          phone: phone && phone.trim() ? phone.trim() : null,
+          phone: cleanPhone || (phone && phone.trim() ? phone.trim() : null),
           nationality: (nationality || country).trim(),
           country: country.trim(),
           city: city.trim(),
           university_name: university_name.trim(),
           discipline: discipline.trim(),
-          fee_paid: true,
-          paystack_reference: 'PROMO-2027-WAIVED',
+          fee_paid: !trialAlreadyUsed,
+          paystack_reference: trialAlreadyUsed ? 'TRIAL-ALREADY-REDEEMED' : 'PROMO-2027-WAIVED',
           trial_started_at: now,
-          trial_expires_at: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000)
+          trial_expires_at: trialAlreadyUsed ? now : new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000)
         }, { transaction: t });
       }
 
       return { user: createdUser, profile: createdProfile };
     });
+
+    if (profile && !trialAlreadyUsed) {
+      await recordTrialRedemption({
+        email: cleanEmail,
+        phone: cleanPhone,
+        firstName: first_name,
+        surname,
+        universityName: university_name,
+        country
+      }, user.id);
+    }
 
     if (profile) {
       clearDirectoryCache();

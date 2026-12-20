@@ -1,5 +1,6 @@
 const { ScholarProfile, User, AwardApplication, Award, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const { normalizePhone } = require('../utils/identityGuard');
 const {
   toScholarSlug,
   toCountrySlug,
@@ -124,6 +125,44 @@ exports.upsertProfile = async (req, res) => {
 
     let profile = await ScholarProfile.findOne({ where: { user_id: userId } });
     const isNewRegistration = !profile;
+
+    if (profileData.phone) {
+      const normalizedPhone = normalizePhone(profileData.phone);
+      if (normalizedPhone) {
+        profileData.phone = normalizedPhone;
+        const phoneMatch = await ScholarProfile.findOne({
+          where: { phone: normalizedPhone, user_id: { [Op.ne]: userId } },
+          attributes: ['id']
+        });
+        if (phoneMatch) {
+          return res.status(409).json({
+            success: false,
+            message: 'This phone number is already registered to another scholar profile.'
+          });
+        }
+      }
+    }
+
+    if (profileData.secondary_email && String(profileData.secondary_email).trim()) {
+      const cleanSecondary = String(profileData.secondary_email).trim().toLowerCase();
+      profileData.secondary_email = cleanSecondary;
+      const secMatch = await ScholarProfile.findOne({
+        where: {
+          user_id: { [Op.ne]: userId },
+          [Op.or]: [
+            sequelize.where(sequelize.fn('LOWER', sequelize.col('official_email')), cleanSecondary),
+            sequelize.where(sequelize.fn('LOWER', sequelize.col('secondary_email')), cleanSecondary)
+          ]
+        },
+        attributes: ['id']
+      });
+      if (secMatch) {
+        return res.status(409).json({
+          success: false,
+          message: 'This secondary email is already associated with another scholar account.'
+        });
+      }
+    }
 
     if (profile) {
       // If existing profile was missing trial dates, seed from created_at

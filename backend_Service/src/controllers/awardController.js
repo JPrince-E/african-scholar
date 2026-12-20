@@ -106,12 +106,13 @@ exports.applyForAward = async (req, res) => {
       });
     }
 
-    // Requirement 15: Users registered > 1 year must pay $1 USD per application. First year is completely free.
+    // Requirement 15: Users registered > 1 year (or whose trial was previously redeemed) must pay $1 USD per application.
     const user = await User.findByPk(userId);
     const registeredAt = new Date(user?.createdAt || user?.created_at || (profile && profile.created_at) || Date.now());
     const now = new Date();
     const ONE_YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
-    const isFirstYear = (now.getTime() - registeredAt.getTime()) < ONE_YEAR_MS;
+    const trialNotExpired = profile?.trial_expires_at ? now < new Date(profile.trial_expires_at) : true;
+    const isFirstYear = trialNotExpired && (now.getTime() - registeredAt.getTime()) < ONE_YEAR_MS;
 
     const { payment_reference } = req.body;
 
@@ -196,7 +197,10 @@ exports.applyForAward = async (req, res) => {
 exports.checkApplicationEligibility = async (req, res) => {
   try {
     const userId = req.user.id;
-    const user = await User.findByPk(userId);
+    const [user, profile] = await Promise.all([
+      User.findByPk(userId),
+      ScholarProfile.findOne({ where: { user_id: userId }, attributes: ['trial_expires_at'] })
+    ]);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
@@ -204,8 +208,11 @@ exports.checkApplicationEligibility = async (req, res) => {
     const registeredAt = new Date(user.createdAt || user.created_at || Date.now());
     const now = new Date();
     const ONE_YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
-    const isFirstYear = (now.getTime() - registeredAt.getTime()) < ONE_YEAR_MS;
-    const oneYearAnniversary = new Date(registeredAt.getTime() + ONE_YEAR_MS);
+    const trialNotExpired = profile?.trial_expires_at ? now < new Date(profile.trial_expires_at) : true;
+    const isFirstYear = trialNotExpired && (now.getTime() - registeredAt.getTime()) < ONE_YEAR_MS;
+    const oneYearAnniversary = profile?.trial_expires_at
+      ? new Date(profile.trial_expires_at)
+      : new Date(registeredAt.getTime() + ONE_YEAR_MS);
 
     return res.json({
       success: true,
