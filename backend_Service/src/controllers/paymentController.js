@@ -6,17 +6,18 @@
  */
 
 const crypto = require('crypto');
-const { AD_PLANS, USD_TO_NGN_RATE } = require('../config/adPlans');
+const { AD_PLANS, USD_TO_NGN_RATE, calculateAdQuote } = require('../config/adPlans');
 const { Advertisement } = require('../models');
 
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
 const PAYSTACK_PUBLIC_KEY = process.env.PAYSTACK_PUBLIC_KEY || '';
+const AWARD_APP_FEE_USD = 1.00;
 
 // Helper: Get payment configuration
 exports.getPaymentConfig = (req, res) => {
   const adRates = {};
   for (const [tier, cfg] of Object.entries(AD_PLANS)) {
-    adRates[tier] = { usd: cfg.usd, ngn: cfg.usd * USD_TO_NGN_RATE, name: cfg.name, maxUnits: cfg.maxUnits };
+    adRates[tier] = { usd: cfg.usd, ngn: Math.round(cfg.usd * USD_TO_NGN_RATE), name: cfg.name, maxUnits: cfg.maxUnits };
   }
 
   return res.json({
@@ -26,8 +27,8 @@ exports.getPaymentConfig = (req, res) => {
     currency: 'USD',
     exchange_rate: USD_TO_NGN_RATE,
     rates: {
-      award_application_fee: 1.00,
-      award_application_fee_ngn: 1500,
+      award_application_fee: AWARD_APP_FEE_USD,
+      award_application_fee_ngn: Math.round(AWARD_APP_FEE_USD * USD_TO_NGN_RATE),
       ads: adRates
     }
   });
@@ -37,23 +38,57 @@ exports.getPaymentConfig = (req, res) => {
 exports.initializePayment = async (req, res) => {
   try {
     const { email, amount, currency = 'USD', purpose = 'GENERAL', metadata = {} } = req.body;
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    if (!email || !amount) {
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({
         success: false,
-        message: 'Email and amount are required to initialize payment.'
+        message: 'A valid email address is required to initialize payment.'
+      });
+    }
+
+    if (!PAYSTACK_SECRET_KEY || !PAYSTACK_PUBLIC_KEY) {
+      return res.status(503).json({
+        success: false,
+        message: 'Paystack payment gateway is not configured on the server.'
+      });
+    }
+
+    // Compute authoritative server-side USD amount by purpose
+    let numericAmount = parseFloat(amount);
+    if (purpose === 'AWARD_APP') {
+      numericAmount = AWARD_APP_FEE_USD;
+    } else if (purpose === 'ADVERTISEMENT') {
+      if (metadata?.advertisement_id) {
+        const ad = await Advertisement.findByPk(metadata.advertisement_id);
+        if (!ad) {
+          return res.status(404).json({ success: false, message: 'Advertisement campaign not found.' });
+        }
+        if (ad.payment_status === 'PAID') {
+          return res.status(400).json({ success: false, message: 'This campaign has already been paid for.' });
+        }
+        numericAmount = Number(ad.amount_usd);
+      } else if (metadata?.pricing_tier) {
+        const quote = calculateAdQuote(metadata.pricing_tier, metadata.duration_units || 1);
+        numericAmount = quote.totalUsd;
+      }
+    }
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid positive payment amount is required.'
       });
     }
 
     const reference = `AS_${purpose}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`.toUpperCase();
-    const numericAmount = parseFloat(amount);
 
     // Prepare amounts
-    const amountInNgn = currency.toUpperCase() === 'NGN' ? numericAmount : Math.round(numericAmount * USD_TO_NGN_RATE);
+    const amountInNgn = currency.toUpperCase() === 'NGN' ? Math.round(numericAmount) : Math.round(numericAmount * USD_TO_NGN_RATE);
     const amountInKobo = Math.round(amountInNgn * 100);
 
     const payload = {
-      email,
+      email: cleanEmail,
       amount: amountInKobo,
       currency: 'NGN', // Paystack default merchant rail
       reference,
@@ -101,31 +136,18 @@ exports.initializePayment = async (req, res) => {
           amount_usd: numericAmount,
           currency: 'NGN'
         });
-      } else {
-        console.warn('Paystack returned note, providing fallback reference:', data.message);
-        return res.json({
-          success: true,
-          authorization_url: null,
-          access_code: `CODE_${Date.now()}`,
-          reference,
-          publicKey: PAYSTACK_PUBLIC_KEY,
-          amount_ngn: amountInNgn,
-          amount_usd: numericAmount,
-          is_simulation: true,
-          message: data.message
-        });
       }
+
+      console.error('Paystack initialization rejected:', data.message);
+      return res.status(400).json({
+        success: false,
+        message: data.message || 'Paystack rejected payment initialization. Please check your details and try again.'
+      });
     } catch (apiErr) {
-      console.warn('Paystack network error, using fallback reference:', apiErr.message);
-      return res.json({
-        success: true,
-        authorization_url: null,
-        access_code: `CODE_${Date.now()}`,
-        reference,
-        publicKey: PAYSTACK_PUBLIC_KEY,
-        amount_ngn: amountInNgn,
-        amount_usd: numericAmount,
-        is_simulation: true
+      console.error('Paystack network error during initialize:', apiErr.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Unable to reach Paystack payment gateway. Please try again shortly.'
       });
     }
 
