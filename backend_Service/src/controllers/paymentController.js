@@ -69,8 +69,13 @@ exports.initializePayment = async (req, res) => {
         }
         numericAmount = Number(ad.amount_usd);
       } else if (metadata?.pricing_tier) {
-        const quote = calculateAdQuote(metadata.pricing_tier, metadata.duration_units || 1);
-        numericAmount = quote.totalUsd;
+        const quote = calculateAdQuote({
+          pricingTier: metadata.pricing_tier,
+          durationUnits: metadata.duration_units || 1,
+          dailyStartHour: metadata.daily_start_hour,
+          dailyEndHour: metadata.daily_end_hour
+        });
+        numericAmount = quote.amountUsd;
       }
     }
 
