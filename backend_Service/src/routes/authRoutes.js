@@ -28,6 +28,7 @@ router.post('/login', loginLimiter, authController.login);
 router.post('/forgot-password', resetLimiter, authController.forgotPassword);
 router.post('/reset-password', resetLimiter, authController.resetPassword);
 router.get('/me', authMiddleware, authController.getMe);
+router.post('/change-password', authMiddleware, authController.changePassword);
 router.post('/avatar', authMiddleware, authController.uploadAvatar);
 router.get('/avatar/:id', authController.getUserAvatar);
 

@@ -25,7 +25,7 @@ const VALID_MARITAL = ['Single', 'Married'];
 
 const generateToken = (user) => {
   return jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+    { id: user.id, email: user.email, role: user.role, tv: user.token_version ?? 0 },
     getJwtSecret(),
     { expiresIn: '30d' }
   );
@@ -71,13 +71,23 @@ exports.register = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User with this email already exists.' });
     }
 
-    // Detect email +alias / Gmail dot-trick duplicates
+    // Detect email +alias / Gmail dot-trick duplicates (O(1) indexed lookup first, then legacy fallback)
     const dedupEmail = normalizeEmailForDedup(cleanEmail);
+    const normalizedMatch = await User.findOne({
+      where: { normalized_email: dedupEmail },
+      attributes: ['id']
+    });
+    if (normalizedMatch) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account using an alias of this email address already exists. Please sign in instead.'
+      });
+    }
     const domain = cleanEmail.split('@')[1] || '';
     if (domain) {
       const domainSuffix = domain === 'gmail.com' ? '%@gmail.com' : `%@${domain}`;
       const sameDomainUsers = await User.findAll({
-        where: { email: { [Op.iLike]: domainSuffix } },
+        where: { email: { [Op.iLike]: domainSuffix }, normalized_email: null },
         attributes: ['id', 'email'],
         limit: 500
       });
@@ -158,10 +168,12 @@ exports.register = async (req, res) => {
     const { user, profile } = await sequelize.transaction(async (t) => {
       const createdUser = await User.create({
         email: cleanEmail,
+        normalized_email: dedupEmail,
         password_hash,
         role: userRole,
         avatar_url: '/default-avatar.svg',
-        is_verified: true
+        is_verified: true,
+        token_version: 0
       }, { transaction: t });
 
       let createdProfile = null;
@@ -254,6 +266,7 @@ exports.login = async (req, res) => {
       'email',
       'password_hash',
       'role',
+      'token_version',
       getSafeUserAvatarAttr(sequelize, 'User'),
       'is_verified',
       'created_at'
@@ -467,6 +480,7 @@ exports.resetPassword = async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     user.password_hash = await bcrypt.hash(password, salt);
+    user.token_version = (user.token_version || 0) + 1;
     await user.save();
 
     return res.json({
@@ -476,5 +490,42 @@ exports.resetPassword = async (req, res) => {
   } catch (error) {
     console.error('Reset password error:', error);
     return res.status(500).json({ success: false, message: 'Failed to reset password.' });
+  }
+};
+
+exports.changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Current password and new password are required.' });
+    }
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+    }
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    user.password_hash = await bcrypt.hash(newPassword, salt);
+    user.token_version = (user.token_version || 0) + 1;
+    await user.save();
+
+    const token = generateToken(user);
+    return res.json({
+      success: true,
+      message: 'Password updated successfully. All other sessions have been signed out.',
+      token
+    });
+  } catch (error) {
+    console.error('Change password error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to update password.' });
   }
 };

@@ -71,7 +71,10 @@ const verifyAdPaymentSettlement = async (reference, expectedAmountUsd, excludeAd
   if (existingPaid) {
     return 'PENDING';
   }
-  const verification = await verifyPaystackReference(reference, { expectedAmountUsd });
+  const verification = await verifyPaystackReference(reference, {
+    expectedAmountUsd,
+    expectedPurpose: 'ADVERTISEMENT'
+  });
   return verification.verified ? 'PAID' : 'PENDING';
 };
 

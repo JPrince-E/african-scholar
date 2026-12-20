@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, ArrowRight, X, Upload } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import ProFormaInvoiceModal from './ProFormaInvoiceModal';
 import { ensurePaystackLoaded } from '../utils/paystack';
 import { trackEvent } from '../utils/analytics';
@@ -115,6 +116,7 @@ const formatHourLocal = (utcHour) => {
 };
 
 export default function AdvertisementShowcase() {
+  const { user } = useAuth();
   const [activeAds, setActiveAds] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -144,6 +146,17 @@ export default function AdvertisementShowcase() {
   });
 
   const [submittedAd, setSubmittedAd] = useState(null);
+
+  useEffect(() => {
+    if (!user?.email) return;
+    setFormData((prev) => ({
+      ...prev,
+      contact_email: prev.contact_email || user.email,
+      contact_name:
+        prev.contact_name ||
+        (user.profile ? `${user.profile.title || ''} ${user.profile.first_name} ${user.profile.surname}`.trim() : '')
+    }));
+  }, [user]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {

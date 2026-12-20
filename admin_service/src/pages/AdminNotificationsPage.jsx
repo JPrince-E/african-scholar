@@ -81,7 +81,7 @@ export default function AdminNotificationsPage() {
       }
     } catch (err) {
       console.error('Delete notification error:', err);
-      alert('Failed to delete notification.');
+      setErrorMsg('Failed to delete notification.');
     }
   };
 

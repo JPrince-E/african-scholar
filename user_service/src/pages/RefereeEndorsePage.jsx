@@ -22,6 +22,7 @@ const RefereeEndorsePage = ({ setActiveTab }) => {
   const [letterUrl, setLetterUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     const fetchEndorsement = async () => {
@@ -54,8 +55,9 @@ const RefereeEndorsePage = ({ setActiveTab }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     if (!comments.trim() && !letterUrl.trim()) {
-      alert('Please provide your confidential endorsement comments or attach a recommendation letter link.');
+      setSubmitError('Please provide your confidential endorsement comments or attach a recommendation letter link.');
       return;
     }
 
@@ -78,11 +80,11 @@ const RefereeEndorsePage = ({ setActiveTab }) => {
       if (data.success) {
         setSubmitted(true);
       } else {
-        alert(data.message || 'Submission failed. Please try again.');
+        setSubmitError(data.message || 'Submission failed. Please try again.');
       }
     } catch (err) {
       console.error('Submission error:', err);
-      alert('Failed to submit endorsement. Please check your internet connection.');
+      setSubmitError('Failed to submit endorsement. Please check your internet connection.');
     } finally {
       setSubmitting(false);
     }
@@ -290,6 +292,13 @@ const RefereeEndorsePage = ({ setActiveTab }) => {
                 className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-azure-500/50 focus:border-azure-500 transition"
               />
             </div>
+
+            {/* Inline Error Banner */}
+            {submitError && (
+              <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-medium">
+                {submitError}
+              </div>
+            )}
 
             {/* Disclaimer */}
             <div className="bg-slate-900/70 border border-slate-700/70 rounded-xl p-4 text-xs text-slate-400 leading-relaxed">

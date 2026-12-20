@@ -166,7 +166,7 @@ exports.initializePayment = async (req, res) => {
  * Verify a Paystack transaction reference against Paystack's API.
  * Optionally enforces a minimum USD settlement amount to prevent tampering.
  */
-const verifyPaystackReference = async (reference, { expectedAmountUsd = null } = {}) => {
+const verifyPaystackReference = async (reference, { expectedAmountUsd = null, expectedPurpose = null } = {}) => {
   if (!reference || reference.startsWith('INVOICE_') || reference.startsWith('PENDING_')) {
     return { verified: false, status: 'pending', message: 'Pending invoice settlement.' };
   }
@@ -219,6 +219,15 @@ const verifyPaystackReference = async (reference, { expectedAmountUsd = null } =
         amount: (tx.amount || 0) / 100,
         currency: tx.currency,
         gateway_response: tx.gateway_response || 'Payment not completed.'
+      };
+    }
+
+    if (expectedPurpose && tx.metadata?.purpose && String(tx.metadata.purpose).toUpperCase() !== String(expectedPurpose).toUpperCase()) {
+      return {
+        verified: false,
+        status: 'purpose_mismatch',
+        reference: tx.reference || reference,
+        message: 'Payment reference does not match this payment purpose.'
       };
     }
 

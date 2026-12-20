@@ -31,6 +31,15 @@ const User = sequelize.define('User', {
   is_verified: {
     type: DataTypes.BOOLEAN,
     defaultValue: false
+  },
+  token_version: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0
+  },
+  normalized_email: {
+    type: DataTypes.STRING,
+    allowNull: true
   }
 }, {
   timestamps: true,

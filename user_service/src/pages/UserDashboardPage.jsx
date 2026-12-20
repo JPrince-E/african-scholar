@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Award, CheckCircle2, Clock, AlertCircle, Send, Check, ShieldCheck } from 'lucide-react';
+import { Award, CheckCircle2, Clock, AlertCircle, Send, Check, ShieldCheck, Lock, Eye, EyeOff } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import BannerCarousel from '../components/BannerCarousel';
@@ -34,6 +34,38 @@ export default function UserDashboardPage({ setActiveTab }) {
   const [payingAdId, setPayingAdId] = useState(null);
   const [invoiceAd, setInvoiceAd] = useState(null);
   const [adActionMessage, setAdActionMessage] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState({ type: '', text: '' });
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordFeedback({ type: '', text: '' });
+    if (newPassword.length < 6) {
+      setPasswordFeedback({ type: 'error', text: 'New password must be at least 6 characters.' });
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await api.post('/auth/change-password', { currentPassword, newPassword });
+      if (res.data?.token) {
+        localStorage.setItem('token', res.data.token);
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setPasswordFeedback({ type: 'success', text: res.data?.message || 'Password updated successfully.' });
+    } catch (err) {
+      setPasswordFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to update password.'
+      });
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   const handlePayCampaign = async (campaign) => {
     setPayingAdId(campaign.id);
@@ -699,6 +731,90 @@ export default function UserDashboardPage({ setActiveTab }) {
           )}
         </div>
       )}
+
+      {/* Account Security & Password */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-soft-xl space-y-5">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex items-center space-x-2.5">
+            <Lock className="w-5 h-5 text-slate-700" />
+            <div>
+              <h2 className="text-lg font-black text-slate-900">Account Security</h2>
+              <p className="text-xs text-slate-500">Update your password to invalidate all older active sessions.</p>
+            </div>
+          </div>
+        </div>
+
+        {passwordFeedback.text && (
+          <div
+            className={`p-3 rounded-xl text-xs font-semibold ${
+              passwordFeedback.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'bg-rose-50 text-rose-700 border border-rose-200'
+            }`}
+          >
+            {passwordFeedback.text}
+          </div>
+        )}
+
+        <form onSubmit={handleChangePassword} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Current Password
+            </label>
+            <div className="relative">
+              <input
+                type={showCurrentPassword ? 'text' : 'password'}
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500"
+              />
+              <button
+                type="button"
+                aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                onClick={() => setShowCurrentPassword((prev) => !prev)}
+                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+              >
+                {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+              New Password
+            </label>
+            <div className="relative">
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min. 6 characters"
+                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500"
+              />
+              <button
+                type="button"
+                aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+              >
+                {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={changingPassword}
+            className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition disabled:opacity-50"
+          >
+            {changingPassword ? 'Updating...' : 'Update Password'}
+          </button>
+        </form>
+      </div>
 
       {certModalWinner && (
         <LaureateCertificateModal

@@ -195,9 +195,24 @@ const startServer = async () => {
     // Ensure high-speed ranking & directory filter indexes exist without blocking boot
     const dialect = sequelize.getDialect();
     if (dialect === 'postgres') {
-      await sequelize.query(`ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS 'PARTNER'`).catch((err) => {
-        console.warn('Role enum setup notice:', err.message);
-      });
+      const pgGuards = [
+        `ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS 'PARTNER'`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS normalized_email VARCHAR(255)`,
+        `CREATE INDEX IF NOT EXISTS idx_users_normalized_email ON users (normalized_email)`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS idx_award_apps_user_award_unique ON award_applications (user_id, award_id)`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS idx_award_apps_paid_ref_unique ON award_applications (payment_reference) WHERE payment_status = 'PAID' AND payment_reference IS NOT NULL`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS idx_ads_paid_ref_unique ON advertisements (payment_reference) WHERE payment_status = 'PAID' AND payment_reference IS NOT NULL`,
+        `CREATE EXTENSION IF NOT EXISTS pg_trgm`,
+        `CREATE INDEX IF NOT EXISTS idx_scholar_profiles_trgm_first ON scholar_profiles USING gin (first_name gin_trgm_ops)`,
+        `CREATE INDEX IF NOT EXISTS idx_scholar_profiles_trgm_surname ON scholar_profiles USING gin (surname gin_trgm_ops)`,
+        `CREATE INDEX IF NOT EXISTS idx_scholar_profiles_trgm_uni ON scholar_profiles USING gin (university_name gin_trgm_ops)`
+      ];
+      for (const sql of pgGuards) {
+        await sequelize.query(sql).catch((err) => {
+          console.warn('Postgres schema/index notice:', err.message);
+        });
+      }
     }
     if (dialect === 'postgres' || dialect === 'sqlite') {
       const indexSqls = [

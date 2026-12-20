@@ -15,6 +15,6 @@ router.get('/analytics', adminController.getAnalytics);
 router.get('/applications', adminController.getAllApplications);
 router.get('/applications/:id', adminController.getApplicationById);
 router.put('/applications/:id/review', adminController.reviewApplication);
-router.put('/applications/:id/winner', adminController.declareWinner);
+router.put('/applications/:id/winner', roleGuard(['SUPER_ADMIN']), adminController.declareWinner);
 
 module.exports = router;

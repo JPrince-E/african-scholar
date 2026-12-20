@@ -139,7 +139,10 @@ exports.applyForAward = async (req, res) => {
         });
       }
 
-      const verification = await verifyPaystackReference(payment_reference, { expectedAmountUsd: 1.0 });
+      const verification = await verifyPaystackReference(payment_reference, {
+        expectedAmountUsd: 1.0,
+        expectedPurpose: 'AWARD_APP'
+      });
       if (!verification.verified) {
         return res.status(402).json({
           success: false,

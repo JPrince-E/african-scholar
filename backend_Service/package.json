@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "seed": "node src/seeders/seed.js"
+    "seed": "node src/seeders/seed.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@sentry/node": "^11.25.0",

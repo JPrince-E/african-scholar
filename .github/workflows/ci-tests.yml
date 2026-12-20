@@ -1,0 +1,51 @@
+name: CI Tests & Builds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backend_Service/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend_Service
+        run: npm ci
+      - name: Syntax check backend entrypoint
+        working-directory: backend_Service
+        run: node -c src/server.js
+      - name: Run backend unit tests
+        working-directory: backend_Service
+        env:
+          NODE_ENV: test
+        run: npm test
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [user_service, admin_service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
+      - name: Install dependencies
+        working-directory: ${{ matrix.service }}
+        run: npm ci
+      - name: Lint with oxlint
+        working-directory: ${{ matrix.service }}
+        run: npx oxlint src -A all -D react/jsx-no-undef
+      - name: Production Vite build
+        working-directory: ${{ matrix.service }}
+        run: npm run build
