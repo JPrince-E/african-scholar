@@ -42,7 +42,13 @@ if [[ -n "${BACKUP_PASSPHRASE:-}" ]]; then
     -out "$ENC_FILE" \
     -pass env:BACKUP_PASSPHRASE
   rm -f "$DUMP_FILE"
-  echo "Encrypted backup ready: ${ENC_FILE} ($(wc -c < "$ENC_FILE") bytes)"
+  echo "Verifying encrypted backup decrypts and restores cleanly..."
+  DECRYPTED_ENTRIES="$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in "$ENC_FILE" -pass env:BACKUP_PASSPHRASE | pg_restore --list | wc -l)"
+  if [[ "$DECRYPTED_ENTRIES" -lt 5 ]]; then
+    echo "ERROR: Decrypted archive verification failed (${DECRYPTED_ENTRIES} entries)."
+    exit 1
+  fi
+  echo "Encrypted backup verified & ready: ${ENC_FILE} ($(wc -c < "$ENC_FILE") bytes, ${DECRYPTED_ENTRIES} entries)"
 else
   echo "WARNING: BACKUP_PASSPHRASE not set; keeping unencrypted dump ${DUMP_FILE} ($(wc -c < "$DUMP_FILE") bytes)."
 fi

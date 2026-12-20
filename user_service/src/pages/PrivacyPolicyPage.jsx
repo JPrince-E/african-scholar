@@ -483,10 +483,10 @@ export default function PrivacyPolicyPage({ setActiveTab }) {
             {/* How to exercise your rights */}
             <div className="p-5 rounded-2xl bg-azure-50/70 border border-azure-200 space-y-2">
               <h3 className="font-black text-slate-900 text-sm">
-                How to Exercise Your Rights
+                How to Exercise Your Rights &amp; NDPA 2023 Compliance
               </h3>
               <p className="text-xs text-slate-700 leading-relaxed">
-                You may submit a request to exercise any of the rights described above, or contact us with questions or complaints concerning our processing of your personal data, using the contact details provided below. We will assess and respond to your request in accordance with applicable data protection laws, including any relevant requirements, limitations, and response deadlines.
+                You may submit a request to exercise any of the rights described above (including access, correction, or account/data deletion), or contact us with questions or complaints concerning our processing of your personal data, using the contact details provided below. We process and safeguard personal data in accordance with the Nigeria Data Protection Act (NDPA) 2023 (including Sections 24 and 39), applying encryption in transit and at rest, access controls, and incident-response procedures. In the event of a personal data breach likely to affect your rights and freedoms, we will contain and investigate the incident and notify affected users and relevant authorities where required by law.
               </p>
             </div>
           </section>
@@ -513,8 +513,14 @@ export default function PrivacyPolicyPage({ setActiveTab }) {
                     Data Protection Contact Email
                   </span>
                   <a
+                    href="mailto:support@panafricanscholars.com"
+                    className="text-sm font-bold text-azure-600 hover:text-azure-700 hover:underline block"
+                  >
+                    support@panafricanscholars.com
+                  </a>
+                  <a
                     href="mailto:support@bluespectruminnovative.com"
-                    className="text-sm font-bold text-azure-600 hover:text-azure-700 hover:underline"
+                    className="text-xs font-semibold text-slate-500 hover:text-azure-600 hover:underline block"
                   >
                     support@bluespectruminnovative.com
                   </a>
