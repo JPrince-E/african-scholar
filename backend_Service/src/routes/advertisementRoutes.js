@@ -18,6 +18,12 @@ const adUploadLimiter = createRateLimiter({
   keyPrefix: 'ad_upload',
   message: 'Too many banner uploads. Please try again later.'
 });
+const adVerifyPaymentLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  keyPrefix: 'ad_verify_pay',
+  message: 'Too many payment verification requests. Please wait a few minutes.'
+});
 
 // Public
 router.get('/plans', advertisementController.getPlans);
@@ -26,7 +32,7 @@ router.get('/track', advertisementController.trackCampaign);
 router.get('/mine', authMiddleware, advertisementController.getMyAds);
 router.post('/upload-banner', adUploadLimiter, upload.single('file'), advertisementController.uploadBanner);
 router.post('/apply', adApplyLimiter, advertisementController.applyForAd);
-router.post('/:id/verify-payment', advertisementController.verifyAdPayment);
+router.post('/:id/verify-payment', adVerifyPaymentLimiter, advertisementController.verifyAdPayment);
 router.post('/:id/click', advertisementController.recordClick);
 router.post('/:id/impression', advertisementController.recordImpression);
 

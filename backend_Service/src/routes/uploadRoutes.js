@@ -3,8 +3,16 @@ const router = express.Router();
 const path = require('path');
 const upload = require('../middlewares/upload');
 const authMiddleware = require('../middlewares/authMiddleware');
+const { createRateLimiter } = require('../middlewares/rateLimiter');
 
-router.post('/', authMiddleware, upload.single('file'), (req, res) => {
+const uploadLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  keyPrefix: 'file_upload',
+  message: 'Too many file uploads. Please wait 15 minutes and try again.'
+});
+
+router.post('/', authMiddleware, uploadLimiter, upload.single('file'), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No file uploaded.' });

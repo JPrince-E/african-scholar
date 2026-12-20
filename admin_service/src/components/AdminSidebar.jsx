@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   BarChart3,
   FileCheck,
@@ -5,16 +6,53 @@ import {
   Megaphone,
   Users,
   Bell,
-  ShieldAlert,
   LogOut,
   ExternalLink,
   Award,
-  Building
+  Building,
+  KeyRound,
+  X,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
+import api from '../services/api';
 
 export default function AdminSidebar({ activeTab, setActiveTab }) {
   const { admin, logout } = useAdminAuth();
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwFeedback, setPwFeedback] = useState({ type: '', text: '' });
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPwFeedback({ type: '', text: '' });
+    if (newPassword.length < 6) {
+      setPwFeedback({ type: 'error', text: 'New password must be at least 6 characters.' });
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const res = await api.post('/auth/change-password', { currentPassword, newPassword });
+      if (res.data?.token) {
+        localStorage.setItem('admin_token', res.data.token);
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setPwFeedback({ type: 'success', text: res.data?.message || 'Admin password updated.' });
+    } catch (err) {
+      setPwFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to update admin password.'
+      });
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   const navItems = [
     { id: 'analytics', label: 'Analytics Dashboard', icon: BarChart3 },
@@ -81,7 +119,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
       {/* Bottom Profile & External Links */}
       <div className="p-4 border-t border-slate-100 space-y-3">
         <a
-          href={import.meta.env.VITE_USER_CLIENT_URL || (import.meta.env.PROD ? "https://african-scholar.vercel.app" : "http://localhost:3000")}
+          href={import.meta.env.VITE_USER_CLIENT_URL || (import.meta.env.PROD ? "https://www.panafricanscholars.com" : "http://localhost:3000")}
           target="_blank"
           rel="noreferrer"
           className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-semibold border border-slate-200 transition"
@@ -105,15 +143,118 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
             </div>
           </div>
 
-          <button
-            onClick={logout}
-            title="Sign Out"
-            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <div className="flex items-center space-x-1">
+            <button
+              type="button"
+              onClick={() => {
+                setPwFeedback({ type: '', text: '' });
+                setPwModalOpen(true);
+              }}
+              title="Change Password"
+              aria-label="Change Password"
+              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-lg transition"
+            >
+              <KeyRound className="w-4 h-4" />
+            </button>
+            <button
+              onClick={logout}
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
+
+      {pwModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-slate-900">Change Admin Password</h3>
+              <button
+                type="button"
+                aria-label="Close password modal"
+                onClick={() => setPwModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {pwFeedback.text && (
+              <div
+                className={`p-3 rounded-xl text-xs font-semibold ${
+                  pwFeedback.type === 'success'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border border-rose-200'
+                }`}
+              >
+                {pwFeedback.text}
+              </div>
+            )}
+
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrent ? 'text' : 'password'}
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full px-3 py-2 pr-9 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:border-brand-500"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
+                    onClick={() => setShowCurrent((p) => !p)}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                  New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNew ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Min. 6 characters"
+                    className="w-full px-3 py-2 pr-9 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:border-brand-500"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showNew ? 'Hide new password' : 'Show new password'}
+                    onClick={() => setShowNew((p) => !p)}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={pwSaving}
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition disabled:opacity-50"
+              >
+                {pwSaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }
