@@ -16,7 +16,7 @@ const METHODOLOGY_STEPS = [
     step: '01',
     title: 'Institutional Identity & Academic Rank Verification',
     summary:
-      'Every scholar profile records terminal degree (Ph.D. or D.Sc.), academic appointment title (Dr., Assistant Prof., Associate Prof., or Full Prof.), campus affiliation, city, sovereign country across 54 African nations, and official institutional contact details.',
+      'Every scholar profile records terminal degree (Ph.D. or D.Sc.), academic appointment title (Dr., Reader / Assoc. Prof., or Prof.), campus affiliation, city, sovereign country across 54 African nations, and official institutional contact details.',
     icon: Users
   },
   {

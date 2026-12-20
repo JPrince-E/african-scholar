@@ -709,7 +709,7 @@ Coverage: 54 Sovereign African Countries | 2027 Honors Cycle
 Pan-African Scholars tracks, verifies, and celebrates university professors and doctoral researchers (Ph.D. / D.Sc.) across Africa. It provides public scholar profiles, national and institutional academic impact directories, peer-reviewed 2027 Excellence Awards, and cryptographically referenced laureate certificate verification at ${SITE_URL}/verify.
 
 ## 2. Verification & Evaluation Methodology (${SITE_URL}/methodology)
-1. **Institutional & Faculty Identity Check**: Scholars submit academic rank (Dr., Assistant Prof., Associate Prof., Full Prof.), terminal degree (PhD/DSc), institutional email, university campus, and leadership history.
+1. **Institutional & Faculty Identity Check**: Scholars submit academic rank (Dr., Reader / Assoc. Prof., Prof.), terminal degree (PhD/DSc), institutional email, university campus, and leadership history.
 2. **Bibliometric Impact Metrics**: Total citations, total peer-reviewed publications, Google Scholar h-index, Google Scholar i10-index, Ph.D./M.Sc. supervision counts, patents, and research grants.
 3. **DOI & ORCID Publication Grounding**: Submissions support Crossref DOI and ORCID publication metadata verification and Q1/Q2 journal quartile validation.
 4. **Confidential Referee Endorsements & Jury Review**: Award nominations collect external referee evaluations and undergo Continental Academic Council scoring against transparent tier benchmarks.

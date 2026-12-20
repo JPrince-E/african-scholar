@@ -11,7 +11,7 @@ const {
   sendStoredAvatarResponse
 } = require('../utils/avatar');
 
-const VALID_TITLES = ['Dr', 'Assistant Prof', 'Associate Prof', 'Full Prof'];
+const VALID_TITLES = ['Dr', 'Associate Prof', 'Full Prof'];
 const VALID_DEGREES = ['PhD', 'DSc'];
 const VALID_GENDERS = ['Male', 'Female'];
 const VALID_MARITAL = ['Single', 'Married'];

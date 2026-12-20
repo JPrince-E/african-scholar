@@ -460,10 +460,9 @@ export default function RegisterScholarPage({ setActiveTab }) {
                   onChange={handleChange}
                   className="w-full p-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-500 focus:outline-hidden"
                 >
-                  <option value="Dr">Dr</option>
-                  <option value="Assistant Prof">Assistant Prof</option>
-                  <option value="Associate Prof">Associate Prof</option>
-                  <option value="Full Prof">Full Prof</option>
+                  <option value="Dr">Dr.</option>
+                  <option value="Associate Prof">Reader / Assoc. Prof.</option>
+                  <option value="Full Prof">Professor</option>
                 </select>
               </div>
 

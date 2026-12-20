@@ -338,10 +338,9 @@ export default function AuthModal({ setActiveTab }) {
                       onChange={handleFieldChange}
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
                     >
-                      <option value="Dr">Dr</option>
-                      <option value="Assistant Prof">Assistant Prof</option>
-                      <option value="Associate Prof">Associate Prof</option>
-                      <option value="Full Prof">Full Prof</option>
+                      <option value="Dr">Dr.</option>
+                      <option value="Associate Prof">Reader / Assoc. Prof.</option>
+                      <option value="Full Prof">Professor</option>
                     </select>
                   </div>
 

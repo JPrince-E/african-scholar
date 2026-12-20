@@ -11,7 +11,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import api from '../services/api';
-import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from '../utils/awardsData';
+import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS, COMING_SOON_PROGRAMS } from '../utils/awardsData';
 
 const parseJsonArray = (val) => {
   if (!val) return [];
@@ -374,6 +374,38 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
         </div>
       </section>
 
+      {/* Coming Soon Programs */}
+      <section className="max-w-5xl mx-auto pt-4 space-y-5">
+        <div className="text-center space-y-1.5">
+          <span className="text-[11px] font-extrabold uppercase tracking-widest text-coral-600 block">
+            Upcoming Initiatives
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+            Coming Soon
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500">
+            New honours and academic funding programmes launching in upcoming cycles.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {COMING_SOON_PROGRAMS.map((item) => (
+            <div
+              key={item.id}
+              className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-slate-900">{item.title}</h3>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
+                  Coming Soon
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">{item.subtitle}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Frequently Asked Questions (SEO + AEO) */}
       <section className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-soft-xl space-y-6">
         <div>
@@ -391,7 +423,7 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
               What award categories exist on Pan-African Scholars?
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              The 2027 Honors cycle has two main categories: the Professorial Category (Assistant, Associate, and Full Professors) and the Doctoral Category (Ph.D. and D.Sc. scholars), each across National, Continental (Africa), and Global tiers.
+              The 2027 Honors cycle has two main categories: the Professorial Category (Reader / Associate Professors and Full Professors) and the Doctoral Category (Ph.D. and D.Sc. scholars), each across National, Continental (Africa), and Global tiers.
             </p>
           </div>
 

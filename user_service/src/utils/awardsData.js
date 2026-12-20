@@ -158,3 +158,31 @@ export const DOCTORAL_AWARDS = [
     year: 2027
   }
 ];
+
+export const COMING_SOON_PROGRAMS = [
+  {
+    id: 'hall-of-fame',
+    title: 'African Scholar Hall of Fame',
+    subtitle: 'Lifetime continental recognition for pioneering African scholars.'
+  },
+  {
+    id: 'professorial-service-award',
+    title: 'Professorial Service Award',
+    subtitle: 'Honouring distinguished service (>10 years on Professorship).'
+  },
+  {
+    id: 'research-grant',
+    title: 'Research Grant',
+    subtitle: 'Direct competitive funding for high-impact African research projects.'
+  },
+  {
+    id: 'travel-grant',
+    title: 'Travel Grant',
+    subtitle: 'Support for international conferences, symposia, and academic exchanges.'
+  },
+  {
+    id: 'apc-grant',
+    title: 'APC Grant',
+    subtitle: 'Article Processing Charge support for open-access journal publications.'
+  }
+];

@@ -13,7 +13,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import SponsorBanner from '../components/SponsorBanner';
 import LiveRegistryStats from '../components/LiveRegistryStats';
-import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from '../utils/awardsData';
+import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS, COMING_SOON_PROGRAMS } from '../utils/awardsData';
 
 const AfricanExcellenceMap = lazy(() => import('../components/AfricanExcellenceMap'));
 const UniversityLeaderboard = lazy(() => import('../components/UniversityLeaderboard'));
@@ -538,6 +538,34 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
               </div>
             );
           })}
+        </div>
+
+        {/* Coming Soon Programs */}
+        <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-soft-xl space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-coral-600 block">
+                Upcoming Initiatives
+              </span>
+              <h3 className="text-xl font-extrabold text-slate-900 mt-0.5">
+                Coming Soon
+              </h3>
+            </div>
+            <span className="text-xs text-slate-500">
+              Additional honours &amp; research grants
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            {COMING_SOON_PROGRAMS.map((item) => (
+              <div
+                key={item.id}
+                className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5"
+              >
+                <div className="text-xs font-bold text-slate-900">{item.title}</div>
+                <p className="text-[11px] text-slate-600 leading-relaxed">{item.subtitle}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
