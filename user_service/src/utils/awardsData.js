@@ -184,5 +184,10 @@ export const COMING_SOON_PROGRAMS = [
     id: 'apc-grant',
     title: 'APC Grant',
     subtitle: 'Article Processing Charge support for open-access journal publications.'
+  },
+  {
+    id: 'workshop-grant',
+    title: 'Workshop Grant',
+    subtitle: 'Funding for organising academic workshops and specialist training.'
   }
 ];

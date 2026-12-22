@@ -489,6 +489,42 @@ export default function DirectoryPage({ setActiveTab }) {
         </div>
       </div>
 
+      {/* Directory Top Sponsored Placement */}
+      {activeFeedAd && (
+        <div className="bg-slate-900 text-white rounded-3xl p-4 sm:p-5 border border-slate-800 shadow-soft-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <img
+              src={optimizeUnsplashUrl(activeFeedAd.banner_image_url)}
+              alt={activeFeedAd.headline}
+              loading="eager"
+              decoding="async"
+              className="w-20 h-14 sm:w-24 sm:h-16 rounded-2xl object-cover shrink-0 border border-white/10"
+            />
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                <span>Sponsored</span>
+                <span className="text-slate-400">• {activeFeedAd.business_name}</span>
+              </div>
+              <h4 className="text-sm font-bold text-white truncate">{activeFeedAd.headline}</h4>
+              {activeFeedAd.description && (
+                <p className="text-xs text-slate-300 line-clamp-1">{activeFeedAd.description}</p>
+              )}
+            </div>
+          </div>
+          {activeFeedAd.target_url && (
+            <a
+              href={activeFeedAd.target_url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackAdClick(activeFeedAd.id)}
+              className="px-4 py-2 rounded-xl btn-coral text-xs font-bold shrink-0"
+            >
+              Learn More
+            </a>
+          )}
+        </div>
+      )}
+
       {/* Search & Fast Filter Command Bar */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-soft-xl space-y-4">
         {/* Search Input with Instant Debounce */}
@@ -841,41 +877,6 @@ export default function DirectoryPage({ setActiveTab }) {
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-
-          {activeFeedAd && (
-            <div className="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 border border-slate-800 shadow-soft-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <img
-                  src={optimizeUnsplashUrl(activeFeedAd.banner_image_url)}
-                  alt={activeFeedAd.headline}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-20 h-16 rounded-2xl object-cover shrink-0 border border-white/10"
-                />
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                    <span>Sponsored</span>
-                    <span className="text-slate-400">• {activeFeedAd.business_name}</span>
-                  </div>
-                  <h4 className="text-sm font-bold text-white truncate">{activeFeedAd.headline}</h4>
-                  {activeFeedAd.description && (
-                    <p className="text-xs text-slate-300 line-clamp-1">{activeFeedAd.description}</p>
-                  )}
-                </div>
-              </div>
-              {activeFeedAd.target_url && (
-                <a
-                  href={activeFeedAd.target_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => trackAdClick(activeFeedAd.id)}
-                  className="px-4 py-2 rounded-xl btn-coral text-xs font-bold shrink-0"
-                >
-                  Learn More
-                </a>
-              )}
             </div>
           )}
 
