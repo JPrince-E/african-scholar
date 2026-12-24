@@ -541,30 +541,41 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         </div>
 
         {/* Coming Soon Programs */}
-        <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-soft-xl space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="hero-solid-bg bg-dot-pattern rounded-3xl border border-slate-700/80 p-6 sm:p-8 shadow-2xl space-y-6 text-white">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700/70 pb-4">
             <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-coral-600 block">
+              <span className="inline-block px-3 py-1 rounded-full bg-coral-500/20 border border-coral-400/40 text-[11px] font-extrabold uppercase tracking-widest text-coral-300">
                 Upcoming Initiatives
               </span>
-              <h3 className="text-xl font-extrabold text-slate-900 mt-0.5">
+              <h3 className="text-2xl font-black text-white mt-2">
                 Coming Soon
               </h3>
             </div>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-400/30 px-3 py-1.5 rounded-xl">
               Additional honours &amp; research grants
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {COMING_SOON_PROGRAMS.map((item) => (
-              <div
-                key={item.id}
-                className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5"
-              >
-                <div className="text-xs font-bold text-slate-900">{item.title}</div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">{item.subtitle}</p>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {COMING_SOON_PROGRAMS.map((item, idx) => {
+              const accents = [
+                'border-amber-400/40 bg-amber-500/10 text-amber-300',
+                'border-coral-400/40 bg-coral-500/10 text-coral-300',
+                'border-emerald-400/40 bg-emerald-500/10 text-emerald-300',
+                'border-azure-400/40 bg-azure-500/10 text-azure-300',
+                'border-purple-400/40 bg-purple-500/10 text-purple-300',
+                'border-cyan-400/40 bg-cyan-500/10 text-cyan-300'
+              ];
+              const accent = accents[idx % accents.length];
+              return (
+                <div
+                  key={item.id}
+                  className={`p-4 rounded-2xl border ${accent.split(' ').slice(0, 2).join(' ')} space-y-1.5 transition hover:scale-[1.01]`}
+                >
+                  <div className={`text-sm font-extrabold ${accent.split(' ')[2]}`}>{item.title}</div>
+                  <p className="text-xs text-slate-200 leading-relaxed">{item.subtitle}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

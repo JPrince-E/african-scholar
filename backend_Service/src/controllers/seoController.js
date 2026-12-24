@@ -71,7 +71,7 @@ const AWARD_FAQS = [
   {
     question: 'How are Pan-African Scholars award funds allocated?',
     answer:
-      'Under the General Award Conditions, 70% of the award allocation goes directly to the honored beneficiary and 30% is earmarked to support scholarly research activities and investigations.'
+      'Under the General Award Conditions, 80% of the award allocation goes directly to the honored beneficiary and 20% is earmarked to support scholarly research activities and investigations.'
   },
   {
     question: 'How can someone verify a Pan-African Scholars laureate certificate?',
@@ -647,7 +647,7 @@ exports.getLlmsFullTxt = async (req, res) => {
         const val = parseObjectField(a.award_value);
         const rules = parseArrayField(a.evaluation_index);
         const rulesMd = rules.map((r) => `  - ${r.rule} (Benchmark: ${r.benchmark || 'Council verified'})`).join('\n');
-        return `### ${a.title} (${a.category} / ${a.tier})\n- Prize Honorarium: ${val.prize_amount || 'Honorarium'} (70% beneficiary / 30% research allocation)\n- Description: ${a.description || ''}\n- Evaluation Criteria:\n${rulesMd || '  - Peer-reviewed research impact evaluation'}`;
+        return `### ${a.title} (${a.category} / ${a.tier})\n- Prize Honorarium: ${val.prize_amount || 'Honorarium'} (80% beneficiary / 20% research allocation)\n- Description: ${a.description || ''}\n- Evaluation Criteria:\n${rulesMd || '  - Peer-reviewed research impact evaluation'}`;
       })
       .join('\n\n');
 
@@ -713,7 +713,7 @@ Pan-African Scholars tracks, verifies, and celebrates university professors and 
 2. **Bibliometric Impact Metrics**: Total citations, total peer-reviewed publications, Google Scholar h-index, Google Scholar i10-index, Ph.D./M.Sc. supervision counts, patents, and research grants.
 3. **DOI & ORCID Publication Grounding**: Submissions support Crossref DOI and ORCID publication metadata verification and Q1/Q2 journal quartile validation.
 4. **Confidential Referee Endorsements & Jury Review**: Award nominations collect external referee evaluations and undergo Continental Academic Council scoring against transparent tier benchmarks.
-5. **Financial Integrity & Award Governance**: Newly registered scholars receive a 100% waived 1-Year Free Trial ($0.00); subsequent annual nominations carry a $1.00 USD fee. All monetary honoraria follow the 70% personal / 30% research reinvestment split.
+5. **Financial Integrity & Award Governance**: Newly registered scholars receive a 100% waived 1-Year Free Trial ($0.00); subsequent annual nominations carry a $1.00 USD fee. All monetary honoraria follow the 80% personal / 20% research reinvestment split.
 
 ## 3. 2027 Academic Award Tiers & Benchmark Rules (${SITE_URL}/awards)
 ${awardSections}
@@ -1196,7 +1196,7 @@ exports.renderForCrawler = async (req, res) => {
               <li><strong>Bibliometric Indicators:</strong> Profiles capture verified total citations, peer-reviewed publications, Google Scholar h-index, Google Scholar i10-index, and Ph.D./M.Sc. supervision tallies.</li>
               <li><strong>DOI &amp; ORCID Metadata Grounding:</strong> Submissions integrate Crossref DOI and ORCID publication metadata validation alongside Q1/Q2 journal quartile benchmarks.</li>
               <li><strong>Independent Referee Endorsement &amp; Council Review:</strong> Every award dossier undergoes confidential peer referee review and Continental Academic Council scoring.</li>
-              <li><strong>Award Fund Governance:</strong> Monetary honoraria ($2,500–$30,000 USD) allocate 70% directly to the honored laureate and 30% to scholarly research activities.</li>
+              <li><strong>Award Fund Governance:</strong> Monetary honoraria ($2,500–$30,000 USD) allocate 80% directly to the honored laureate and 20% to scholarly research activities.</li>
             </ol>
             <section><h2>Methodology FAQ</h2>${METHODOLOGY_FAQS.map((f) => `<h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p>`).join('')}</section>`
         })

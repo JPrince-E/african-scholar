@@ -306,7 +306,7 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
             </p>
           </div>
 
-          {/* 3. Registration benefits (70% / 30%) */}
+          {/* 3. Registration benefits (80% / 20%) */}
           <div className="p-6 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3 md:col-span-2">
             <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-emerald-800">
               <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black">3</span>
@@ -318,7 +318,7 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-xl bg-white border border-emerald-300 shadow-xs flex items-center space-x-4">
-                <div className="text-3xl font-black text-emerald-600">70%</div>
+                <div className="text-3xl font-black text-emerald-600">80%</div>
                 <div>
                   <span className="text-xs font-bold text-slate-900 uppercase block">Direct to Beneficiary</span>
                   <p className="text-xs text-slate-600 mt-0.5">Disbursed directly to the honored awardee.</p>
@@ -326,7 +326,7 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
               </div>
 
               <div className="p-4 rounded-xl bg-white border border-azure-300 shadow-xs flex items-center space-x-4">
-                <div className="text-3xl font-black text-azure-600">30%</div>
+                <div className="text-3xl font-black text-azure-600">20%</div>
                 <div>
                   <span className="text-xs font-bold text-slate-900 uppercase block">For Research Activities</span>
                   <p className="text-xs text-slate-600 mt-0.5">Earmarked to support scholarly research and investigations.</p>
@@ -375,34 +375,46 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
       </section>
 
       {/* Coming Soon Programs */}
-      <section className="max-w-5xl mx-auto pt-4 space-y-5">
-        <div className="text-center space-y-1.5">
-          <span className="text-[11px] font-extrabold uppercase tracking-widest text-coral-600 block">
+      <section className="hero-solid-bg bg-dot-pattern rounded-3xl border border-slate-700/80 p-6 sm:p-10 shadow-2xl space-y-6 text-white">
+        <div className="text-center space-y-2">
+          <span className="inline-block px-3 py-1 rounded-full bg-coral-500/20 border border-coral-400/40 text-[11px] font-extrabold uppercase tracking-widest text-coral-300">
             Upcoming Initiatives
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+          <h2 className="text-2xl sm:text-3xl font-black text-white">
             Coming Soon
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-300">
             New honours and academic funding programmes launching in upcoming cycles.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {COMING_SOON_PROGRAMS.map((item) => (
-            <div
-              key={item.id}
-              className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-1.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-bold text-sm text-slate-900">{item.title}</h3>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
-                  Coming Soon
-                </span>
+          {COMING_SOON_PROGRAMS.map((item, idx) => {
+            const accents = [
+              'border-amber-400/40 bg-amber-500/10 text-amber-300',
+              'border-coral-400/40 bg-coral-500/10 text-coral-300',
+              'border-emerald-400/40 bg-emerald-500/10 text-emerald-300',
+              'border-azure-400/40 bg-azure-500/10 text-azure-300',
+              'border-purple-400/40 bg-purple-500/10 text-purple-300',
+              'border-cyan-400/40 bg-cyan-500/10 text-cyan-300'
+            ];
+            const accent = accents[idx % accents.length];
+            const parts = accent.split(' ');
+            return (
+              <div
+                key={item.id}
+                className={`p-5 rounded-2xl border ${parts[0]} ${parts[1]} space-y-1.5`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className={`font-extrabold text-sm ${parts[2]}`}>{item.title}</h3>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-white shrink-0">
+                    Coming Soon
+                  </span>
+                </div>
+                <p className="text-xs text-slate-200 leading-relaxed">{item.subtitle}</p>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">{item.subtitle}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

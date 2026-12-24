@@ -1169,7 +1169,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
                 >
                   Terms and Conditions
                 </button>
-                {' '}(including the General Award Conditions and 70%/30% allocation) and the{' '}
+                {' '}(including the General Award Conditions and 80%/20% allocation) and the{' '}
                 <button
                   type="button"
                   onClick={() => setActiveTab('privacy')}

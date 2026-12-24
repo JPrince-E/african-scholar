@@ -42,9 +42,9 @@ const METHODOLOGY_STEPS = [
   },
   {
     step: '05',
-    title: '70% Beneficiary / 30% Research Allocation & Certificate Registry',
+    title: '80% Beneficiary / 20% Research Allocation & Certificate Registry',
     summary:
-      'All monetary honoraria ($2,500–$30,000 USD across Doctoral and Professorial tiers) allocate 70% directly to the laureate and 30% to scholarly research activities, with public verification codes published at /verify.',
+      'All monetary honoraria ($2,500–$30,000 USD across Doctoral and Professorial tiers) allocate 80% directly to the laureate and 20% to scholarly research activities, with public verification codes published at /verify.',
     icon: Award
   }
 ];
@@ -151,7 +151,7 @@ export default function MethodologyPage({ setActiveTab }) {
               <CheckCircle2 className="w-4 h-4" />
               <span>Prize Fund Allocation</span>
             </div>
-            <p>70% distributed directly to the honored laureate and 30% earmarked to support ongoing scholarly research investigations.</p>
+            <p>80% distributed directly to the honored laureate and 20% earmarked to support ongoing scholarly research investigations.</p>
           </div>
           <div className="p-4 rounded-2xl bg-slate-800/70 border border-slate-700 space-y-1">
             <div className="flex items-center gap-1.5 font-bold text-azure-400">

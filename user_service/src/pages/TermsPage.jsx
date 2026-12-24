@@ -266,7 +266,7 @@ export default function TermsPage({ setActiveTab, initialSection = 'all' }) {
               </div>
             </div>
 
-            {/* Point 3: Registration benefits (70% directly to beneficiary, 30% for research) */}
+            {/* Point 3: Registration benefits (80% directly to beneficiary, 20% for research) */}
             <div className="flex items-start space-x-4 p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
               <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
                 3
@@ -288,7 +288,7 @@ export default function TermsPage({ setActiveTab, initialSection = 'all' }) {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                     <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 flex items-start space-x-3">
-                      <div className="text-2xl font-black text-emerald-700">70%</div>
+                      <div className="text-2xl font-black text-emerald-700">80%</div>
                       <div>
                         <h4 className="text-xs font-bold text-emerald-950 uppercase">Direct Beneficiary Allocation</h4>
                         <p className="text-xs text-emerald-800 leading-snug mt-0.5">
@@ -298,7 +298,7 @@ export default function TermsPage({ setActiveTab, initialSection = 'all' }) {
                     </div>
 
                     <div className="p-4 rounded-xl bg-azure-50 border border-azure-300 flex items-start space-x-3">
-                      <div className="text-2xl font-black text-azure-700">30%</div>
+                      <div className="text-2xl font-black text-azure-700">20%</div>
                       <div>
                         <h4 className="text-xs font-bold text-azure-950 uppercase">Research Activities Fund</h4>
                         <p className="text-xs text-azure-800 leading-snug mt-0.5">

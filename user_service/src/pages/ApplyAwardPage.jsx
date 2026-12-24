@@ -1112,7 +1112,7 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
               <span>Acceptance of General Award Conditions</span>
             </div>
             <p className="leading-relaxed">
-              By submitting this nomination, you acknowledge that you are competing in either the <strong>Professorial category</strong> or the <strong>Doctoral (PhD) category</strong>. In accordance with the official award governance, registration benefits and award allocations distribute <strong>70% directly to the beneficiary and 30% for ongoing research activities</strong>. In the event of natural disasters or travel restrictions affecting attendance, virtual participation options will be communicated approximately two months before the conference.
+              By submitting this nomination, you acknowledge that you are competing in either the <strong>Professorial category</strong> or the <strong>Doctoral (PhD) category</strong>. In accordance with the official award governance, registration benefits and award allocations distribute <strong>80% directly to the beneficiary and 20% for ongoing research activities</strong>. In the event of natural disasters or travel restrictions affecting attendance, virtual participation options will be communicated approximately two months before the conference.
             </p>
             <div className="pt-1 flex items-center space-x-3 text-[11px]">
               <button
