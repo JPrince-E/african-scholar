@@ -389,6 +389,12 @@ export default function AdvertisementShowcase() {
         <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
           Feature university events, academic journals, research grants, or EdTech products across the Hero Billboard, Directory Sidebar, and Scholar Feed.
         </p>
+        <p className="text-xs text-slate-500">
+          For institutional partnerships or custom sponsorships, email{' '}
+          <a href="mailto:info@panafricanscholars.com" className="font-bold text-azure-700 hover:underline">
+            info@panafricanscholars.com
+          </a>.
+        </p>
       </div>
 
       {/* Pricing Packages Grid */}

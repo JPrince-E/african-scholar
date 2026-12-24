@@ -81,12 +81,30 @@ export default function ContactPage() {
           <p className="text-xs text-slate-600 leading-relaxed">
             Prefer your own email app? Write to us directly and our team will reply to your address.
           </p>
-          <a
-            href="mailto:support@panafricanscholars.com"
-            className="inline-block text-sm font-bold text-azure-700 hover:underline break-all"
-          >
-            support@panafricanscholars.com
-          </a>
+          <div className="space-y-3 pt-1">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                General &amp; Partnerships
+              </span>
+              <a
+                href="mailto:info@panafricanscholars.com"
+                className="inline-block text-sm font-bold text-azure-700 hover:underline break-all"
+              >
+                info@panafricanscholars.com
+              </a>
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                Scholar &amp; Technical Support
+              </span>
+              <a
+                href="mailto:support@panafricanscholars.com"
+                className="inline-block text-sm font-bold text-azure-700 hover:underline break-all"
+              >
+                support@panafricanscholars.com
+              </a>
+            </div>
+          </div>
         </div>
 
         <form
