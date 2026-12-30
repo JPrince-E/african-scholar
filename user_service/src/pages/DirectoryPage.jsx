@@ -28,7 +28,7 @@ import {
 import api from '../services/api';
 import SponsorBanner from '../components/SponsorBanner';
 import SidebarSponsorBanner from '../components/SidebarSponsorBanner';
-import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
+import { AFRICAN_COUNTRIES, NON_AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
 import { toScholarSlug } from '../utils/seo';
 import { optimizeUnsplashUrl } from '../utils/avatar';
 import { trackAdImpressionOnce, trackAdClick } from '../utils/adTracking';
@@ -582,10 +582,17 @@ export default function DirectoryPage({ setActiveTab }) {
             }}
             className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold focus:outline-hidden"
           >
-            <option value="">All 54 African Countries</option>
-            {AFRICAN_COUNTRIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
+            <option value="">All Countries (Africa &amp; Global)</option>
+            <optgroup label="African Countries">
+              {AFRICAN_COUNTRIES.map((c) => (
+                <option key={`dir-af-${c}`} value={c}>{c}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Rest of the World (Non-African Universities)">
+              {NON_AFRICAN_COUNTRIES.map((c) => (
+                <option key={`dir-gl-${c}`} value={c}>{c}</option>
+              ))}
+            </optgroup>
           </select>
 
           <select

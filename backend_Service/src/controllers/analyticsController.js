@@ -1,5 +1,6 @@
 const { UNIVERSITY_LEADERBOARD, COUNTRY_STATS } = require('../data/continentalData');
 const { User, ScholarProfile, sequelize } = require('../models');
+const { isAfricanCountry } = require('../utils/africanCountries');
 
 let liveStatsCache = { data: null, timestamp: 0 };
 const LIVE_STATS_TTL = 60 * 1000;
@@ -76,6 +77,7 @@ async function computeLiveRegistryStats() {
   const totals = totalsRows[0] || {};
   const liveCountries = countryRows.map((c) => ({
     country: c.country,
+    isAfrican: isAfricanCountry(c.country),
     totalScholars: Number(c.total_scholars || 0),
     professorsCount: Number(c.professors_count || 0),
     doctorsCount: Number(c.doctors_count || 0),
@@ -89,9 +91,53 @@ async function computeLiveRegistryStats() {
     totalPatents: Number(c.total_patents || 0)
   }));
 
+  const summarizeRegion = (rows) => {
+    let totalScholars = 0;
+    let totalProfessors = 0;
+    let totalDoctors = 0;
+    let totalUniversities = 0;
+    let totalCitations = 0;
+    let totalPublications = 0;
+    let weightedHIndex = 0;
+    let totalPhdsSupervised = 0;
+    let totalMscsSupervised = 0;
+    let totalPatents = 0;
+
+    for (const r of rows) {
+      totalScholars += r.totalScholars;
+      totalProfessors += r.professorsCount;
+      totalDoctors += r.doctorsCount;
+      totalUniversities += r.universitiesCount;
+      totalCitations += r.totalCitations;
+      totalPublications += r.totalPublications;
+      weightedHIndex += r.avgHIndex * r.totalScholars;
+      totalPhdsSupervised += r.totalPhdsSupervised;
+      totalMscsSupervised += r.totalMscsSupervised;
+      totalPatents += r.totalPatents;
+    }
+
+    return {
+      totalScholars,
+      totalProfessors,
+      totalDoctors,
+      totalUniversities,
+      totalCountries: rows.length,
+      totalCitations,
+      totalPublications,
+      avgHIndex: totalScholars > 0 ? Math.round((weightedHIndex / totalScholars) * 10) / 10 : 0,
+      totalPhdsSupervised,
+      totalMscsSupervised,
+      totalPatents
+    };
+  };
+
+  const africanSummary = summarizeRegion(liveCountries.filter((c) => c.isAfrican));
+  const nonAfricanSummary = summarizeRegion(liveCountries.filter((c) => !c.isAfrican));
+
   const liveUniversities = universityRows.map((u) => ({
     universityName: u.university_name,
     country: u.country,
+    isAfrican: isAfricanCountry(u.country),
     totalScholars: Number(u.total_scholars || 0),
     professorsCount: Number(u.professors_count || 0),
     doctorsCount: Number(u.doctors_count || 0),
@@ -119,7 +165,9 @@ async function computeLiveRegistryStats() {
       avgHIndex: Math.round(Number(totals.avg_h_index || 0) * 10) / 10,
       totalPhdsSupervised: Number(totals.total_phds_supervised || 0),
       totalMscsSupervised: Number(totals.total_mscs_supervised || 0),
-      totalPatents: Number(totals.total_patents || 0)
+      totalPatents: Number(totals.total_patents || 0),
+      africanSummary,
+      nonAfricanSummary
     },
     liveCountries,
     liveUniversities
