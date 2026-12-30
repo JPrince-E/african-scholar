@@ -42,17 +42,31 @@ const parseJsonObject = (val) => {
 
 export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
   const [awards, setAwards] = useState([]);
+  const [initiatives, setInitiatives] = useState(
+    COMING_SOON_PROGRAMS.map((p, idx) => ({
+      ...p,
+      slug: p.id,
+      is_active: p.id === 'professorial-service-award',
+      sort_order: idx + 1
+    }))
+  );
   const [selectedCategory, setSelectedCategory] = useState('PROFESSORIAL'); // 'PROFESSORIAL' or 'DOCTORAL'
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchAwards = async () => {
       try {
-        const res = await api.get('/awards');
+        const [res, initRes] = await Promise.all([
+          api.get('/awards'),
+          api.get('/initiatives').catch(() => ({ data: null }))
+        ]);
         if (res.data.success && res.data.awards && res.data.awards.length > 0) {
           setAwards(res.data.awards);
         } else {
           setAwards([...PROFESSORIAL_AWARDS, ...DOCTORAL_AWARDS]);
+        }
+        if (initRes.data?.success && Array.isArray(initRes.data.initiatives)) {
+          setInitiatives(initRes.data.initiatives);
         }
       } catch (err) {
         console.error('Failed to load awards, using default benchmark dataset:', err);
@@ -374,22 +388,22 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
         </div>
       </section>
 
-      {/* Coming Soon Programs */}
+      {/* Available Initiatives */}
       <section className="hero-solid-bg bg-dot-pattern rounded-3xl border border-slate-700/80 p-6 sm:p-10 shadow-2xl space-y-6 text-white">
         <div className="text-center space-y-2">
-          <span className="inline-block px-3 py-1 rounded-full bg-coral-500/20 border border-coral-400/40 text-[11px] font-extrabold uppercase tracking-widest text-coral-300">
-            Upcoming Initiatives
+          <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">
+            Scholarly Programmes
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-white">
-            Coming Soon
+            Available Initiatives
           </h2>
           <p className="text-xs sm:text-sm text-slate-300">
-            New honours and academic funding programmes launching in upcoming cycles.
+            Honours, service awards, and academic funding programmes managed by the Pan-African Scholars Registry.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {COMING_SOON_PROGRAMS.map((item, idx) => {
+          {initiatives.map((item, idx) => {
             const accents = [
               'border-amber-400/40 bg-amber-500/10 text-amber-300',
               'border-coral-400/40 bg-coral-500/10 text-coral-300',
@@ -400,18 +414,38 @@ export default function AwardsPage({ setActiveTab, setSelectedAwardId }) {
             ];
             const accent = accents[idx % accents.length];
             const parts = accent.split(' ');
+            const canApply = Boolean(item.is_active);
             return (
               <div
                 key={item.id}
-                className={`p-5 rounded-2xl border ${parts[0]} ${parts[1]} space-y-1.5`}
+                onClick={() => {
+                  if (!canApply) return;
+                  if (item.linked_award_id && setSelectedAwardId) {
+                    setSelectedAwardId(item.linked_award_id);
+                  }
+                  setActiveTab('apply_award');
+                }}
+                className={`p-5 rounded-2xl border ${parts[0]} ${parts[1]} space-y-2 transition ${canApply ? 'cursor-pointer hover:scale-[1.01] ring-1 ring-emerald-400/40' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <h3 className={`font-extrabold text-sm ${parts[2]}`}>{item.title}</h3>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-white shrink-0">
-                    Coming Soon
+                  <span
+                    className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shrink-0 ${
+                      item.is_active
+                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50'
+                        : 'bg-white/10 text-white'
+                    }`}
+                  >
+                    {item.is_active ? 'Active' : 'Coming Soon'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-200 leading-relaxed">{item.subtitle}</p>
+                {canApply && (
+                  <div className="text-[11px] font-bold text-emerald-300 pt-1 inline-flex items-center gap-1">
+                    <span>Apply Now</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </div>
+                )}
               </div>
             );
           })}

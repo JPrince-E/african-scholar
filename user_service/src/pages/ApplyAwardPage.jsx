@@ -11,11 +11,14 @@ import {
   Globe2,
   BookOpen,
   Users,
-  X
+  X,
+  Upload,
+  Trash2
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { PROFESSORIAL_AWARDS, DOCTORAL_AWARDS } from '../utils/awardsData';
+import { isAfricanCountry } from '../utils/africanData';
 import { ensurePaystackLoaded } from '../utils/paystack';
 import { trackEvent } from '../utils/analytics';
 
@@ -60,6 +63,44 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [paymentReference, setPaymentReference] = useState('');
   const [paying, setPaying] = useState(false);
+  const [uploadingAttachment, setUploadingAttachment] = useState(false);
+
+  const [serviceAwardForm, setServiceAwardForm] = useState({
+    service_status: 'Serving',
+    full_names: '',
+    university_affiliation: '',
+    department: '',
+    faculty: '',
+    country: '',
+    phone: '',
+    alt_phone: '',
+    email: '',
+    alt_email: '',
+    years_of_service: '10',
+    vc_at_promotion: '',
+    registrar_at_promotion: '',
+    dean_at_promotion: '',
+    hod_at_promotion: '',
+    contact_person_name: '',
+    contact_person_email: '',
+    contact_person_phone: '',
+    attachments: []
+  });
+
+  useEffect(() => {
+    if (!user?.profile) return;
+    const p = user.profile;
+    setServiceAwardForm((prev) => ({
+      ...prev,
+      full_names: prev.full_names || [p.title, p.first_name, p.surname].filter(Boolean).join(' '),
+      university_affiliation: prev.university_affiliation || p.university_name || '',
+      department: prev.department || p.discipline || '',
+      country: prev.country || p.country || '',
+      phone: prev.phone || p.phone || '',
+      email: prev.email || p.official_email || user.email || '',
+      alt_email: prev.alt_email || p.secondary_email || ''
+    }));
+  }, [user]);
 
   // Close payment modal on Escape key
   useEffect(() => {
@@ -355,6 +396,51 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
 
   const selectedAward = allAwards.find((a) => a.id === parseInt(currentAwardId)) || allAwards[0];
   const filteredAwards = allAwards.filter(a => (a.category || 'PROFESSORIAL') === categoryFilter);
+  const scholarCountry = user?.profile?.country || '';
+  const isDiasporaScholar = Boolean(user?.profile && scholarCountry && !isAfricanCountry(scholarCountry));
+  const isServiceAward = Boolean(
+    selectedAward?.title && selectedAward.title.toLowerCase().includes('professorial service award')
+  );
+  const isDisqualifiedByDiaspora = isDiasporaScholar && selectedAward?.tier !== 'GLOBAL';
+
+  const handleServiceFieldChange = (e) => {
+    const { name, value } = e.target;
+    setServiceAwardForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleServiceAttachmentUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAttachment(true);
+    setError('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await api.post('/uploads', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.data?.success && res.data?.url) {
+        setServiceAwardForm((prev) => ({
+          ...prev,
+          attachments: [...(prev.attachments || []), { label: file.name, url: res.data.url }]
+        }));
+      } else {
+        setError('Failed to upload supporting letter.');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Document upload failed. Allowed formats: PDF, JPG, PNG, WEBP.');
+    } finally {
+      setUploadingAttachment(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveServiceAttachment = (idx) => {
+    setServiceAwardForm((prev) => ({
+      ...prev,
+      attachments: (prev.attachments || []).filter((_, i) => i !== idx)
+    }));
+  };
 
   const handleEvidenceChange = (e) => {
     const { name, value } = e.target;
@@ -373,6 +459,22 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
       return;
     }
 
+    if (isDisqualifiedByDiaspora) {
+      setError('Scholars affiliated with non-African universities are only qualified for Global Awards.');
+      return;
+    }
+
+    if (isServiceAward) {
+      if (Number(serviceAwardForm.years_of_service) < 10) {
+        setError('Years of service on full professorship must be 10 years and above (>= 10 years).');
+        return;
+      }
+      if (!serviceAwardForm.attachments || serviceAwardForm.attachments.length === 0) {
+        setError('Please attach at least one supporting letter (Promotion, Notification, Confirmation, VC-signed, or Dean-signed letter).');
+        return;
+      }
+    }
+
     // Requirement 15: If beyond 1 year of registration and fee not yet authorized, prompt payment modal
     if (eligibility && !eligibility.is_first_year && !paymentReference) {
       setPaymentModalOpen(true);
@@ -383,21 +485,26 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
     setError('');
 
     try {
-      const validReferees = referees.filter(r => r.name.trim() && r.email.trim());
+      const validReferees = isServiceAward ? [] : referees.filter(r => r.name.trim() && r.email.trim());
 
       const payload = {
         award_id: selectedAward.id,
         payment_reference: paymentReference || (eligibility?.is_first_year ? 'FREE_FIRST_YEAR_WAIVER' : null),
-        supporting_evidence: {
-          conferences_list: (evidence.conferences_list || '').split('\n').filter(Boolean),
-          regional_citations_spread: evidence.regional_citations_spread || '',
-          q1_q2_publications: (evidence.q1_q2_publications || '').split('\n').filter(Boolean),
-          high_impact_publications: (evidence.high_impact_publications || '').split('\n').filter(Boolean),
-          grants_and_collaborations: (evidence.grants_and_collaborations || '').split('\n').filter(Boolean),
-          supervision_graduates: evidence.supervision_graduates || '',
-          supporting_urls: (evidence.supporting_urls || '').split('\n').filter(Boolean),
-          referees: validReferees
-        }
+        supporting_evidence: isServiceAward
+          ? {
+              ...serviceAwardForm,
+              years_of_service: Number(serviceAwardForm.years_of_service)
+            }
+          : {
+              conferences_list: (evidence.conferences_list || '').split('\n').filter(Boolean),
+              regional_citations_spread: evidence.regional_citations_spread || '',
+              q1_q2_publications: (evidence.q1_q2_publications || '').split('\n').filter(Boolean),
+              high_impact_publications: (evidence.high_impact_publications || '').split('\n').filter(Boolean),
+              grants_and_collaborations: (evidence.grants_and_collaborations || '').split('\n').filter(Boolean),
+              supervision_graduates: evidence.supervision_graduates || '',
+              supporting_urls: (evidence.supporting_urls || '').split('\n').filter(Boolean),
+              referees: validReferees
+            }
       };
 
       const res = await api.post('/awards/apply', payload);
@@ -591,17 +698,31 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
           </div>
         </div>
 
+        {isDiasporaScholar && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+            <Globe2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold">Diaspora / Non-African University Rule ({scholarCountry}): </span>
+              Scholars affiliated with universities outside Africa are only qualified for <strong>Global Awards</strong>.
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {filteredAwards.map((a) => {
             const val = parseJsonObject(a.award_value);
             const isSelected = selectedAward?.id === a.id;
+            const lockedForDiaspora = isDiasporaScholar && a.tier !== 'GLOBAL';
             return (
               <button
                 key={a.id}
                 type="button"
+                disabled={lockedForDiaspora}
                 onClick={() => setCurrentAwardId(a.id)}
                 className={`p-4 rounded-2xl text-left border transition ${
-                  isSelected
+                  lockedForDiaspora
+                    ? 'border-slate-200 bg-slate-100/80 text-slate-400 opacity-60 cursor-not-allowed'
+                    : isSelected
                     ? (a.category === 'DOCTORAL' ? 'border-coral-500 bg-coral-50/80 text-coral-950 ring-2 ring-coral-300 font-bold' : 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-200 font-bold')
                     : 'border-slate-200 hover:border-slate-300 text-slate-700 bg-slate-50/50'
                 }`}
@@ -613,7 +734,7 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
                     {a.tier} TIER
                   </span>
                   <span className="text-[10px] font-bold text-slate-400">
-                    {a.year || '2027'}
+                    {lockedForDiaspora ? 'Africa Uni Only' : (a.year || '2027')}
                   </span>
                 </div>
                 <span className="text-sm font-bold block mt-2 leading-snug">{a.title}</span>
@@ -683,13 +804,324 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
         <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-soft-xl space-y-6">
           <div className="border-b border-slate-100 pb-4">
             <h3 className="text-base font-bold text-slate-900">
-              Supporting Evidence for {selectedAward.title}
+              {isServiceAward
+                ? `${selectedAward.title} — Application Form (₦500,000, Award Letter & Plaque)`
+                : `Supporting Evidence for ${selectedAward.title}`}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Please enter citations, DOI links, or conference documentation.
+              {isServiceAward
+                ? 'Complete all required service verification entries (10 years and above on full professorship) and upload at least one official letter.'
+                : 'Please enter citations, DOI links, or conference documentation.'}
             </p>
           </div>
 
+          {isServiceAward ? (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Service Status *
+                  </label>
+                  <select
+                    name="service_status"
+                    required
+                    value={serviceAwardForm.service_status}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                  >
+                    <option value="Serving">Serving Professor</option>
+                    <option value="Retired">Retired Professor</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Years of Service (&ge; 10 years) *
+                  </label>
+                  <input
+                    type="number"
+                    name="years_of_service"
+                    min={10}
+                    required
+                    value={serviceAwardForm.years_of_service}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Full Names *
+                  </label>
+                  <input
+                    type="text"
+                    name="full_names"
+                    required
+                    value={serviceAwardForm.full_names}
+                    onChange={handleServiceFieldChange}
+                    placeholder="Prof. Full Name"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    University Affiliation *
+                  </label>
+                  <input
+                    type="text"
+                    name="university_affiliation"
+                    required
+                    value={serviceAwardForm.university_affiliation}
+                    onChange={handleServiceFieldChange}
+                    placeholder="University Name"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Department / Discipline *
+                  </label>
+                  <input
+                    type="text"
+                    name="department"
+                    required
+                    value={serviceAwardForm.department}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Faculty / College *
+                  </label>
+                  <input
+                    type="text"
+                    name="faculty"
+                    required
+                    value={serviceAwardForm.faculty}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Country *
+                  </label>
+                  <input
+                    type="text"
+                    name="country"
+                    required
+                    value={serviceAwardForm.country}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Phone Number *
+                  </label>
+                  <input
+                    type="text"
+                    name="phone"
+                    required
+                    value={serviceAwardForm.phone}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Alternative Phone Number *
+                  </label>
+                  <input
+                    type="text"
+                    name="alt_phone"
+                    required
+                    value={serviceAwardForm.alt_phone}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    value={serviceAwardForm.email}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Alternative Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    name="alt_email"
+                    required
+                    value={serviceAwardForm.alt_email}
+                    onChange={handleServiceFieldChange}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                  University Leadership at the Year of Full Professor Promotion
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      VC at Year of Full Professor Promotion *
+                    </label>
+                    <input
+                      type="text"
+                      name="vc_at_promotion"
+                      required
+                      value={serviceAwardForm.vc_at_promotion}
+                      onChange={handleServiceFieldChange}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Registrar at Year of Full Professor Promotion *
+                    </label>
+                    <input
+                      type="text"
+                      name="registrar_at_promotion"
+                      required
+                      value={serviceAwardForm.registrar_at_promotion}
+                      onChange={handleServiceFieldChange}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Dean at Year of Full Professor Promotion *
+                    </label>
+                    <input
+                      type="text"
+                      name="dean_at_promotion"
+                      required
+                      value={serviceAwardForm.dean_at_promotion}
+                      onChange={handleServiceFieldChange}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      HoD at Year of Full Professor Promotion *
+                    </label>
+                    <input
+                      type="text"
+                      name="hod_at_promotion"
+                      required
+                      value={serviceAwardForm.hod_at_promotion}
+                      onChange={handleServiceFieldChange}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                  Contact Person at the University
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Full Name *</label>
+                    <input
+                      type="text"
+                      name="contact_person_name"
+                      required
+                      value={serviceAwardForm.contact_person_name}
+                      onChange={handleServiceFieldChange}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Email Address *</label>
+                    <input
+                      type="email"
+                      name="contact_person_email"
+                      required
+                      value={serviceAwardForm.contact_person_email}
+                      onChange={handleServiceFieldChange}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Phone Number *</label>
+                    <input
+                      type="text"
+                      name="contact_person_phone"
+                      required
+                      value={serviceAwardForm.contact_person_phone}
+                      onChange={handleServiceFieldChange}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                    Supporting Letter Attachment (At least one required) *
+                  </h4>
+                  <p className="text-[11px] text-emerald-800 mt-0.5">
+                    Upload your Promotion letter, Notification letter, Confirmation letter, VC-signed letter, or Dean-signed letter (PDF, JPG, PNG, WEBP).
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  <span>{uploadingAttachment ? 'Uploading...' : 'Upload Letter'}</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    disabled={uploadingAttachment}
+                    onChange={handleServiceAttachmentUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                {serviceAwardForm.attachments?.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    {serviceAwardForm.attachments.map((att, idx) => (
+                      <div key={idx} className="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-emerald-200 text-xs">
+                        <a href={att.url} target="_blank" rel="noreferrer" className="font-semibold text-emerald-800 underline truncate">
+                          {att.label || att.url}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveServiceAttachment(idx)}
+                          className="text-rose-600 hover:text-rose-700 p-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               1. Conferences Attended within the Last 3 Years (One per line) *
@@ -1104,6 +1536,8 @@ export default function ApplyAwardPage({ selectedAwardId, setActiveTab }) {
               </div>
             </div>
           </div>
+            </>
+          )}
 
           {/* Acceptance of General Award Conditions */}
           <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-slate-700 space-y-2.5">

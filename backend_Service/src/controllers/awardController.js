@@ -3,6 +3,7 @@ const emailService = require('../services/emailService');
 const { createUserNotification } = require('./notificationController');
 const { buildCertificateCode, buildVerificationDigest } = require('../utils/certificateAuth');
 const { verifyPaystackReference } = require('./paymentController');
+const { isAfricanCountry } = require('../utils/africanCountries');
 
 const safeParseJson = (val, fallback) => {
   if (val === null || val === undefined) return fallback;
@@ -92,6 +93,62 @@ exports.applyForAward = async (req, res) => {
     const award = await Award.findByPk(award_id);
     if (!award) {
       return res.status(404).json({ success: false, message: 'Award not found.' });
+    }
+
+    const isServiceAward = String(award.title || '').toLowerCase().includes('professorial service award');
+
+    // Diaspora eligibility rule: Non-African university scholars are only qualified for Global Awards
+    if (!isAfricanCountry(profile.country) && award.tier !== 'GLOBAL') {
+      return res.status(403).json({
+        success: false,
+        message: 'Scholars affiliated with non-African universities are only qualified for Global Awards.'
+      });
+    }
+
+    // Dedicated validation for Professorial Service Award (Serving or Retired)
+    if (isServiceAward) {
+      const ev = supporting_evidence || {};
+      const requiredFields = [
+        ['service_status', 'Service status (Serving or Retired)'],
+        ['full_names', 'Full names'],
+        ['university_affiliation', 'University affiliation'],
+        ['department', 'Department/Discipline'],
+        ['faculty', 'Faculty/College'],
+        ['country', 'Country'],
+        ['phone', 'Phone number'],
+        ['alt_phone', 'Alternative phone number'],
+        ['email', 'Email address'],
+        ['alt_email', 'Alternative email address'],
+        ['vc_at_promotion', 'VC at the year of full professor promotion'],
+        ['registrar_at_promotion', 'Registrar at the year of full professor promotion'],
+        ['dean_at_promotion', 'Dean at the year of full professor promotion'],
+        ['hod_at_promotion', 'HoD at the year of full professor promotion'],
+        ['contact_person_name', 'Contact person full name at the University'],
+        ['contact_person_email', 'Contact person email at the University'],
+        ['contact_person_phone', 'Contact person phone number at the University']
+      ];
+      for (const [key, label] of requiredFields) {
+        if (!ev[key] || !String(ev[key]).trim()) {
+          return res.status(400).json({
+            success: false,
+            message: `${label} is required for the Professorial Service Award.`
+          });
+        }
+      }
+      const years = Number(ev.years_of_service);
+      if (!Number.isFinite(years) || years < 10) {
+        return res.status(400).json({
+          success: false,
+          message: 'Years of service must be 10 years and above (>= 10 years).'
+        });
+      }
+      const attachments = Array.isArray(ev.attachments) ? ev.attachments.filter((a) => a && (a.url || typeof a === 'string')) : [];
+      if (attachments.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'At least one supporting letter attachment (Promotion, Notification, Confirmation, VC-signed, or Dean-signed letter) is required.'
+        });
+      }
     }
 
     // Check for existing application (immutable, no duplicates allowed)

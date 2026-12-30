@@ -25,7 +25,9 @@ const advertisementRoutes = require('./routes/advertisementRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const seoRoutes = require('./routes/seoRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const initiativeRoutes = require('./routes/initiativeRoutes');
 const { ensureAdvertisementSchema, runAdLifecycleAutomation } = require('./controllers/advertisementController');
+const { ensureInitiativesSchemaAndSeed } = require('./controllers/initiativeController');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -141,7 +143,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Public read-only catalog cache headers for fast client & CDN repeat loads
-app.use(['/api/awards', '/api/sponsors', '/api/analytics/continental-stats'], (req, res, next) => {
+app.use(['/api/awards', '/api/sponsors', '/api/analytics/continental-stats', '/api/initiatives'], (req, res, next) => {
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   }
@@ -165,6 +167,7 @@ app.use('/api/advertisements', advertisementRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/seo', seoRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/initiatives', initiativeRoutes);
 
 
 // Sentry Express error handler (must sit before custom error middleware)
@@ -190,6 +193,7 @@ const startServer = async () => {
     // Sync database schema (alter ensures columns and tables are created without dropping)
     await sequelize.sync({ alter: false });
     await ensureAdvertisementSchema();
+    await ensureInitiativesSchemaAndSeed();
     console.log('✅ Database models synchronized.');
 
     // Ensure high-speed ranking & directory filter indexes exist without blocking boot
@@ -199,6 +203,7 @@ const startServer = async () => {
         `ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS 'PARTNER'`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS normalized_email VARCHAR(255)`,
+        `ALTER TABLE scholar_profiles ADD COLUMN IF NOT EXISTS residence_country VARCHAR(255)`,
         `CREATE INDEX IF NOT EXISTS idx_users_normalized_email ON users (normalized_email)`,
         `CREATE UNIQUE INDEX IF NOT EXISTS idx_award_apps_user_award_unique ON award_applications (user_id, award_id)`,
         `CREATE UNIQUE INDEX IF NOT EXISTS idx_award_apps_paid_ref_unique ON award_applications (payment_reference) WHERE payment_status = 'PAID' AND payment_reference IS NOT NULL`,

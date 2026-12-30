@@ -16,7 +16,12 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
+import {
+  AFRICAN_COUNTRIES,
+  DIASPORA_COUNTRIES,
+  isAfricanCountry,
+  fetchUniversitiesByCountry
+} from '../utils/africanData';
 import { trackEvent } from '../utils/analytics';
 
 const INITIAL_REGISTER_STATE = {
@@ -25,6 +30,8 @@ const INITIAL_REGISTER_STATE = {
   gender: 'Male',
   first_name: '',
   surname: '',
+  nationality: 'Nigeria',
+  residence_country: 'Nigeria',
   country: 'Nigeria',
   city: '',
   university_name: '',
@@ -419,12 +426,12 @@ export default function AuthModal({ setActiveTab }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Country in Africa *
+                      Country of Origin / Native Country *
                     </label>
                     <select
-                      name="country"
+                      name="nationality"
                       required
-                      value={profileFields.country}
+                      value={profileFields.nationality}
                       onChange={handleFieldChange}
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
                     >
@@ -434,6 +441,61 @@ export default function AuthModal({ setActiveTab }) {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Country of Residence *
+                    </label>
+                    <select
+                      name="residence_country"
+                      required
+                      value={profileFields.residence_country}
+                      onChange={handleFieldChange}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    >
+                      <optgroup label="African Countries">
+                        {AFRICAN_COUNTRIES.map((c) => (
+                          <option key={`res-af-${c}`} value={c}>{c}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Diaspora / Global Countries">
+                        {DIASPORA_COUNTRIES.map((c) => (
+                          <option key={`res-gl-${c}`} value={c}>{c}</option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      University Country *
+                    </label>
+                    <select
+                      name="country"
+                      required
+                      value={profileFields.country}
+                      onChange={handleFieldChange}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:border-azure-500 focus:ring-3 focus:ring-azure-100 transition"
+                    >
+                      <optgroup label="African Countries">
+                        {AFRICAN_COUNTRIES.map((c) => (
+                          <option key={`uni-af-${c}`} value={c}>{c}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Diaspora / Non-African Universities">
+                        {DIASPORA_COUNTRIES.map((c) => (
+                          <option key={`uni-gl-${c}`} value={c}>{c}</option>
+                        ))}
+                      </optgroup>
+                    </select>
+                    {!isAfricanCountry(profileFields.country) && (
+                      <p className="text-[11px] text-amber-700 font-semibold mt-1">
+                        Non-African university scholars are only qualified for Global Awards.
+                      </p>
+                    )}
                   </div>
 
                   <div>

@@ -86,6 +86,7 @@ const ALLOWED_PROFILE_FIELDS = [
   'secondary_email',
   'phone',
   'nationality',
+  'residence_country',
   'hobbies',
   'bio',
   'university_name',

@@ -56,6 +56,55 @@ export const AFRICAN_COUNTRIES = [
   'Zimbabwe'
 ];
 
+export const DIASPORA_COUNTRIES = [
+  'Argentina',
+  'Australia',
+  'Austria',
+  'Belgium',
+  'Brazil',
+  'Canada',
+  'China',
+  'Denmark',
+  'Finland',
+  'France',
+  'Germany',
+  'India',
+  'Ireland',
+  'Israel',
+  'Italy',
+  'Japan',
+  'Malaysia',
+  'Mexico',
+  'Netherlands',
+  'New Zealand',
+  'Norway',
+  'Poland',
+  'Portugal',
+  'Qatar',
+  'Russia',
+  'Saudi Arabia',
+  'Singapore',
+  'South Korea',
+  'Spain',
+  'Sweden',
+  'Switzerland',
+  'Turkey',
+  'United Arab Emirates',
+  'United Kingdom',
+  'United States'
+];
+
+export const ALL_COUNTRIES = [...AFRICAN_COUNTRIES, ...DIASPORA_COUNTRIES].sort((a, b) =>
+  a.localeCompare(b)
+);
+
+const AFRICAN_SET = new Set(AFRICAN_COUNTRIES.map((c) => c.toLowerCase()));
+
+export const isAfricanCountry = (countryName) => {
+  if (!countryName || typeof countryName !== 'string') return false;
+  return AFRICAN_SET.has(countryName.trim().toLowerCase());
+};
+
 // Fetch universities for any country via External Universities API with proxy and fallbacks
 export const fetchUniversitiesByCountry = async (countryName) => {
   if (!countryName) return [];

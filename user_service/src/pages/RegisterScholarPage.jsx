@@ -16,7 +16,12 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { AFRICAN_COUNTRIES, fetchUniversitiesByCountry } from '../utils/africanData';
+import {
+  AFRICAN_COUNTRIES,
+  DIASPORA_COUNTRIES,
+  isAfricanCountry,
+  fetchUniversitiesByCountry
+} from '../utils/africanData';
 import { compressAvatarFile } from '../utils/avatar';
 
 export default function RegisterScholarPage({ setActiveTab }) {
@@ -52,6 +57,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
     discipline: '',
     research_focus: '',
     nationality: 'Nigeria',
+    residence_country: 'Nigeria',
     hobbies: '',
     bio: '',
     avatar_url: '/default-avatar.svg',
@@ -101,6 +107,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
         discipline: p.discipline || '',
         research_focus: p.research_focus || '',
         nationality: p.nationality || 'Nigeria',
+        residence_country: p.residence_country || p.country || 'Nigeria',
         hobbies: p.hobbies || '',
         bio: p.bio || '',
         avatar_url: user.avatar_url || '/default-avatar.svg',
@@ -561,7 +568,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Nationality (African Country) *
+                  Country of Origin / Native Country *
                 </label>
                 <select
                   required
@@ -573,6 +580,30 @@ export default function RegisterScholarPage({ setActiveTab }) {
                   {AFRICAN_COUNTRIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Country of Residence *
+                </label>
+                <select
+                  required
+                  name="residence_country"
+                  value={formData.residence_country}
+                  onChange={handleChange}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-500 focus:outline-hidden bg-white"
+                >
+                  <optgroup label="African Countries">
+                    {AFRICAN_COUNTRIES.map((c) => (
+                      <option key={`reg-res-af-${c}`} value={c}>{c}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Diaspora / Global Countries">
+                    {DIASPORA_COUNTRIES.map((c) => (
+                      <option key={`reg-res-gl-${c}`} value={c}>{c}</option>
+                    ))}
+                  </optgroup>
                 </select>
               </div>
 
@@ -664,7 +695,7 @@ export default function RegisterScholarPage({ setActiveTab }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Country in Africa *
+                  University Country *
                 </label>
                 <select
                   required
@@ -673,10 +704,22 @@ export default function RegisterScholarPage({ setActiveTab }) {
                   onChange={handleChange}
                   className="w-full p-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-500 focus:outline-hidden bg-white"
                 >
-                  {AFRICAN_COUNTRIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
+                  <optgroup label="African Countries">
+                    {AFRICAN_COUNTRIES.map((c) => (
+                      <option key={`reg-uni-af-${c}`} value={c}>{c}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Diaspora / Non-African Universities">
+                    {DIASPORA_COUNTRIES.map((c) => (
+                      <option key={`reg-uni-gl-${c}`} value={c}>{c}</option>
+                    ))}
+                  </optgroup>
                 </select>
+                {!isAfricanCountry(formData.country) && (
+                  <p className="text-[11px] text-amber-700 font-semibold mt-1">
+                    Non-African university scholars are only qualified for Global Awards.
+                  </p>
+                )}
               </div>
 
               <div>

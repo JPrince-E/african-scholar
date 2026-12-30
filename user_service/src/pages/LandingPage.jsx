@@ -73,6 +73,14 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
   const { user, openAuth } = useAuth();
   const [topScholars, setTopScholars] = useState([]);
   const [awards, setAwards] = useState([]);
+  const [initiatives, setInitiatives] = useState(
+    COMING_SOON_PROGRAMS.map((p, idx) => ({
+      ...p,
+      slug: p.id,
+      is_active: p.id === 'professorial-service-award',
+      sort_order: idx + 1
+    }))
+  );
   const [awardCategory, setAwardCategory] = useState('PROFESSORIAL'); // 'PROFESSORIAL' | 'DOCTORAL'
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [liveRegistry, setLiveRegistry] = useState(null);
@@ -91,10 +99,11 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [scholarsRes, awardsRes, statsRes] = await Promise.all([
+        const [scholarsRes, awardsRes, statsRes, initiativesRes] = await Promise.all([
           api.get('/profiles/directory?limit=3&sortBy=citations_count'),
           api.get('/awards'),
-          api.get('/analytics/continental-stats')
+          api.get('/analytics/continental-stats'),
+          api.get('/initiatives').catch(() => ({ data: null }))
         ]);
 
         if (scholarsRes.data.success) {
@@ -102,6 +111,9 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
         }
         if (awardsRes.data.success) {
           setAwards(awardsRes.data.awards);
+        }
+        if (initiativesRes.data?.success && Array.isArray(initiativesRes.data.initiatives)) {
+          setInitiatives(initiativesRes.data.initiatives);
         }
         if (statsRes.data?.success && statsRes.data.liveRegistry) {
           setLiveRegistry(statsRes.data.liveRegistry);
@@ -540,15 +552,15 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
           })}
         </div>
 
-        {/* Coming Soon Programs */}
+        {/* Available Initiatives */}
         <div className="hero-solid-bg bg-dot-pattern rounded-3xl border border-slate-700/80 p-6 sm:p-8 shadow-2xl space-y-6 text-white">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700/70 pb-4">
             <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-coral-500/20 border border-coral-400/40 text-[11px] font-extrabold uppercase tracking-widest text-coral-300">
-                Upcoming Initiatives
+              <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-extrabold uppercase tracking-widest text-emerald-300">
+                Scholarly Programmes
               </span>
               <h3 className="text-2xl font-black text-white mt-2">
-                Coming Soon
+                Available Initiatives
               </h3>
             </div>
             <span className="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-400/30 px-3 py-1.5 rounded-xl">
@@ -556,7 +568,7 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {COMING_SOON_PROGRAMS.map((item, idx) => {
+            {initiatives.map((item, idx) => {
               const accents = [
                 'border-amber-400/40 bg-amber-500/10 text-amber-300',
                 'border-coral-400/40 bg-coral-500/10 text-coral-300',
@@ -566,13 +578,38 @@ export default function LandingPage({ setActiveTab, setSelectedAwardId }) {
                 'border-cyan-400/40 bg-cyan-500/10 text-cyan-300'
               ];
               const accent = accents[idx % accents.length];
+              const canApply = Boolean(item.is_active);
               return (
                 <div
                   key={item.id}
-                  className={`p-4 rounded-2xl border ${accent.split(' ').slice(0, 2).join(' ')} space-y-1.5 transition hover:scale-[1.01]`}
+                  onClick={() => {
+                    if (!canApply) return;
+                    if (item.linked_award_id && setSelectedAwardId) {
+                      setSelectedAwardId(item.linked_award_id);
+                    }
+                    setActiveTab('apply_award');
+                  }}
+                  className={`p-4 rounded-2xl border ${accent.split(' ').slice(0, 2).join(' ')} space-y-2 transition hover:scale-[1.01] ${canApply ? 'cursor-pointer ring-1 ring-emerald-400/40' : ''}`}
                 >
-                  <div className={`text-sm font-extrabold ${accent.split(' ')[2]}`}>{item.title}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className={`text-sm font-extrabold ${accent.split(' ')[2]}`}>{item.title}</div>
+                    <span
+                      className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shrink-0 ${
+                        item.is_active
+                          ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50'
+                          : 'bg-white/10 text-slate-200'
+                      }`}
+                    >
+                      {item.is_active ? 'Active' : 'Coming Soon'}
+                    </span>
+                  </div>
                   <p className="text-xs text-slate-200 leading-relaxed">{item.subtitle}</p>
+                  {canApply && (
+                    <div className="text-[11px] font-bold text-emerald-300 pt-1 inline-flex items-center gap-1">
+                      <span>Apply Now</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </div>
+                  )}
                 </div>
               );
             })}

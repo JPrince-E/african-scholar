@@ -10,6 +10,7 @@ import AdminAdvertisementsPage from './pages/AdminAdvertisementsPage';
 import AdminFacultyPage from './pages/AdminFacultyPage';
 import AdminNotificationsPage from './pages/AdminNotificationsPage';
 import AdminAwardsPage from './pages/AdminAwardsPage';
+import AdminInitiativesPage from './pages/AdminInitiativesPage';
 
 function AdminMainContent() {
   const { admin, loading } = useAdminAuth();
@@ -45,6 +46,8 @@ function AdminMainContent() {
         return <AdminWinnersPage />;
       case 'awards':
         return <AdminAwardsPage />;
+      case 'initiatives':
+        return <AdminInitiativesPage />;
       case 'advertisements':
         return <AdminAdvertisementsPage />;
       case 'sponsors':

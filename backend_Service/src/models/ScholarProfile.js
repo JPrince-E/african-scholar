@@ -62,6 +62,10 @@ const ScholarProfile = sequelize.define('ScholarProfile', {
     allowNull: false,
     defaultValue: 'Nigeria'
   },
+  residence_country: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
   hobbies: {
     type: DataTypes.TEXT,
     allowNull: true
