@@ -258,6 +258,23 @@ const startServer = async () => {
     if (typeof adLifecycleTimer.unref === 'function') {
       adLifecycleTimer.unref();
     }
+
+    // Automated cleanup for abandoned unverified accounts (>14 days old)
+    const cleanupStaleUnverified = async () => {
+      try {
+        const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+        await sequelize.query(
+          `DELETE FROM users WHERE is_verified = FALSE AND role IN ('SCHOLAR', 'PARTNER') AND created_at < :cutoff`,
+          { replacements: { cutoff } }
+        );
+      } catch (err) {
+        console.warn('Unverified cleanup warning:', err.message);
+      }
+    };
+    const initialCleanupTimer = setTimeout(cleanupStaleUnverified, 60 * 1000);
+    if (typeof initialCleanupTimer.unref === 'function') initialCleanupTimer.unref();
+    const dailyCleanupTimer = setInterval(cleanupStaleUnverified, 24 * 60 * 60 * 1000);
+    if (typeof dailyCleanupTimer.unref === 'function') dailyCleanupTimer.unref();
   } catch (error) {
     console.error('❌ Failed to start backend server:', error);
     process.exit(1);

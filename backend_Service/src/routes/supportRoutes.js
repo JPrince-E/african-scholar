@@ -16,9 +16,11 @@ router.post('/users/:id/revoke-sessions', roleGuard(['SUPER_ADMIN', 'SUPPORT'], 
 router.put('/users/:id/profile', roleGuard(['SUPER_ADMIN', 'SUPPORT'], 'can_manage_support'), supportController.updateUserProfile);
 router.get('/users/:id/payments', roleGuard(['SUPER_ADMIN', 'SUPPORT'], 'can_manage_support'), supportController.getUserPaymentsAndApps);
 router.post('/applications/:appId/resend-referee', roleGuard(['SUPER_ADMIN', 'SUPPORT', 'REVIEWER'], 'can_manage_support'), supportController.resendRefereeInvite);
+router.post('/applications/:appId/replace-referee', roleGuard(['SUPER_ADMIN', 'SUPPORT'], 'can_manage_support'), supportController.replaceOrAddReferee);
 router.post('/payments/reverify', roleGuard(['SUPER_ADMIN', 'SUPPORT'], 'can_manage_support'), supportController.reverifyPayment);
 router.get('/inquiries', roleGuard(['SUPER_ADMIN', 'SUPPORT', 'AD_MANAGER'], 'can_manage_support'), supportController.listInquiries);
 router.put('/inquiries/:id', roleGuard(['SUPER_ADMIN', 'SUPPORT', 'AD_MANAGER'], 'can_manage_support'), supportController.updateInquiry);
+router.post('/inquiries/:id/reply', roleGuard(['SUPER_ADMIN', 'SUPPORT', 'AD_MANAGER'], 'can_manage_support'), supportController.replyToInquiry);
 router.get('/audit-logs', roleGuard(['SUPER_ADMIN', 'SUPPORT'], 'can_manage_support'), supportController.getAuditLogs);
 
 // Super Admin Team & Role Delegation routes

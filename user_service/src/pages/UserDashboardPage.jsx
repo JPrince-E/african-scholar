@@ -390,6 +390,25 @@ export default function UserDashboardPage({ setActiveTab }) {
         </div>
       )}
 
+      {/* Profile Completeness Prompt */}
+      {profile && (profile.publications_count || 0) === 0 && (profile.citations_count || 0) === 0 && (profile.google_h_index || 0) === 0 && (
+        <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-extrabold text-amber-950">Complete Your Academic Metrics</h3>
+            <p className="text-xs text-amber-800">
+              Your scholar profile is verified, but your publications, citations, and Google h-index are still 0. Update them so you appear accurately in the Scholars Directory and qualify for awards.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab && setActiveTab('register_scholar')}
+            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+          >
+            Update Metrics Now
+          </button>
+        </div>
+      )}
+
       {/* Metrics Row */}
       {profile && (
         <div className="space-y-4">

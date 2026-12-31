@@ -468,6 +468,123 @@ exports.updateInquiry = async (req, res) => {
   }
 };
 
+exports.replyToInquiry = async (req, res) => {
+  try {
+    await ensureInquiriesTable();
+    const { id } = req.params;
+    const { subject, message, markResolved } = req.body;
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ success: false, message: 'Reply message is required.' });
+    }
+
+    const [rows] = await sequelize.query(`SELECT * FROM inquiries WHERE id = :id LIMIT 1`, { replacements: { id } });
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'Inquiry not found.' });
+    }
+    const inq = rows[0];
+
+    await emailService.sendNotificationEmail({
+      to: inq.email,
+      name: inq.name,
+      title: subject && String(subject).trim() ? String(subject).trim() : `Re: ${inq.subject || 'Your Pan-African Scholars Inquiry'}`,
+      message: String(message).trim(),
+      link: '/'
+    });
+
+    const nextStatus = markResolved ? 'RESOLVED' : 'CONTACTED';
+    const noteLine = `[${new Date().toISOString()} by ${req.user.email}]: ${String(message).trim().slice(0, 300)}`;
+    const nextNotes = inq.admin_notes ? `${inq.admin_notes}\n${noteLine}` : noteLine;
+
+    await sequelize.query(
+      `UPDATE inquiries SET status = :status, admin_notes = :admin_notes, updated_at = CURRENT_TIMESTAMP WHERE id = :id`,
+      { replacements: { id, status: nextStatus, admin_notes: nextNotes } }
+    );
+
+    await logAudit({
+      admin: req.user,
+      action: 'REPLY_INQUIRY',
+      targetEmail: inq.email,
+      details: { id, nextStatus }
+    });
+
+    const [updated] = await sequelize.query(`SELECT * FROM inquiries WHERE id = :id LIMIT 1`, { replacements: { id } });
+    return res.json({ success: true, message: `Reply sent to ${inq.email}.`, inquiry: updated[0] });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.replaceOrAddReferee = async (req, res) => {
+  try {
+    const { refereeName, refereeEmail, refereeInstitution, refereeTitle } = req.body;
+    const cleanEmail = typeof refereeEmail === 'string' ? refereeEmail.trim().toLowerCase() : '';
+    if (!refereeName || !cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Valid referee name and email are required.' });
+    }
+
+    const application = await AwardApplication.findByPk(req.params.appId, {
+      include: [
+        { model: User, as: 'applicant', include: [{ model: ScholarProfile, as: 'profile' }] },
+        { model: Award, as: 'award' }
+      ]
+    });
+    if (!application) {
+      return res.status(404).json({ success: false, message: 'Application not found.' });
+    }
+
+    const existing = await RefereeEndorsement.findOne({
+      where: { application_id: application.id, referee_email: cleanEmail }
+    });
+    if (existing) {
+      return res.status(409).json({ success: false, message: 'This referee is already invited for this nomination.' });
+    }
+
+    const token = crypto.randomBytes(24).toString('hex');
+    const endorsement = await RefereeEndorsement.create({
+      application_id: application.id,
+      scholar_user_id: application.user_id,
+      referee_name: refereeName.trim(),
+      referee_email: cleanEmail,
+      referee_institution: refereeInstitution ? refereeInstitution.trim() : null,
+      referee_title: refereeTitle ? refereeTitle.trim() : 'Academic Referee',
+      token,
+      status: 'INVITED'
+    });
+
+    const p = application.applicant?.profile;
+    const candidateName = p ? `${p.title || ''} ${p.first_name} ${p.surname}`.trim() : application.applicant?.email;
+    const candidateInstitution = p?.university_name || 'African Academic Institution';
+    const awardTitle = application.award?.title || 'Pan-African Scholars Award';
+    const baseUrl = (process.env.CANONICAL_SITE_URL || process.env.USER_CLIENT_URL || 'https://www.panafricanscholars.com').replace(/\/+$/, '');
+    const endorsementUrl = `${baseUrl}/endorse/${token}`;
+
+    await emailService.sendRefereeInvitationEmail({
+      refereeEmail: cleanEmail,
+      refereeName: refereeName.trim(),
+      candidateName,
+      candidateInstitution,
+      awardTitle,
+      endorsementUrl
+    });
+
+    await logAudit({
+      admin: req.user,
+      action: 'REPLACE_ADD_REFEREE',
+      targetUserId: application.user_id,
+      targetEmail: cleanEmail,
+      details: `Added/invited referee ${cleanEmail} for application #${application.id}`
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: `Referee invitation sent to ${cleanEmail}.`,
+      endorsement
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 exports.resendRefereeInvite = async (req, res) => {
   try {
     const application = await AwardApplication.findByPk(req.params.appId, {

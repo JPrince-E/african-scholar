@@ -41,6 +41,17 @@ export default function AdminSupportPage() {
   const [paymentsModalUser, setPaymentsModalUser] = useState(null);
   const [paymentsData, setPaymentsData] = useState({ applications: [], advertisements: [] });
 
+  const [replyInquiry, setReplyInquiry] = useState(null);
+  const [replyForm, setReplyForm] = useState({ subject: '', message: '', markResolved: true });
+
+  const [refereeModalApp, setRefereeModalApp] = useState(null);
+  const [refereeForm, setRefereeForm] = useState({
+    refereeName: '',
+    refereeEmail: '',
+    refereeInstitution: '',
+    refereeTitle: 'Academic Referee'
+  });
+
   const fetchUsers = async () => {
     setLoading(true);
     try {
@@ -414,6 +425,27 @@ export default function AdminSupportPage() {
                   </div>
                   {inq.subject && <div className="font-bold text-slate-800">{inq.subject}</div>}
                   <p className="text-slate-600 leading-relaxed">{inq.message}</p>
+                  {inq.admin_notes && (
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-500 whitespace-pre-line">
+                      {inq.admin_notes}
+                    </div>
+                  )}
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplyInquiry(inq);
+                        setReplyForm({
+                          subject: `Re: ${inq.subject || 'Your Pan-African Scholars Inquiry'}`,
+                          message: '',
+                          markResolved: true
+                        });
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-azure-600 hover:bg-azure-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Mail className="w-3 h-3" /> Reply by Email
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -578,6 +610,21 @@ export default function AdminSupportPage() {
                       >
                         Resend Referee Invite
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRefereeModalApp(a);
+                          setRefereeForm({
+                            refereeName: '',
+                            refereeEmail: '',
+                            refereeInstitution: '',
+                            refereeTitle: 'Academic Referee'
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-azure-50 hover:bg-azure-100 text-azure-800 border border-azure-200 font-bold text-[11px] cursor-pointer"
+                      >
+                        Add / Replace Referee
+                      </button>
                       {a.payment_status !== 'PAID' && a.payment_status !== 'FREE_FIRST_YEAR' && a.payment_reference && (
                         <button
                           type="button"
@@ -630,6 +677,120 @@ export default function AdminSupportPage() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {replyInquiry && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                const res = await api.post(`/support/inquiries/${replyInquiry.id}/reply`, replyForm);
+                setInquiries((prev) => prev.map((row) => (row.id === replyInquiry.id ? res.data.inquiry : row)));
+                setFeedback({ type: 'success', text: res.data?.message || 'Reply sent.' });
+                setReplyInquiry(null);
+              } catch (err) {
+                setFeedback({ type: 'error', text: err.response?.data?.message || 'Failed to send reply.' });
+              }
+            }}
+            className="bg-white rounded-2xl p-6 max-w-md w-full space-y-3 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-900">Reply to {replyInquiry.name}</h3>
+              <button type="button" onClick={() => setReplyInquiry(null)} className="text-slate-400 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">To: {replyInquiry.email}</p>
+            <input
+              type="text"
+              required
+              value={replyForm.subject}
+              onChange={(e) => setReplyForm((f) => ({ ...f, subject: e.target.value }))}
+              placeholder="Subject"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+            <textarea
+              rows={4}
+              required
+              value={replyForm.message}
+              onChange={(e) => setReplyForm((f) => ({ ...f, message: e.target.value }))}
+              placeholder="Write your reply..."
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={replyForm.markResolved}
+                onChange={(e) => setReplyForm((f) => ({ ...f, markResolved: e.target.checked }))}
+              />
+              <span>Mark inquiry as RESOLVED after sending</span>
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setReplyInquiry(null)} className="px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-azure-600 text-white text-xs font-bold cursor-pointer">
+                Send Email Reply
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {refereeModalApp && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await handleAction(
+                () => api.post(`/support/applications/${refereeModalApp.id}/replace-referee`, refereeForm),
+                'Referee invited.'
+              );
+              setRefereeModalApp(null);
+            }}
+            className="bg-white rounded-2xl p-6 max-w-md w-full space-y-3 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-900">Add / Replace Referee</h3>
+              <button type="button" onClick={() => setRefereeModalApp(null)} className="text-slate-400 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">{refereeModalApp.award?.title}</p>
+            <input
+              type="text"
+              required
+              value={refereeForm.refereeName}
+              onChange={(e) => setRefereeForm((f) => ({ ...f, refereeName: e.target.value }))}
+              placeholder="Referee Full Name"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+            <input
+              type="email"
+              required
+              value={refereeForm.refereeEmail}
+              onChange={(e) => setRefereeForm((f) => ({ ...f, refereeEmail: e.target.value }))}
+              placeholder="Referee Email"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+            <input
+              type="text"
+              value={refereeForm.refereeInstitution}
+              onChange={(e) => setRefereeForm((f) => ({ ...f, refereeInstitution: e.target.value }))}
+              placeholder="Institution"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setRefereeModalApp(null)} className="px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
+                Send Referee Invite
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
