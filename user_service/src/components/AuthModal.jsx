@@ -53,6 +53,17 @@ export default function AuthModal({ setActiveTab }) {
   const [error, setError] = useState('');
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotSuccess, setForgotSuccess] = useState('');
+  const [verificationPendingEmail, setVerificationPendingEmail] = useState('');
+  const [verificationMsg, setVerificationMsg] = useState('');
+  const [fixEmailMode, setFixEmailMode] = useState(false);
+  const [fixLookupBy, setFixLookupBy] = useState('old_email'); // 'old_email' | 'identity'
+  const [fixOldEmail, setFixOldEmail] = useState('');
+  const [fixFirstName, setFixFirstName] = useState('');
+  const [fixSurname, setFixSurname] = useState('');
+  const [fixUniversity, setFixUniversity] = useState('');
+  const [fixPhone, setFixPhone] = useState('');
+  const [fixPassword, setFixPassword] = useState('');
+  const [fixNewEmail, setFixNewEmail] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -159,16 +170,84 @@ export default function AuthModal({ setActiveTab }) {
         const payload = accountType === 'PARTNER'
           ? { email, password, account_type: 'PARTNER', organization_name: organizationName }
           : { email, password, account_type: 'SCHOLAR', ...profileFields };
-        await register(payload);
+        const regRes = await register(payload);
         trackEvent('sign_up', { method: 'email', account_type: accountType });
-        closeAuth();
-        resetForm();
-        if (setActiveTab) {
-          setActiveTab(accountType === 'PARTNER' ? 'dashboard' : 'register_scholar');
+        if (regRes?.requires_verification) {
+          setVerificationPendingEmail(regRes.email || email);
+          setFixOldEmail(regRes.email || email);
+          setVerificationMsg(regRes.message || `We sent a verification link to ${regRes.email || email}.`);
+          setFixEmailMode(false);
+        } else {
+          closeAuth();
+          resetForm();
+          if (setActiveTab) {
+            setActiveTab(accountType === 'PARTNER' ? 'dashboard' : 'register_scholar');
+          }
         }
       }
     } catch (err) {
-      setError(err.message || 'Authentication failed. Please check credentials.');
+      if (err.requiresVerification) {
+        setVerificationPendingEmail(err.verificationEmail || email || 'unverified');
+        setFixOldEmail(err.verificationEmail || email || '');
+        setVerificationMsg(err.message);
+        setError('');
+      } else {
+        setError(err.message || 'Authentication failed. Please check credentials.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const targetEmail = verificationPendingEmail && verificationPendingEmail !== 'unverified'
+      ? verificationPendingEmail
+      : email;
+    if (!targetEmail) {
+      setError('Enter your registered email address first.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.post('/auth/resend-verification', { email: targetEmail });
+      setVerificationMsg(res.data?.message || 'Verification link resent.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to resend verification email.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFixUnverifiedEmail = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      const payload = {
+        password: fixPassword,
+        new_email: fixNewEmail,
+        ...(fixLookupBy === 'old_email'
+          ? { old_email: fixOldEmail }
+          : {
+              first_name: fixFirstName,
+              surname: fixSurname,
+              university_name: fixUniversity,
+              phone: fixPhone
+            })
+      };
+      const res = await api.post('/auth/fix-unverified-email', payload);
+      if (res.data?.success) {
+        setVerificationPendingEmail(res.data.email);
+        setFixOldEmail(res.data.email);
+        setEmail(res.data.email);
+        setFixNewEmail('');
+        setFixPassword('');
+        setFixEmailMode(false);
+        setVerificationMsg(res.data.message);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update email. Please check your details.');
     } finally {
       setLoading(false);
     }
@@ -237,7 +316,153 @@ export default function AuthModal({ setActiveTab }) {
             </div>
           )}
 
-          {forgotMode ? (
+          {verificationPendingEmail ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-azure-50 border border-azure-200 text-xs text-azure-950 space-y-2">
+                <div className="font-extrabold text-sm flex items-center gap-2 text-azure-900">
+                  <Mail className="w-4 h-4 text-azure-600" />
+                  <span>Verify Your Email Address</span>
+                </div>
+                <p className="leading-relaxed">
+                  {verificationMsg || `Please check ${verificationPendingEmail} and click the verification link before signing in.`}
+                </p>
+              </div>
+
+              {!fixEmailMode ? (
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleResendVerification}
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition disabled:opacity-50"
+                  >
+                    {loading ? 'Sending...' : 'Resend Verification Email'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFixEmailMode(true);
+                      setError('');
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition"
+                  >
+                    Entered Wrong Email? Fix It Here
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerificationPendingEmail('');
+                      setVerificationMsg('');
+                      openAuth('login');
+                    }}
+                    className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                  >
+                    Back to Sign In
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleFixUnverifiedEmail} className="space-y-3 border border-slate-200 rounded-2xl p-4 bg-slate-50/70">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-slate-800">Correct Registration Email</span>
+                    <div className="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-[10px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setFixLookupBy('old_email')}
+                        className={`px-2 py-1 rounded-md ${fixLookupBy === 'old_email' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
+                      >
+                        I know old email
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFixLookupBy('identity')}
+                        className={`px-2 py-1 rounded-md ${fixLookupBy === 'identity' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'}`}
+                      >
+                        Forgot old email
+                      </button>
+                    </div>
+                  </div>
+
+                  {fixLookupBy === 'old_email' ? (
+                    <input
+                      type="email"
+                      required
+                      value={fixOldEmail}
+                      onChange={(e) => setFixOldEmail(e.target.value)}
+                      placeholder="Wrong email entered during registration"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                    />
+                  ) : (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={fixPhone}
+                        onChange={(e) => setFixPhone(e.target.value)}
+                        placeholder="Phone number (or leave blank and fill Name + University)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={fixFirstName}
+                          onChange={(e) => setFixFirstName(e.target.value)}
+                          placeholder="First name"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={fixSurname}
+                          onChange={(e) => setFixSurname(e.target.value)}
+                          placeholder="Surname"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={fixUniversity}
+                        onChange={(e) => setFixUniversity(e.target.value)}
+                        placeholder="University name"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                      />
+                    </div>
+                  )}
+
+                  <input
+                    type="password"
+                    required
+                    value={fixPassword}
+                    onChange={(e) => setFixPassword(e.target.value)}
+                    placeholder="Password you used during registration"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={fixNewEmail}
+                    onChange={(e) => setFixNewEmail(e.target.value)}
+                    placeholder="Your correct email address"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                  />
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+                    >
+                      {loading ? 'Updating...' : 'Update & Send Link'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFixEmailMode(false)}
+                      className="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          ) : forgotMode ? (
             <form onSubmit={handleForgotSubmit} className="space-y-4">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1">

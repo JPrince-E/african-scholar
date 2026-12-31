@@ -20,8 +20,12 @@ const User = sequelize.define('User', {
     allowNull: false
   },
   role: {
-    type: DataTypes.ENUM('SUPER_ADMIN', 'REVIEWER', 'SCHOLAR', 'PARTNER'),
+    type: DataTypes.ENUM('SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER', 'SCHOLAR', 'PARTNER'),
     defaultValue: 'SCHOLAR'
+  },
+  admin_permissions: {
+    type: DataTypes.TEXT,
+    allowNull: true
   },
   avatar_url: {
     type: DataTypes.TEXT,
@@ -31,6 +35,26 @@ const User = sequelize.define('User', {
   is_verified: {
     type: DataTypes.BOOLEAN,
     defaultValue: false
+  },
+  email_verification_token_hash: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  email_verification_expires_at: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  pending_email: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  pending_email_token_hash: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  pending_email_expires_at: {
+    type: DataTypes.DATE,
+    allowNull: true
   },
   token_version: {
     type: DataTypes.INTEGER,

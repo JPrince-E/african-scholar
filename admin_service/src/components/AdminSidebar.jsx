@@ -14,7 +14,9 @@ import {
   X,
   Eye,
   EyeOff,
-  Sparkles
+  Sparkles,
+  LifeBuoy,
+  ShieldCheck
 } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import api from '../services/api';
@@ -55,17 +57,27 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
     }
   };
 
+  const canAccess = (roles, permKey) => {
+    if (!admin) return false;
+    if (admin.role === 'SUPER_ADMIN') return true;
+    if (roles.includes(admin.role)) return true;
+    if (permKey && admin.admin_permissions?.[permKey] === true) return true;
+    return false;
+  };
+
   const navItems = [
-    { id: 'analytics', label: 'Analytics Dashboard', icon: BarChart3 },
-    { id: 'applications', label: 'Review Nominations', icon: FileCheck },
-    { id: 'winners', label: 'Award Winners Manager', icon: Trophy },
-    { id: 'awards', label: 'Award Categories', icon: Award },
-    { id: 'initiatives', label: 'Available Initiatives', icon: Sparkles },
-    { id: 'advertisements', label: 'Ad Approvals & Ads', icon: Megaphone },
-    { id: 'sponsors', label: 'Platform Sponsors', icon: Building },
-    { id: 'notifications', label: 'Broadcast Notifications', icon: Bell },
-    { id: 'faculty', label: 'Faculty Directory', icon: Users },
-  ];
+    { id: 'analytics', label: 'Analytics Dashboard', icon: BarChart3, show: canAccess(['SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER'], 'can_view_analytics') },
+    { id: 'support', label: 'User Support & Accounts', icon: LifeBuoy, show: canAccess(['SUPER_ADMIN', 'SUPPORT'], 'can_manage_support') },
+    { id: 'applications', label: 'Review Nominations', icon: FileCheck, show: canAccess(['SUPER_ADMIN', 'REVIEWER'], 'can_review_applications') },
+    { id: 'winners', label: 'Award Winners Manager', icon: Trophy, show: canAccess(['SUPER_ADMIN'], 'can_declare_winners') },
+    { id: 'awards', label: 'Award Categories', icon: Award, show: canAccess(['SUPER_ADMIN']) },
+    { id: 'initiatives', label: 'Available Initiatives', icon: Sparkles, show: canAccess(['SUPER_ADMIN']) },
+    { id: 'advertisements', label: 'Ad Approvals & Ads', icon: Megaphone, show: canAccess(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_ads') },
+    { id: 'sponsors', label: 'Platform Sponsors', icon: Building, show: canAccess(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_sponsors') },
+    { id: 'notifications', label: 'Broadcast Notifications', icon: Bell, show: canAccess(['SUPER_ADMIN']) },
+    { id: 'faculty', label: 'Faculty Directory', icon: Users, show: canAccess(['SUPER_ADMIN', 'REVIEWER', 'SUPPORT']) },
+    { id: 'team', label: 'Team & Role Delegation', icon: ShieldCheck, show: canAccess(['SUPER_ADMIN']) },
+  ].filter((item) => item.show);
 
   return (
     <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 min-h-screen">

@@ -26,6 +26,7 @@ const paymentRoutes = require('./routes/paymentRoutes');
 const seoRoutes = require('./routes/seoRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const initiativeRoutes = require('./routes/initiativeRoutes');
+const supportRoutes = require('./routes/supportRoutes');
 const { ensureAdvertisementSchema, runAdLifecycleAutomation } = require('./controllers/advertisementController');
 const { ensureInitiativesSchemaAndSeed } = require('./controllers/initiativeController');
 
@@ -168,6 +169,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/seo', seoRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/initiatives', initiativeRoutes);
+app.use('/api/support', supportRoutes);
 
 
 // Sentry Express error handler (must sit before custom error middleware)
@@ -201,8 +203,16 @@ const startServer = async () => {
     if (dialect === 'postgres') {
       const pgGuards = [
         `ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS 'PARTNER'`,
+        `ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS 'SUPPORT'`,
+        `ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS 'AD_MANAGER'`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS normalized_email VARCHAR(255)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_permissions TEXT`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verification_token_hash VARCHAR(255)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verification_expires_at TIMESTAMPTZ`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_email VARCHAR(255)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_email_token_hash VARCHAR(255)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_email_expires_at TIMESTAMPTZ`,
         `ALTER TABLE scholar_profiles ADD COLUMN IF NOT EXISTS residence_country VARCHAR(255)`,
         `CREATE INDEX IF NOT EXISTS idx_users_normalized_email ON users (normalized_email)`,
         `CREATE UNIQUE INDEX IF NOT EXISTS idx_award_apps_user_award_unique ON award_applications (user_id, award_id)`,

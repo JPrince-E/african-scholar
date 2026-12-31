@@ -14,7 +14,7 @@ const authMiddleware = async (req, res, next) => {
 
     // Keep auth verification lightweight: handlers only need identity/role, not profile joins or large avatars
     const user = await User.findByPk(decoded.id, {
-      attributes: ['id', 'email', 'role', 'is_verified', 'token_version']
+      attributes: ['id', 'email', 'role', 'admin_permissions', 'is_verified', 'token_version']
     });
 
     if (!user) {

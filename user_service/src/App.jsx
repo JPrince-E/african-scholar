@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import api from './services/api';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
@@ -269,6 +270,7 @@ export default function App() {
   const [selectedAwardId, setSelectedAwardId] = useState(null);
   const [selectedRouteSlug, setSelectedRouteSlug] = useState(initialRoute.slug);
   const [termsSection, setTermsSection] = useState('all');
+  const [emailVerifyBanner, setEmailVerifyBanner] = useState({ type: '', text: '' });
 
   useEffect(() => {
     const handlePopState = () => {
@@ -380,10 +382,31 @@ export default function App() {
 
   return (
     <AuthProvider>
+      <EmailVerificationHandler setActiveTab={handleTabChange} setBanner={setEmailVerifyBanner} />
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white">
         <Navbar activeTab={activeTab} setActiveTab={handleTabChange} />
 
         <main className="flex-1">
+          {emailVerifyBanner.text && (
+            <div className="max-w-4xl mx-auto px-4 pt-4">
+              <div
+                className={`p-3.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 ${
+                  emailVerifyBanner.type === 'success'
+                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
+                    : 'bg-rose-50 border border-rose-200 text-rose-800'
+                }`}
+              >
+                <span>{emailVerifyBanner.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setEmailVerifyBanner({ type: '', text: '' })}
+                  className="underline font-bold shrink-0"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
           <Suspense fallback={<RouteFallback />}>{renderActivePage()}</Suspense>
         </main>
 
@@ -392,4 +415,59 @@ export default function App() {
       </div>
     </AuthProvider>
   );
+}
+
+function EmailVerificationHandler({ setActiveTab, setBanner }) {
+  const { completeVerification } = useAuth();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('verify_token');
+    const confirmEmailToken = params.get('confirm_email_token');
+
+    if (verifyToken) {
+      api
+        .post('/auth/verify-email', { token: verifyToken })
+        .then((res) => {
+          if (res.data?.success) {
+            completeVerification(res.data.token, res.data.user);
+            setBanner({
+              type: 'success',
+              text: res.data.message || 'Email verified successfully! You are now signed in.'
+            });
+            window.history.replaceState(null, '', '/dashboard');
+            setActiveTab('dashboard');
+          }
+        })
+        .catch((err) => {
+          setBanner({
+            type: 'error',
+            text: err.response?.data?.message || 'Email verification link is invalid or expired.'
+          });
+        });
+    } else if (confirmEmailToken) {
+      api
+        .post('/auth/confirm-email-change', { token: confirmEmailToken })
+        .then((res) => {
+          if (res.data?.success) {
+            completeVerification(res.data.token, null);
+            setBanner({
+              type: 'success',
+              text: res.data.message || 'Your sign-in email has been updated.'
+            });
+            window.history.replaceState(null, '', '/dashboard');
+            setActiveTab('dashboard');
+          }
+        })
+        .catch((err) => {
+          setBanner({
+            type: 'error',
+            text: err.response?.data?.message || 'Email change link is invalid or expired.'
+          });
+        });
+    }
+  }, [completeVerification, setActiveTab, setBanner]);
+
+  return null;
 }

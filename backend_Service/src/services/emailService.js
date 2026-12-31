@@ -561,3 +561,61 @@ exports.sendNotificationEmail = async ({ to, name, title, message, link = '/dash
     html
   });
 };
+
+exports.sendVerificationEmail = async ({ email, name, token }) => {
+  if (!email || !token) return { success: false, error: 'Missing email or token' };
+  const verifyUrl = `${PUBLIC_SITE_URL}/?verify_token=${encodeURIComponent(token)}`;
+  const html = emailLayout({
+    heading: 'Verify Your Email Address',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(name || 'Scholar')},</p>
+      <p>Thank you for registering on <strong>Pan-African Scholars</strong>. Please verify your email address to activate your account and sign in.</p>
+      ${ctaButton('Verify My Email Address', verifyUrl)}
+      <p style="font-size: 13px; color: #64748b;">This link expires in 24 hours. If you did not create an account, you can safely ignore this email.</p>
+    `
+  });
+  return sendMail({
+    to: email,
+    subject: 'Verify your email — Pan-African Scholars',
+    html
+  });
+};
+
+exports.sendEmailChangeVerification = async ({ oldEmail, newEmail, name, token }) => {
+  if (!newEmail || !token) return { success: false, error: 'Missing newEmail or token' };
+  const confirmUrl = `${PUBLIC_SITE_URL}/?confirm_email_token=${encodeURIComponent(token)}`;
+  const confirmHtml = emailLayout({
+    heading: 'Confirm Your New Sign-In Email',
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello ${escapeHtml(name || 'Scholar')},</p>
+      <p>You requested to change your Pan-African Scholars sign-in email to <strong>${escapeHtml(newEmail)}</strong>.</p>
+      <p>Click the button below to confirm and complete this change:</p>
+      ${ctaButton('Confirm New Email Address', confirmUrl)}
+      <p style="font-size: 13px; color: #64748b;">This link expires in 2 hours. Your old email remains active until you confirm.</p>
+    `
+  });
+
+  const result = await sendMail({
+    to: newEmail,
+    subject: 'Confirm your new email — Pan-African Scholars',
+    html: confirmHtml
+  });
+
+  if (oldEmail && oldEmail !== newEmail) {
+    const alertHtml = emailLayout({
+      heading: 'Security Notice: Email Change Requested',
+      bodyHtml: `
+        <p style="margin-top: 0;">Hello ${escapeHtml(name || 'Scholar')},</p>
+        <p>A request was made to change your sign-in email from <strong>${escapeHtml(oldEmail)}</strong> to <strong>${escapeHtml(newEmail)}</strong>.</p>
+        <p>If this was you, simply confirm via the link sent to your new email. If you did not request this, please change your password immediately or contact <a href="mailto:${escapeHtml(DEFAULT_REPLY_TO)}">${escapeHtml(DEFAULT_REPLY_TO)}</a>.</p>
+      `
+    });
+    sendMail({
+      to: oldEmail,
+      subject: 'Security Alert: Email change requested — Pan-African Scholars',
+      html: alertHtml
+    }).catch(() => {});
+  }
+
+  return result;
+};

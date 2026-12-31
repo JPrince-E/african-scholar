@@ -17,9 +17,9 @@ router.get('/', sponsorController.getActiveSponsors);
 router.post('/inquire', sponsorInquiryLimiter, sponsorController.submitAdInquiry);
 
 // Admin
-router.get('/all', authMiddleware, roleGuard(['SUPER_ADMIN']), sponsorController.getAllSponsors);
-router.post('/', authMiddleware, roleGuard(['SUPER_ADMIN']), sponsorController.createSponsor);
-router.put('/:id', authMiddleware, roleGuard(['SUPER_ADMIN']), sponsorController.updateSponsor);
-router.delete('/:id', authMiddleware, roleGuard(['SUPER_ADMIN']), sponsorController.deleteSponsor);
+router.get('/all', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_sponsors'), sponsorController.getAllSponsors);
+router.post('/', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_sponsors'), sponsorController.createSponsor);
+router.put('/:id', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_sponsors'), sponsorController.updateSponsor);
+router.delete('/:id', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_sponsors'), sponsorController.deleteSponsor);
 
 module.exports = router;

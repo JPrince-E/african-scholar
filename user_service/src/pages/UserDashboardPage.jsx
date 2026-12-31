@@ -40,6 +40,35 @@ export default function UserDashboardPage({ setActiveTab }) {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState({ type: '', text: '' });
+  const [newEmail, setNewEmail] = useState('');
+  const [emailChangePassword, setEmailChangePassword] = useState('');
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [emailChangeFeedback, setEmailChangeFeedback] = useState({ type: '', text: '' });
+
+  const handleRequestEmailChange = async (e) => {
+    e.preventDefault();
+    setEmailChangeFeedback({ type: '', text: '' });
+    setChangingEmail(true);
+    try {
+      const res = await api.post('/auth/change-email-request', {
+        currentPassword: emailChangePassword,
+        newEmail
+      });
+      setNewEmail('');
+      setEmailChangePassword('');
+      setEmailChangeFeedback({
+        type: 'success',
+        text: res.data?.message || 'Confirmation link sent to your new email.'
+      });
+    } catch (err) {
+      setEmailChangeFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to request email change.'
+      });
+    } finally {
+      setChangingEmail(false);
+    }
+  };
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
@@ -812,6 +841,59 @@ export default function UserDashboardPage({ setActiveTab }) {
             className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition disabled:opacity-50"
           >
             {changingPassword ? 'Updating...' : 'Update Password'}
+          </button>
+        </form>
+
+        <hr className="border-slate-100 my-4" />
+
+        <form onSubmit={handleRequestEmailChange} className="space-y-4 max-w-md">
+          <div>
+            <h4 className="text-sm font-bold text-slate-900">Change Sign-In Email</h4>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Current email: <strong>{user.email}</strong>. Your current email stays active until you click the link sent to your new address.
+            </p>
+          </div>
+          {emailChangeFeedback.text && (
+            <div className={`p-3 rounded-xl text-xs font-semibold ${
+              emailChangeFeedback.type === 'success'
+                ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border border-rose-200 text-rose-700'
+            }`}>
+              {emailChangeFeedback.text}
+            </div>
+          )}
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+              New Sign-In Email
+            </label>
+            <input
+              type="email"
+              required
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="new.email@university.edu"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Confirm Current Password
+            </label>
+            <input
+              type="password"
+              required
+              value={emailChangePassword}
+              onChange={(e) => setEmailChangePassword(e.target.value)}
+              placeholder="Enter current password"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:border-azure-500"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={changingEmail}
+            className="px-5 py-2.5 rounded-xl bg-azure-600 hover:bg-azure-700 text-white font-bold text-xs transition disabled:opacity-50"
+          >
+            {changingEmail ? 'Sending Confirmation...' : 'Send Email Change Link'}
           </button>
         </form>
       </div>

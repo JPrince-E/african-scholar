@@ -1,0 +1,567 @@
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
+const {
+  sequelize,
+  User,
+  ScholarProfile,
+  AwardApplication,
+  Award,
+  Advertisement
+} = require('../models');
+const emailService = require('../services/emailService');
+const { getJwtSecret } = require('../config/jwt');
+const { normalizeEmailForDedup, normalizePhone } = require('../utils/identityGuard');
+const { parsePermissions } = require('../middlewares/roleMiddleware');
+const { clearDirectoryCache } = require('./profileController');
+
+let auditTableReady = false;
+
+async function ensureAuditTable() {
+  if (auditTableReady) return;
+  const dialect = sequelize.getDialect();
+  if (dialect === 'postgres') {
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS admin_audit_logs (
+        id SERIAL PRIMARY KEY,
+        admin_id INTEGER NOT NULL,
+        admin_email VARCHAR(255) NOT NULL,
+        action VARCHAR(100) NOT NULL,
+        target_user_id INTEGER,
+        target_email VARCHAR(255),
+        details TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+  } else {
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS admin_audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        admin_id INTEGER NOT NULL,
+        admin_email VARCHAR(255) NOT NULL,
+        action VARCHAR(100) NOT NULL,
+        target_user_id INTEGER,
+        target_email VARCHAR(255),
+        details TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+  }
+  auditTableReady = true;
+}
+
+async function logAudit({ admin, action, targetUserId = null, targetEmail = null, details = '' }) {
+  try {
+    await ensureAuditTable();
+    await sequelize.query(
+      `INSERT INTO admin_audit_logs (admin_id, admin_email, action, target_user_id, target_email, details)
+       VALUES (:admin_id, :admin_email, :action, :target_user_id, :target_email, :details)`,
+      {
+        replacements: {
+          admin_id: admin.id,
+          admin_email: admin.email,
+          action,
+          target_user_id: targetUserId,
+          target_email: targetEmail,
+          details: typeof details === 'string' ? details : JSON.stringify(details)
+        }
+      }
+    );
+  } catch (err) {
+    console.warn('Audit log write warning:', err.message);
+  }
+}
+
+exports.searchUsers = async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const verified = req.query.verified;
+    const role = req.query.role;
+
+    const where = {};
+    if (verified === 'true') where.is_verified = true;
+    if (verified === 'false') where.is_verified = false;
+    if (role && role !== 'ALL') where.role = role;
+
+    const users = await User.findAll({
+      where,
+      attributes: ['id', 'email', 'role', 'is_verified', 'pending_email', 'created_at', 'token_version'],
+      include: [
+        {
+          model: ScholarProfile,
+          as: 'profile',
+          required: false,
+          attributes: [
+            'id',
+            'title',
+            'first_name',
+            'surname',
+            'university_name',
+            'country',
+            'residence_country',
+            'discipline',
+            'phone',
+            'secondary_email',
+            'trial_expires_at'
+          ]
+        }
+      ],
+      order: [['id', 'DESC']],
+      limit: 200
+    });
+
+    const filtered = q
+      ? users.filter((u) => {
+          const p = u.profile;
+          const haystack = [
+            u.email,
+            u.pending_email,
+            p?.first_name,
+            p?.surname,
+            p?.university_name,
+            p?.country,
+            p?.phone,
+            p?.secondary_email
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        })
+      : users;
+
+    return res.json({
+      success: true,
+      users: filtered.slice(0, 60)
+    });
+  } catch (error) {
+    console.error('Support searchUsers error:', error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.resendVerification = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id, {
+      include: [{ model: ScholarProfile, as: 'profile' }]
+    });
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    if (user.is_verified) {
+      return res.status(400).json({ success: false, message: 'User email is already verified.' });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    await user.update({
+      email_verification_token_hash: tokenHash,
+      email_verification_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000)
+    });
+
+    const name = user.profile ? `${user.profile.first_name} ${user.profile.surname}` : user.email.split('@')[0];
+    await emailService.sendVerificationEmail({ email: user.email, name, token: rawToken });
+
+    await logAudit({
+      admin: req.user,
+      action: 'RESEND_VERIFICATION',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: 'Support resent verification link'
+    });
+
+    return res.json({ success: true, message: `Verification email resent to ${user.email}.` });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.manualVerifyEmail = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+
+    await user.update({
+      is_verified: true,
+      email_verification_token_hash: null,
+      email_verification_expires_at: null
+    });
+
+    await logAudit({
+      admin: req.user,
+      action: 'MANUAL_VERIFY_EMAIL',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: req.body?.reason || 'Verified by support team'
+    });
+
+    return res.json({ success: true, message: `${user.email} is now marked verified.` });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.updateUserEmail = async (req, res) => {
+  try {
+    const cleanNew = typeof req.body?.newEmail === 'string' ? req.body.newEmail.trim().toLowerCase() : '';
+    const sendVerify = req.body?.sendVerification !== false;
+    if (!cleanNew || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanNew)) {
+      return res.status(400).json({ success: false, message: 'Valid new email address is required.' });
+    }
+
+    const user = await User.findByPk(req.params.id, {
+      include: [{ model: ScholarProfile, as: 'profile' }]
+    });
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    if (user.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ success: false, message: 'Cannot modify a Super Admin account.' });
+    }
+
+    const dedupNew = normalizeEmailForDedup(cleanNew);
+    const conflict = await User.findOne({
+      where: {
+        id: { [Op.ne]: user.id },
+        [Op.or]: [
+          sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), cleanNew),
+          { normalized_email: dedupNew }
+        ]
+      },
+      attributes: ['id']
+    });
+    if (conflict) {
+      return res.status(409).json({ success: false, message: 'That email address is already in use by another account.' });
+    }
+
+    const oldEmail = user.email;
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    await sequelize.transaction(async (t) => {
+      await user.update({
+        email: cleanNew,
+        normalized_email: dedupNew,
+        is_verified: sendVerify ? false : user.is_verified,
+        email_verification_token_hash: sendVerify ? tokenHash : null,
+        email_verification_expires_at: sendVerify ? new Date(Date.now() + 24 * 60 * 60 * 1000) : null,
+        token_version: (user.token_version || 0) + 1
+      }, { transaction: t });
+
+      if (user.profile) {
+        await ScholarProfile.update(
+          { official_email: cleanNew },
+          { where: { user_id: user.id }, transaction: t }
+        );
+      }
+    });
+
+    if (sendVerify) {
+      const name = user.profile ? `${user.profile.first_name} ${user.profile.surname}` : cleanNew.split('@')[0];
+      emailService.sendVerificationEmail({ email: cleanNew, name, token: rawToken }).catch(() => {});
+    }
+
+    await logAudit({
+      admin: req.user,
+      action: 'UPDATE_USER_EMAIL',
+      targetUserId: user.id,
+      targetEmail: cleanNew,
+      details: `Changed email from ${oldEmail} to ${cleanNew}`
+    });
+
+    return res.json({
+      success: true,
+      message: sendVerify
+        ? `Email updated to ${cleanNew} and verification link sent.`
+        : `Email updated to ${cleanNew}.`
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.sendPasswordReset = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id, {
+      include: [{ model: ScholarProfile, as: 'profile' }]
+    });
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+
+    const resetSecret = `${getJwtSecret()}:reset:${user.password_hash.slice(0, 12)}`;
+    const resetToken = jwt.sign({ id: user.id, purpose: 'password_reset' }, resetSecret, { expiresIn: '1h' });
+    const baseUrl = (process.env.CANONICAL_SITE_URL || process.env.USER_CLIENT_URL || 'https://www.panafricanscholars.com').replace(/\/+$/, '');
+    const resetUrl = `${baseUrl}/?reset_token=${encodeURIComponent(resetToken)}`;
+
+    const name = user.profile ? `${user.profile.first_name} ${user.profile.surname}` : user.email.split('@')[0];
+    await emailService.sendPasswordResetEmail({ email: user.email, name, resetUrl });
+
+    await logAudit({
+      admin: req.user,
+      action: 'SEND_PASSWORD_RESET',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: 'Support triggered password reset link'
+    });
+
+    return res.json({ success: true, message: `Password reset email sent to ${user.email}.` });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.revokeUserSessions = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    await user.update({ token_version: (user.token_version || 0) + 1 });
+
+    await logAudit({
+      admin: req.user,
+      action: 'REVOKE_SESSIONS',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: 'Support signed out all active user sessions'
+    });
+
+    return res.json({ success: true, message: `All active sessions revoked for ${user.email}.` });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.updateUserProfile = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id, {
+      include: [{ model: ScholarProfile, as: 'profile' }]
+    });
+    if (!user || !user.profile) {
+      return res.status(404).json({ success: false, message: 'Scholar profile not found.' });
+    }
+
+    const allowed = ['title', 'first_name', 'surname', 'university_name', 'country', 'residence_country', 'discipline', 'phone'];
+    const updates = {};
+    for (const k of allowed) {
+      if (req.body[k] !== undefined) {
+        updates[k] = k === 'phone' && req.body[k] ? (normalizePhone(req.body[k]) || String(req.body[k]).trim()) : String(req.body[k]).trim();
+      }
+    }
+
+    await user.profile.update(updates);
+    clearDirectoryCache();
+
+    await logAudit({
+      admin: req.user,
+      action: 'SUPPORT_UPDATE_PROFILE',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: updates
+    });
+
+    return res.json({ success: true, message: 'Scholar profile updated.', profile: user.profile });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.getUserPaymentsAndApps = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const [applications, advertisements] = await Promise.all([
+      AwardApplication.findAll({
+        where: { user_id: userId },
+        include: [{ model: Award, as: 'award', attributes: ['id', 'title', 'tier'] }],
+        order: [['id', 'DESC']]
+      }),
+      Advertisement.findAll({
+        where: { user_id: userId },
+        order: [['id', 'DESC']]
+      })
+    ]);
+
+    return res.json({ success: true, applications, advertisements });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.getAuditLogs = async (req, res) => {
+  try {
+    await ensureAuditTable();
+    const [rows] = await sequelize.query(
+      `SELECT * FROM admin_audit_logs ORDER BY id DESC LIMIT 100`
+    );
+    return res.json({ success: true, logs: rows });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Super Admin Team & Role Delegation
+exports.listAdmins = async (req, res) => {
+  try {
+    const admins = await User.findAll({
+      where: { role: { [Op.in]: ['SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER'] } },
+      attributes: ['id', 'email', 'role', 'admin_permissions', 'is_verified', 'created_at'],
+      order: [['id', 'ASC']]
+    });
+
+    return res.json({
+      success: true,
+      admins: admins.map((a) => ({
+        id: a.id,
+        email: a.email,
+        role: a.role,
+        admin_permissions: parsePermissions(a.admin_permissions),
+        is_verified: a.is_verified,
+        created_at: a.created_at
+      }))
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.createOrAssignAdmin = async (req, res) => {
+  try {
+    const cleanEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const role = String(req.body?.role || 'SUPPORT').toUpperCase();
+    const password = req.body?.password;
+    const permissions = req.body?.admin_permissions && typeof req.body.admin_permissions === 'object'
+      ? req.body.admin_permissions
+      : {};
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Valid admin email is required.' });
+    }
+    if (!['SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Invalid admin role.' });
+    }
+
+    let user = await User.findOne({
+      where: sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), cleanEmail)
+    });
+
+    if (user) {
+      if (user.id === req.user.id && role !== 'SUPER_ADMIN') {
+        return res.status(400).json({ success: false, message: 'You cannot demote your own Super Admin role.' });
+      }
+      await user.update({
+        role,
+        admin_permissions: JSON.stringify(permissions),
+        is_verified: true
+      });
+    } else {
+      if (!password || String(password).length < 6) {
+        return res.status(400).json({ success: false, message: 'Password (min 6 chars) is required for new admin accounts.' });
+      }
+      const salt = await bcrypt.genSalt(10);
+      const password_hash = await bcrypt.hash(password, salt);
+      user = await User.create({
+        email: cleanEmail,
+        normalized_email: normalizeEmailForDedup(cleanEmail),
+        password_hash,
+        role,
+        admin_permissions: JSON.stringify(permissions),
+        is_verified: true,
+        avatar_url: '/default-avatar.svg',
+        token_version: 0
+      });
+    }
+
+    await logAudit({
+      admin: req.user,
+      action: 'ASSIGN_ADMIN_ROLE',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: { role, permissions }
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: `${user.email} assigned role ${role}.`,
+      admin: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        admin_permissions: permissions
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.updateAdminRole = async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    if (targetId === req.user.id && req.body?.role && req.body.role !== 'SUPER_ADMIN') {
+      return res.status(400).json({ success: false, message: 'You cannot demote your own Super Admin account.' });
+    }
+
+    const user = await User.findByPk(targetId);
+    if (!user) return res.status(404).json({ success: false, message: 'Admin user not found.' });
+
+    const nextRole = req.body?.role ? String(req.body.role).toUpperCase() : user.role;
+    if (!['SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER'].includes(nextRole)) {
+      return res.status(400).json({ success: false, message: 'Invalid admin role.' });
+    }
+
+    const nextPerms = req.body?.admin_permissions && typeof req.body.admin_permissions === 'object'
+      ? req.body.admin_permissions
+      : parsePermissions(user.admin_permissions);
+
+    await user.update({
+      role: nextRole,
+      admin_permissions: JSON.stringify(nextPerms),
+      token_version: (user.token_version || 0) + 1
+    });
+
+    await logAudit({
+      admin: req.user,
+      action: 'UPDATE_ADMIN_ROLE',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: { role: nextRole, permissions: nextPerms }
+    });
+
+    return res.json({
+      success: true,
+      message: `Updated ${user.email} (${nextRole}).`,
+      admin: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        admin_permissions: nextPerms
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.removeAdminRole = async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    if (targetId === req.user.id) {
+      return res.status(400).json({ success: false, message: 'You cannot remove your own Super Admin role.' });
+    }
+
+    const user = await User.findByPk(targetId);
+    if (!user) return res.status(404).json({ success: false, message: 'Admin user not found.' });
+
+    await user.update({
+      role: 'SCHOLAR',
+      admin_permissions: null,
+      token_version: (user.token_version || 0) + 1
+    });
+
+    await logAudit({
+      admin: req.user,
+      action: 'REMOVE_ADMIN_ROLE',
+      targetUserId: user.id,
+      targetEmail: user.email,
+      details: 'Reverted admin privileges back to SCHOLAR'
+    });
+
+    return res.json({ success: true, message: `Admin privileges removed for ${user.email}.` });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

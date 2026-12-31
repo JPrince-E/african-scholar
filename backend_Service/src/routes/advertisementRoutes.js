@@ -37,11 +37,11 @@ router.post('/:id/click', advertisementController.recordClick);
 router.post('/:id/impression', advertisementController.recordImpression);
 
 // Admin
-router.get('/admin/all', authMiddleware, roleGuard(['SUPER_ADMIN']), advertisementController.getAllAdsAdmin);
-router.post('/admin/create', authMiddleware, roleGuard(['SUPER_ADMIN']), advertisementController.createAdAdmin);
-router.put('/admin/:id/approve', authMiddleware, roleGuard(['SUPER_ADMIN']), advertisementController.approveAdAdmin);
-router.put('/admin/:id/reject', authMiddleware, roleGuard(['SUPER_ADMIN']), advertisementController.rejectAdAdmin);
-router.put('/admin/:id/toggle', authMiddleware, roleGuard(['SUPER_ADMIN']), advertisementController.toggleAdStatusAdmin);
-router.delete('/admin/:id', authMiddleware, roleGuard(['SUPER_ADMIN']), advertisementController.deleteAdAdmin);
+router.get('/admin/all', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_ads'), advertisementController.getAllAdsAdmin);
+router.post('/admin/create', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_ads'), advertisementController.createAdAdmin);
+router.put('/admin/:id/approve', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_ads'), advertisementController.approveAdAdmin);
+router.put('/admin/:id/reject', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_ads'), advertisementController.rejectAdAdmin);
+router.put('/admin/:id/toggle', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_ads'), advertisementController.toggleAdStatusAdmin);
+router.delete('/admin/:id', authMiddleware, roleGuard(['SUPER_ADMIN', 'AD_MANAGER'], 'can_manage_ads'), advertisementController.deleteAdAdmin);
 
 module.exports = router;

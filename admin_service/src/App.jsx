@@ -11,6 +11,8 @@ import AdminFacultyPage from './pages/AdminFacultyPage';
 import AdminNotificationsPage from './pages/AdminNotificationsPage';
 import AdminAwardsPage from './pages/AdminAwardsPage';
 import AdminInitiativesPage from './pages/AdminInitiativesPage';
+import AdminSupportPage from './pages/AdminSupportPage';
+import AdminTeamPage from './pages/AdminTeamPage';
 
 function AdminMainContent() {
   const { admin, loading } = useAdminAuth();
@@ -40,6 +42,10 @@ function AdminMainContent() {
     switch (activeTab) {
       case 'analytics':
         return <AdminAnalyticsDashboard />;
+      case 'support':
+        return <AdminSupportPage />;
+      case 'team':
+        return <AdminTeamPage />;
       case 'applications':
         return <AdminApplicationsPage />;
       case 'winners':

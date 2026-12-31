@@ -44,7 +44,12 @@ export const AuthProvider = ({ children }) => {
       }
       throw new Error(res.data.message || 'Login failed');
     } catch (err) {
-      throw new Error(err.response?.data?.message || err.message || 'Login failed');
+      const error = new Error(err.response?.data?.message || err.message || 'Login failed');
+      if (err.response?.data?.requires_verification) {
+        error.requiresVerification = true;
+        error.verificationEmail = err.response.data.email || email;
+      }
+      throw error;
     }
   };
 
@@ -57,13 +62,31 @@ export const AuthProvider = ({ children }) => {
 
       const res = await api.post('/auth/register', body);
       if (res.data.success) {
-        localStorage.setItem('as_token', res.data.token);
-        setUser(res.data.user);
+        if (res.data.token) {
+          localStorage.setItem('as_token', res.data.token);
+          setUser(res.data.user);
+        }
         return res.data;
       }
       throw new Error(res.data.message || 'Registration failed');
     } catch (err) {
-      throw new Error(err.response?.data?.message || err.message || 'Registration failed');
+      const error = new Error(err.response?.data?.message || err.message || 'Registration failed');
+      if (err.response?.data?.requires_verification) {
+        error.requiresVerification = true;
+        error.verificationEmail = err.response.data.hint_email || '';
+      }
+      throw error;
+    }
+  };
+
+  const completeVerification = (token, verifiedUser) => {
+    if (token) {
+      localStorage.setItem('as_token', token);
+    }
+    if (verifiedUser) {
+      setUser(verifiedUser);
+    } else {
+      fetchCurrentUser();
     }
   };
 
@@ -88,6 +111,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
+        completeVerification,
         logout,
         fetchCurrentUser,
         authModalOpen,

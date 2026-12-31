@@ -6,15 +6,15 @@ const roleGuard = require('../middlewares/roleMiddleware');
 
 // All routes here require ADMIN authentication
 router.use(authMiddleware);
-router.use(roleGuard(['SUPER_ADMIN', 'REVIEWER']));
+router.use(roleGuard(['SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER']));
 
 // Analytics
-router.get('/analytics', adminController.getAnalytics);
+router.get('/analytics', roleGuard(['SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER'], 'can_view_analytics'), adminController.getAnalytics);
 
-// Applications review & management
-router.get('/applications', adminController.getAllApplications);
-router.get('/applications/:id', adminController.getApplicationById);
-router.put('/applications/:id/review', adminController.reviewApplication);
-router.put('/applications/:id/winner', roleGuard(['SUPER_ADMIN']), adminController.declareWinner);
+// Applications review & management (Support & Ad Managers cannot review or declare winners unless delegated)
+router.get('/applications', roleGuard(['SUPER_ADMIN', 'REVIEWER'], 'can_review_applications'), adminController.getAllApplications);
+router.get('/applications/:id', roleGuard(['SUPER_ADMIN', 'REVIEWER'], 'can_review_applications'), adminController.getApplicationById);
+router.put('/applications/:id/review', roleGuard(['SUPER_ADMIN', 'REVIEWER'], 'can_review_applications'), adminController.reviewApplication);
+router.put('/applications/:id/winner', roleGuard(['SUPER_ADMIN'], 'can_declare_winners'), adminController.declareWinner);
 
 module.exports = router;

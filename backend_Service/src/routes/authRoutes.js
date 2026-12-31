@@ -25,6 +25,11 @@ const resetLimiter = createRateLimiter({
 
 router.post('/register', registerLimiter, authController.register);
 router.post('/login', loginLimiter, authController.login);
+router.post('/verify-email', authController.verifyEmail);
+router.post('/resend-verification', resetLimiter, authController.resendVerification);
+router.post('/fix-unverified-email', resetLimiter, authController.fixUnverifiedEmail);
+router.post('/change-email-request', authMiddleware, authController.requestEmailChange);
+router.post('/confirm-email-change', authController.confirmEmailChange);
 router.post('/forgot-password', resetLimiter, authController.forgotPassword);
 router.post('/reset-password', resetLimiter, authController.resetPassword);
 router.get('/me', authMiddleware, authController.getMe);
