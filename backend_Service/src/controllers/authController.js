@@ -897,6 +897,23 @@ exports.confirmEmailChange = async (req, res) => {
     const nextEmail = user.pending_email.trim().toLowerCase();
     const dedupNext = normalizeEmailForDedup(nextEmail);
 
+    const conflict = await User.findOne({
+      where: {
+        id: { [Op.ne]: user.id },
+        [Op.or]: [
+          sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), nextEmail),
+          { normalized_email: dedupNext }
+        ]
+      },
+      attributes: ['id']
+    });
+    if (conflict) {
+      return res.status(409).json({
+        success: false,
+        message: 'This email address is already linked to another account.'
+      });
+    }
+
     await sequelize.transaction(async (t) => {
       await user.update({
         email: nextEmail,

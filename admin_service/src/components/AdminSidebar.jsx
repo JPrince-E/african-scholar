@@ -42,7 +42,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
     try {
       const res = await api.post('/auth/change-password', { currentPassword, newPassword });
       if (res.data?.token) {
-        localStorage.setItem('admin_token', res.data.token);
+        localStorage.setItem('as_admin_token', res.data.token);
       }
       setCurrentPassword('');
       setNewPassword('');

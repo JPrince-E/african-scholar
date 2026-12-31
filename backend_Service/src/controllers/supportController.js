@@ -16,6 +16,26 @@ const { normalizeEmailForDedup, normalizePhone } = require('../utils/identityGua
 const { parsePermissions } = require('../middlewares/roleMiddleware');
 const { clearDirectoryCache } = require('./profileController');
 
+const SUPPORT_TARGET_ROLES = ['SCHOLAR', 'PARTNER'];
+
+async function findSupportTargetUser(userId, res, includeProfile = false) {
+  const user = await User.findByPk(userId, {
+    include: includeProfile ? [{ model: ScholarProfile, as: 'profile' }] : []
+  });
+  if (!user) {
+    res.status(404).json({ success: false, message: 'User not found.' });
+    return null;
+  }
+  if (!SUPPORT_TARGET_ROLES.includes(user.role)) {
+    res.status(403).json({
+      success: false,
+      message: 'Admin and staff accounts cannot be accessed or modified from User Support.'
+    });
+    return null;
+  }
+  return user;
+}
+
 let auditTableReady = false;
 
 async function ensureAuditTable() {
@@ -79,10 +99,23 @@ exports.searchUsers = async (req, res) => {
     const verified = req.query.verified;
     const role = req.query.role;
 
-    const where = {};
+    const where = {
+      role: role && SUPPORT_TARGET_ROLES.includes(role) ? role : { [Op.in]: SUPPORT_TARGET_ROLES }
+    };
     if (verified === 'true') where.is_verified = true;
     if (verified === 'false') where.is_verified = false;
-    if (role && role !== 'ALL') where.role = role;
+
+    if (q) {
+      const likeTerm = `%${q}%`;
+      where[Op.or] = [
+        sequelize.where(sequelize.fn('LOWER', sequelize.col('User.email')), { [Op.like]: likeTerm }),
+        sequelize.where(sequelize.fn('LOWER', sequelize.col('profile.first_name')), { [Op.like]: likeTerm }),
+        sequelize.where(sequelize.fn('LOWER', sequelize.col('profile.surname')), { [Op.like]: likeTerm }),
+        sequelize.where(sequelize.fn('LOWER', sequelize.col('profile.university_name')), { [Op.like]: likeTerm }),
+        sequelize.where(sequelize.fn('LOWER', sequelize.col('profile.country')), { [Op.like]: likeTerm }),
+        sequelize.where(sequelize.fn('LOWER', sequelize.col('profile.phone')), { [Op.like]: likeTerm })
+      ];
+    }
 
     const users = await User.findAll({
       where,
@@ -108,32 +141,13 @@ exports.searchUsers = async (req, res) => {
         }
       ],
       order: [['id', 'DESC']],
-      limit: 200
+      limit: 60,
+      subQuery: false
     });
-
-    const filtered = q
-      ? users.filter((u) => {
-          const p = u.profile;
-          const haystack = [
-            u.email,
-            u.pending_email,
-            p?.first_name,
-            p?.surname,
-            p?.university_name,
-            p?.country,
-            p?.phone,
-            p?.secondary_email
-          ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
-          return haystack.includes(q);
-        })
-      : users;
 
     return res.json({
       success: true,
-      users: filtered.slice(0, 60)
+      users
     });
   } catch (error) {
     console.error('Support searchUsers error:', error);
@@ -143,10 +157,8 @@ exports.searchUsers = async (req, res) => {
 
 exports.resendVerification = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id, {
-      include: [{ model: ScholarProfile, as: 'profile' }]
-    });
-    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    const user = await findSupportTargetUser(req.params.id, res, true);
+    if (!user) return;
     if (user.is_verified) {
       return res.status(400).json({ success: false, message: 'User email is already verified.' });
     }
@@ -177,8 +189,8 @@ exports.resendVerification = async (req, res) => {
 
 exports.manualVerifyEmail = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id);
-    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    const user = await findSupportTargetUser(req.params.id, res, false);
+    if (!user) return;
 
     await user.update({
       is_verified: true,
@@ -208,13 +220,8 @@ exports.updateUserEmail = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Valid new email address is required.' });
     }
 
-    const user = await User.findByPk(req.params.id, {
-      include: [{ model: ScholarProfile, as: 'profile' }]
-    });
-    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
-    if (user.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
-      return res.status(403).json({ success: false, message: 'Cannot modify a Super Admin account.' });
-    }
+    const user = await findSupportTargetUser(req.params.id, res, true);
+    if (!user) return;
 
     const dedupNew = normalizeEmailForDedup(cleanNew);
     const conflict = await User.findOne({
@@ -279,10 +286,8 @@ exports.updateUserEmail = async (req, res) => {
 
 exports.sendPasswordReset = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id, {
-      include: [{ model: ScholarProfile, as: 'profile' }]
-    });
-    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    const user = await findSupportTargetUser(req.params.id, res, true);
+    if (!user) return;
 
     const resetSecret = `${getJwtSecret()}:reset:${user.password_hash.slice(0, 12)}`;
     const resetToken = jwt.sign({ id: user.id, purpose: 'password_reset' }, resetSecret, { expiresIn: '1h' });
@@ -308,8 +313,8 @@ exports.sendPasswordReset = async (req, res) => {
 
 exports.revokeUserSessions = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id);
-    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    const user = await findSupportTargetUser(req.params.id, res, false);
+    if (!user) return;
     await user.update({ token_version: (user.token_version || 0) + 1 });
 
     await logAudit({
@@ -328,10 +333,9 @@ exports.revokeUserSessions = async (req, res) => {
 
 exports.updateUserProfile = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id, {
-      include: [{ model: ScholarProfile, as: 'profile' }]
-    });
-    if (!user || !user.profile) {
+    const user = await findSupportTargetUser(req.params.id, res, true);
+    if (!user) return;
+    if (!user.profile) {
       return res.status(404).json({ success: false, message: 'Scholar profile not found.' });
     }
 
@@ -362,7 +366,9 @@ exports.updateUserProfile = async (req, res) => {
 
 exports.getUserPaymentsAndApps = async (req, res) => {
   try {
-    const userId = req.params.id;
+    const user = await findSupportTargetUser(req.params.id, res, false);
+    if (!user) return;
+    const userId = user.id;
     const [applications, advertisements] = await Promise.all([
       AwardApplication.findAll({
         where: { user_id: userId },

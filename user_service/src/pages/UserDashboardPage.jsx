@@ -81,7 +81,7 @@ export default function UserDashboardPage({ setActiveTab }) {
     try {
       const res = await api.post('/auth/change-password', { currentPassword, newPassword });
       if (res.data?.token) {
-        localStorage.setItem('token', res.data.token);
+        localStorage.setItem('as_token', res.data.token);
       }
       setCurrentPassword('');
       setNewPassword('');
