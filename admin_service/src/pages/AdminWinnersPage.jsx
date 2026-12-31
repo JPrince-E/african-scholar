@@ -7,11 +7,13 @@ import {
   Building2,
   Globe2,
   CheckCircle2,
-  Calendar
+  Calendar,
+  Download
 } from 'lucide-react';
 import api from '../services/api';
 import AdminHeader from '../components/AdminHeader';
 import LaureateCertificateModal from '../components/LaureateCertificateModal';
+import { downloadCsv } from '../utils/csvExport';
 
 export default function AdminWinnersPage() {
   const [winners, setWinners] = useState([]);
@@ -45,6 +47,33 @@ export default function AdminWinnersPage() {
       />
 
       <div className="px-6 space-y-6">
+        {winners.length > 0 && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  'award-winners.csv',
+                  ['Application ID', 'Laureate', 'Email', 'University', 'Country', 'Award', 'Tier', 'Year'],
+                  winners.map((w) => [
+                    w.id,
+                    w.applicant?.profile ? `${w.applicant.profile.title} ${w.applicant.profile.first_name} ${w.applicant.profile.surname}` : '',
+                    w.applicant?.email || '',
+                    w.applicant?.profile?.university_name || '',
+                    w.applicant?.profile?.country || '',
+                    w.award?.title || '',
+                    w.award?.tier || '',
+                    w.award?.year || ''
+                  ])
+                )
+              }
+              className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Winners CSV</span>
+            </button>
+          </div>
+        )}
         {loading ? (
           <div className="py-16 text-center text-xs text-slate-400">Loading laureates...</div>
         ) : winners.length === 0 ? (

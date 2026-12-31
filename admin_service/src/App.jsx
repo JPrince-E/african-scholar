@@ -14,10 +14,24 @@ import AdminInitiativesPage from './pages/AdminInitiativesPage';
 import AdminSupportPage from './pages/AdminSupportPage';
 import AdminTeamPage from './pages/AdminTeamPage';
 
+function getDefaultTabForAdmin(admin) {
+  if (!admin) return 'analytics';
+  if (admin.role === 'SUPPORT') return 'support';
+  if (admin.role === 'AD_MANAGER') return 'advertisements';
+  return 'analytics';
+}
+
 function AdminMainContent() {
   const { admin, loading } = useAdminAuth();
   const [activeTab, setActiveTab] = useState('analytics');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mainRef = React.useRef(null);
+
+  React.useEffect(() => {
+    if (admin) {
+      setActiveTab((prev) => (prev === 'analytics' ? getDefaultTabForAdmin(admin) : prev));
+    }
+  }, [admin]);
 
   React.useEffect(() => {
     if (mainRef.current) {
@@ -68,8 +82,26 @@ function AdminMainContent() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white">
-      <AdminSidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+    <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white">
+      <div className="lg:hidden flex items-center justify-between bg-white border-b border-slate-200 px-4 h-14 sticky top-0 z-40">
+        <span className="font-extrabold text-sm text-slate-900">Pan-African Scholars Admin</span>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+        >
+          {mobileMenuOpen ? 'Close Menu' : 'Menu'}
+        </button>
+      </div>
+      <AdminSidebar
+        activeTab={activeTab}
+        setActiveTab={(t) => {
+          setActiveTab(t);
+          setMobileMenuOpen(false);
+        }}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
       <main ref={mainRef} className="flex-1 bg-slate-100/60 min-h-screen overflow-y-auto">
         {renderTab()}
       </main>

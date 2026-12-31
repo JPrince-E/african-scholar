@@ -21,7 +21,7 @@ import {
 import { useAdminAuth } from '../context/AdminAuthContext';
 import api from '../services/api';
 
-export default function AdminSidebar({ activeTab, setActiveTab }) {
+export default function AdminSidebar({ activeTab, setActiveTab, mobileOpen = false, onCloseMobile }) {
   const { admin, logout } = useAdminAuth();
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -80,7 +80,18 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
   ].filter((item) => item.show);
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 min-h-screen">
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
+      <aside
+        className={`w-64 bg-white border-r border-slate-200 flex-col justify-between shrink-0 min-h-screen ${
+          mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden lg:flex'
+        }`}
+      >
       <div>
         {/* Brand */}
         <div className="p-6 border-b border-slate-100">
@@ -270,5 +281,6 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
         </div>
       )}
     </aside>
+    </>
   );
 }

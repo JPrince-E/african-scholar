@@ -1,4 +1,5 @@
 const emailService = require('../services/emailService');
+const { saveInquiry } = require('../utils/inquiriesStore');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -77,6 +78,14 @@ exports.submitContactForm = async (req, res) => {
       name: cleanName,
       email: cleanEmail,
       subject: cleanSubject
+    }).catch(() => {});
+
+    saveInquiry({
+      type: 'CONTACT',
+      name: cleanName,
+      email: cleanEmail,
+      subject: cleanSubject || cleanCategory,
+      message: cleanMessage
     }).catch(() => {});
 
     return res.status(201).json({

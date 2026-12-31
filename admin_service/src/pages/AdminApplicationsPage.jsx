@@ -15,11 +15,13 @@ import {
   FileText,
   Save,
   Scale,
-  Users
+  Users,
+  Download
 } from 'lucide-react';
 import api from '../services/api';
 import AdminHeader from '../components/AdminHeader';
 import JuryDossierPackModal from '../components/JuryDossierPackModal';
+import { downloadCsv } from '../utils/csvExport';
 
 const parseJsonArray = (val) => {
   if (!val) return [];
@@ -293,6 +295,31 @@ export default function AdminApplicationsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  'award-applications.csv',
+                  ['ID', 'Scholar', 'Email', 'University', 'Country', 'Award', 'Tier', 'Status', 'Payment', 'Submitted'],
+                  applications.map((a) => [
+                    a.id,
+                    a.applicant?.profile ? `${a.applicant.profile.title} ${a.applicant.profile.first_name} ${a.applicant.profile.surname}` : '',
+                    a.applicant?.email || '',
+                    a.applicant?.profile?.university_name || '',
+                    a.applicant?.profile?.country || '',
+                    a.award?.title || '',
+                    a.award?.tier || '',
+                    a.status,
+                    a.payment_status || '',
+                    a.submitted_at || a.created_at || ''
+                  ])
+                )
+              }
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
             {selectedIds.length > 0 && (
               <>
                 <button
@@ -545,6 +572,58 @@ export default function AdminApplicationsPage() {
                     Candidate Submitted Evidence
                   </h5>
 
+                  {String(selectedApp.award?.title || '').toLowerCase().includes('professorial service award') ? (
+                    <div className="space-y-3 text-xs">
+                      <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+                        <span className="font-extrabold text-emerald-900 block">
+                          Professorial Service Award Details (₦500,000)
+                        </span>
+                        <p className="text-slate-700"><strong>Status:</strong> {selectedApp.supporting_evidence?.service_status || 'N/A'}</p>
+                        <p className="text-slate-700"><strong>Years of Service:</strong> {selectedApp.supporting_evidence?.years_of_service || 'N/A'} years</p>
+                        <p className="text-slate-700"><strong>Full Names:</strong> {selectedApp.supporting_evidence?.full_names}</p>
+                        <p className="text-slate-700"><strong>Affiliation:</strong> {selectedApp.supporting_evidence?.university_affiliation} ({selectedApp.supporting_evidence?.country})</p>
+                        <p className="text-slate-700"><strong>Faculty / Dept:</strong> {selectedApp.supporting_evidence?.faculty} / {selectedApp.supporting_evidence?.department}</p>
+                        <p className="text-slate-700"><strong>Phones:</strong> {selectedApp.supporting_evidence?.phone} | Alt: {selectedApp.supporting_evidence?.alt_phone}</p>
+                        <p className="text-slate-700"><strong>Emails:</strong> {selectedApp.supporting_evidence?.email} | Alt: {selectedApp.supporting_evidence?.alt_email}</p>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="font-bold text-slate-900 block">Leadership at Year of Full Professor Promotion:</span>
+                        <p className="text-slate-700"><strong>VC:</strong> {selectedApp.supporting_evidence?.vc_at_promotion}</p>
+                        <p className="text-slate-700"><strong>Registrar:</strong> {selectedApp.supporting_evidence?.registrar_at_promotion}</p>
+                        <p className="text-slate-700"><strong>Dean:</strong> {selectedApp.supporting_evidence?.dean_at_promotion}</p>
+                        <p className="text-slate-700"><strong>HoD:</strong> {selectedApp.supporting_evidence?.hod_at_promotion}</p>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="font-bold text-slate-900 block">University Contact Person:</span>
+                        <p className="text-slate-700">
+                          {selectedApp.supporting_evidence?.contact_person_name} · {selectedApp.supporting_evidence?.contact_person_email} · {selectedApp.supporting_evidence?.contact_person_phone}
+                        </p>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5">
+                        <span className="font-bold text-amber-900 block">Official Letter Attachments:</span>
+                        {parseJsonArray(selectedApp.supporting_evidence?.attachments).length > 0 ? (
+                          parseJsonArray(selectedApp.supporting_evidence?.attachments).map((att, idx) => (
+                            <div key={idx}>
+                              <a
+                                href={att.url || att}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-azure-700 font-semibold underline"
+                              >
+                                {att.label || att.url || att}
+                              </a>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-slate-500">No attachments found.</p>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
                   {/* Conferences */}
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                     <span className="font-bold text-slate-900 block">Conferences in last 3 years:</span>
@@ -591,6 +670,8 @@ export default function AdminApplicationsPage() {
                       </div>
                     )}
                   </div>
+                    </>
+                  )}
                 </div>
               </div>
 

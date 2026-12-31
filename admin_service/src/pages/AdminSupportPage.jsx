@@ -16,8 +16,10 @@ import {
 import api from '../services/api';
 
 export default function AdminSupportPage() {
-  const [tab, setTab] = useState('users'); // 'users' | 'audit'
+  const [tab, setTab] = useState('users'); // 'users' | 'inquiries' | 'audit'
   const [users, setUsers] = useState([]);
+  const [inquiries, setInquiries] = useState([]);
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState('ALL');
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -70,13 +72,29 @@ export default function AdminSupportPage() {
     }
   };
 
+  const fetchInquiries = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get(`/support/inquiries?status=${encodeURIComponent(inquiryStatusFilter)}`);
+      if (res.data?.success) {
+        setInquiries(res.data.inquiries || []);
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Failed to load inquiries.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (tab === 'users') {
       fetchUsers();
+    } else if (tab === 'inquiries') {
+      fetchInquiries();
     } else {
       fetchAuditLogs();
     }
-  }, [tab, verifiedFilter]);
+  }, [tab, verifiedFilter, inquiryStatusFilter]);
 
   const handleAction = async (fn, successFallback) => {
     setFeedback({ type: '', text: '' });
@@ -147,6 +165,13 @@ export default function AdminSupportPage() {
             className={`px-3.5 py-2 rounded-lg cursor-pointer ${tab === 'users' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
           >
             Users Lookup
+          </button>
+          <button
+            onClick={() => setTab('inquiries')}
+            className={`px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5 ${tab === 'inquiries' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>Inquiries</span>
           </button>
           <button
             onClick={() => setTab('audit')}
@@ -337,6 +362,63 @@ export default function AdminSupportPage() {
             </div>
           )}
         </div>
+      ) : tab === 'inquiries' ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-bold text-slate-900">Contact &amp; Sponsorship Inquiries</h3>
+            <select
+              value={inquiryStatusFilter}
+              onChange={(e) => setInquiryStatusFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="NEW">New</option>
+              <option value="CONTACTED">Contacted</option>
+              <option value="RESOLVED">Resolved</option>
+            </select>
+          </div>
+          {loading ? (
+            <p className="text-sm text-slate-500 py-8 text-center">Loading inquiries...</p>
+          ) : inquiries.length === 0 ? (
+            <p className="text-sm text-slate-500 py-8 text-center">No inquiries found.</p>
+          ) : (
+            <div className="space-y-3">
+              {inquiries.map((inq) => (
+                <div key={inq.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-extrabold text-slate-900">{inq.name}</span>
+                      <span className="text-slate-500">({inq.email})</span>
+                      <span className="px-2 py-0.5 rounded-full bg-azure-100 text-azure-800 font-bold text-[10px]">
+                        {inq.type}
+                      </span>
+                    </div>
+                    <select
+                      value={inq.status}
+                      onChange={async (e) => {
+                        const nextStatus = e.target.value;
+                        try {
+                          const res = await api.put(`/support/inquiries/${inq.id}`, { status: nextStatus });
+                          setInquiries((prev) => prev.map((row) => (row.id === inq.id ? res.data.inquiry : row)));
+                          setFeedback({ type: 'success', text: `Inquiry #${inq.id} marked ${nextStatus}.` });
+                        } catch (err) {
+                          setFeedback({ type: 'error', text: err.response?.data?.message || 'Failed to update inquiry.' });
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-bold text-[11px]"
+                    >
+                      <option value="NEW">NEW</option>
+                      <option value="CONTACTED">CONTACTED</option>
+                      <option value="RESOLVED">RESOLVED</option>
+                    </select>
+                  </div>
+                  {inq.subject && <div className="font-bold text-slate-800">{inq.subject}</div>}
+                  <p className="text-slate-600 leading-relaxed">{inq.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           {loading ? (
@@ -475,12 +557,42 @@ export default function AdminSupportPage() {
                 <p className="text-xs text-slate-500">No award applications.</p>
               ) : (
                 paymentsData.applications.map((a) => (
-                  <div key={a.id} className="p-3 rounded-xl border border-slate-200 text-xs flex justify-between">
-                    <div>
-                      <div className="font-bold">{a.award?.title}</div>
-                      <div className="text-slate-500">Status: {a.status} · Ref: {a.payment_reference || 'N/A'}</div>
+                  <div key={a.id} className="p-3 rounded-xl border border-slate-200 text-xs space-y-2">
+                    <div className="flex justify-between gap-2">
+                      <div>
+                        <div className="font-bold">{a.award?.title}</div>
+                        <div className="text-slate-500">Status: {a.status} · Ref: {a.payment_reference || 'N/A'}</div>
+                      </div>
+                      <span className="font-bold">{a.payment_status}</span>
                     </div>
-                    <span className="font-bold">{a.payment_status}</span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAction(
+                            () => api.post(`/support/applications/${a.id}/resend-referee`),
+                            'Referee invitations resent.'
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] cursor-pointer"
+                      >
+                        Resend Referee Invite
+                      </button>
+                      {a.payment_status !== 'PAID' && a.payment_status !== 'FREE_FIRST_YEAR' && a.payment_reference && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAction(
+                              () => api.post('/support/payments/reverify', { type: 'AWARD', id: a.id, reference: a.payment_reference }),
+                              'Payment re-verified.'
+                            ).then(() => openPayments(paymentsModalUser))
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] cursor-pointer"
+                        >
+                          Re-verify Paystack
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -491,12 +603,28 @@ export default function AdminSupportPage() {
                 <p className="text-xs text-slate-500">No ad campaigns.</p>
               ) : (
                 paymentsData.advertisements.map((ad) => (
-                  <div key={ad.id} className="p-3 rounded-xl border border-slate-200 text-xs flex justify-between">
-                    <div>
-                      <div className="font-bold">{ad.business_name}</div>
-                      <div className="text-slate-500">Status: {ad.status} · Ref: {ad.payment_reference || 'N/A'}</div>
+                  <div key={ad.id} className="p-3 rounded-xl border border-slate-200 text-xs space-y-2">
+                    <div className="flex justify-between gap-2">
+                      <div>
+                        <div className="font-bold">{ad.business_name}</div>
+                        <div className="text-slate-500">Status: {ad.status} · Ref: {ad.payment_reference || 'N/A'}</div>
+                      </div>
+                      <span className="font-bold">{ad.payment_status}</span>
                     </div>
-                    <span className="font-bold">{ad.payment_status}</span>
+                    {ad.payment_status !== 'PAID' && ad.payment_reference && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAction(
+                            () => api.post('/support/payments/reverify', { type: 'AD', id: ad.id, reference: ad.payment_reference }),
+                            'Ad payment re-verified.'
+                          ).then(() => openPayments(paymentsModalUser))
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] cursor-pointer"
+                      >
+                        Re-verify Paystack
+                      </button>
+                    )}
                   </div>
                 ))
               )}

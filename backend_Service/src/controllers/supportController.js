@@ -8,13 +8,16 @@ const {
   ScholarProfile,
   AwardApplication,
   Award,
-  Advertisement
+  Advertisement,
+  RefereeEndorsement
 } = require('../models');
 const emailService = require('../services/emailService');
 const { getJwtSecret } = require('../config/jwt');
 const { normalizeEmailForDedup, normalizePhone } = require('../utils/identityGuard');
 const { parsePermissions } = require('../middlewares/roleMiddleware');
 const { clearDirectoryCache } = require('./profileController');
+const { verifyPaystackReference } = require('./paymentController');
+const { ensureInquiriesTable } = require('../utils/inquiriesStore');
 
 const SUPPORT_TARGET_ROLES = ['SCHOLAR', 'PARTNER'];
 
@@ -394,6 +397,178 @@ exports.getAuditLogs = async (req, res) => {
       `SELECT * FROM admin_audit_logs ORDER BY id DESC LIMIT 100`
     );
     return res.json({ success: true, logs: rows });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.listInquiries = async (req, res) => {
+  try {
+    await ensureInquiriesTable();
+    const status = req.query.status;
+    const type = req.query.type;
+    const clauses = [];
+    const replacements = {};
+    if (status && status !== 'ALL') {
+      clauses.push('status = :status');
+      replacements.status = status;
+    }
+    if (type && type !== 'ALL') {
+      clauses.push('type = :type');
+      replacements.type = type;
+    }
+    const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const [rows] = await sequelize.query(
+      `SELECT * FROM inquiries ${whereSql} ORDER BY id DESC LIMIT 200`,
+      { replacements }
+    );
+    return res.json({ success: true, inquiries: rows });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.updateInquiry = async (req, res) => {
+  try {
+    await ensureInquiriesTable();
+    const { id } = req.params;
+    const { status, admin_notes } = req.body;
+    const validStatuses = ['NEW', 'CONTACTED', 'RESOLVED'];
+    if (status && !validStatuses.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid inquiry status.' });
+    }
+
+    const [existing] = await sequelize.query(`SELECT * FROM inquiries WHERE id = :id LIMIT 1`, { replacements: { id } });
+    if (!existing.length) {
+      return res.status(404).json({ success: false, message: 'Inquiry not found.' });
+    }
+    const current = existing[0];
+    await sequelize.query(
+      `UPDATE inquiries SET status = :status, admin_notes = :admin_notes, updated_at = CURRENT_TIMESTAMP WHERE id = :id`,
+      {
+        replacements: {
+          id,
+          status: status || current.status,
+          admin_notes: admin_notes !== undefined ? String(admin_notes) : current.admin_notes
+        }
+      }
+    );
+
+    await logAudit({
+      admin: req.user,
+      action: 'UPDATE_INQUIRY',
+      targetEmail: current.email,
+      details: { id, status: status || current.status }
+    });
+
+    const [updated] = await sequelize.query(`SELECT * FROM inquiries WHERE id = :id LIMIT 1`, { replacements: { id } });
+    return res.json({ success: true, message: 'Inquiry updated.', inquiry: updated[0] });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.resendRefereeInvite = async (req, res) => {
+  try {
+    const application = await AwardApplication.findByPk(req.params.appId, {
+      include: [
+        { model: User, as: 'applicant', include: [{ model: ScholarProfile, as: 'profile' }] },
+        { model: Award, as: 'award' },
+        { model: RefereeEndorsement, as: 'referees' }
+      ]
+    });
+    if (!application) {
+      return res.status(404).json({ success: false, message: 'Application not found.' });
+    }
+
+    const pendingRefs = (application.referees || []).filter((r) => r.status !== 'SUBMITTED');
+    if (pendingRefs.length === 0) {
+      return res.status(400).json({ success: false, message: 'No pending referee invitations to resend for this nomination.' });
+    }
+
+    const p = application.applicant?.profile;
+    const candidateName = p ? `${p.title || ''} ${p.first_name} ${p.surname}`.trim() : application.applicant?.email;
+    const candidateInstitution = p?.university_name || 'African Academic Institution';
+    const awardTitle = application.award?.title || 'Pan-African Scholars Award';
+    const baseUrl = (process.env.CANONICAL_SITE_URL || process.env.USER_CLIENT_URL || 'https://www.panafricanscholars.com').replace(/\/+$/, '');
+
+    for (const ref of pendingRefs) {
+      const endorsementUrl = `${baseUrl}/endorse/${ref.token}`;
+      await emailService.sendRefereeInvitationEmail({
+        refereeEmail: ref.referee_email,
+        refereeName: ref.referee_name,
+        candidateName,
+        candidateInstitution,
+        awardTitle,
+        endorsementUrl
+      });
+    }
+
+    await logAudit({
+      admin: req.user,
+      action: 'RESEND_REFEREE_INVITE',
+      targetUserId: application.user_id,
+      targetEmail: application.applicant?.email,
+      details: `Resent ${pendingRefs.length} referee invite(s) for application #${application.id}`
+    });
+
+    return res.json({
+      success: true,
+      message: `Resent ${pendingRefs.length} pending referee invitation(s).`
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+exports.reverifyPayment = async (req, res) => {
+  try {
+    const { type, id, reference } = req.body;
+    if (!type || !id || !reference) {
+      return res.status(400).json({ success: false, message: 'type (AWARD or AD), id, and reference are required.' });
+    }
+
+    if (type === 'AWARD') {
+      const app = await AwardApplication.findByPk(id);
+      if (!app) return res.status(404).json({ success: false, message: 'Application not found.' });
+      const verification = await verifyPaystackReference(reference, {
+        expectedAmountUsd: 1.0,
+        expectedPurpose: 'AWARD_APP'
+      });
+      if (!verification.verified) {
+        return res.status(400).json({ success: false, message: verification.message || 'Paystack verification failed.' });
+      }
+      await app.update({ payment_status: 'PAID', payment_reference: reference });
+      await logAudit({
+        admin: req.user,
+        action: 'REVERIFY_AWARD_PAYMENT',
+        targetUserId: app.user_id,
+        details: { applicationId: app.id, reference }
+      });
+      return res.json({ success: true, message: `Award application #${app.id} payment verified & marked PAID.` });
+    }
+
+    if (type === 'AD') {
+      const ad = await Advertisement.findByPk(id);
+      if (!ad) return res.status(404).json({ success: false, message: 'Advertisement not found.' });
+      const verification = await verifyPaystackReference(reference, {
+        expectedAmountUsd: Number(ad.total_amount_usd || 0),
+        expectedPurpose: 'AD_BOOKING'
+      });
+      if (!verification.verified) {
+        return res.status(400).json({ success: false, message: verification.message || 'Paystack verification failed.' });
+      }
+      await ad.update({ payment_status: 'PAID', payment_reference: reference });
+      await logAudit({
+        admin: req.user,
+        action: 'REVERIFY_AD_PAYMENT',
+        targetUserId: ad.user_id,
+        details: { adId: ad.id, reference }
+      });
+      return res.json({ success: true, message: `Ad campaign #${ad.id} payment verified & marked PAID.` });
+    }
+
+    return res.status(400).json({ success: false, message: 'Invalid payment type. Use AWARD or AD.' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

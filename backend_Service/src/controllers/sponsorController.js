@@ -1,4 +1,5 @@
 const { Sponsor } = require('../models');
+const { saveInquiry } = require('../utils/inquiriesStore');
 
 // Public: Get active sponsors
 exports.getActiveSponsors = async (req, res) => {
@@ -129,6 +130,15 @@ exports.submitAdInquiry = async (req, res) => {
       contact_email,
       is_active: true
     });
+
+    saveInquiry({
+      type: 'SPONSORSHIP',
+      name: contact_name || business_name,
+      email: contact_email,
+      organization: business_name,
+      subject: `${pricing_tier || 'MONTHLY'} Sponsorship / Ad Inquiry`,
+      message: message || `Website: ${website_url || 'N/A'}`
+    }).catch(() => {});
 
     return res.status(201).json({
       success: true,
