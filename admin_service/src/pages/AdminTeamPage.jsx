@@ -5,7 +5,7 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  Save
+  XCircle
 } from 'lucide-react';
 import api from '../services/api';
 import { useAdminAuth } from '../context/AdminAuthContext';
@@ -18,6 +18,44 @@ const PERMISSION_OPTIONS = [
   { key: 'can_manage_sponsors', label: 'Platform Sponsors' },
   { key: 'can_view_analytics', label: 'Analytics Dashboard' }
 ];
+
+const CAPABILITIES = [
+  { id: 'analytics', label: 'Analytics Dashboard', roles: ['SUPER_ADMIN', 'REVIEWER', 'SUPPORT', 'AD_MANAGER'], permKey: 'can_view_analytics' },
+  { id: 'support', label: 'User Support & Accounts', roles: ['SUPER_ADMIN', 'SUPPORT'], permKey: 'can_manage_support' },
+  { id: 'inquiries', label: 'Contact & Sponsorship Inquiries', roles: ['SUPER_ADMIN', 'SUPPORT', 'AD_MANAGER'], permKey: 'can_manage_support' },
+  { id: 'applications', label: 'Review Nominations', roles: ['SUPER_ADMIN', 'REVIEWER'], permKey: 'can_review_applications' },
+  { id: 'winners', label: 'Declare Award Winners', roles: ['SUPER_ADMIN'], permKey: 'can_declare_winners' },
+  { id: 'awards', label: 'Award Categories', roles: ['SUPER_ADMIN'], permKey: null },
+  { id: 'initiatives', label: 'Available Initiatives', roles: ['SUPER_ADMIN'], permKey: null },
+  { id: 'advertisements', label: 'Ad Approvals & Ads', roles: ['SUPER_ADMIN', 'AD_MANAGER'], permKey: 'can_manage_ads' },
+  { id: 'sponsors', label: 'Platform Sponsors', roles: ['SUPER_ADMIN', 'AD_MANAGER'], permKey: 'can_manage_sponsors' },
+  { id: 'notifications', label: 'Broadcast Notifications', roles: ['SUPER_ADMIN'], permKey: null },
+  { id: 'faculty', label: 'Faculty Directory', roles: ['SUPER_ADMIN', 'REVIEWER', 'SUPPORT'], permKey: null },
+  { id: 'team', label: 'Team & Role Delegation', roles: ['SUPER_ADMIN'], permKey: null }
+];
+
+function getAccessSummary(role, perms = {}) {
+  const allowed = [];
+  const restricted = [];
+  for (const cap of CAPABILITIES) {
+    const byRole = cap.roles.includes(role);
+    const byPerm = Boolean(cap.permKey && perms?.[cap.permKey]);
+    if (byRole || byPerm) {
+      allowed.push({ ...cap, source: byRole ? 'Default' : 'Delegated' });
+    } else {
+      restricted.push(cap);
+    }
+  }
+  return { allowed, restricted };
+}
+
+function isPermIncludedInRole(role, permKey) {
+  if (role === 'SUPER_ADMIN') return true;
+  if (role === 'SUPPORT') return ['can_manage_support', 'can_view_analytics'].includes(permKey);
+  if (role === 'REVIEWER') return ['can_review_applications', 'can_view_analytics'].includes(permKey);
+  if (role === 'AD_MANAGER') return ['can_manage_ads', 'can_manage_sponsors', 'can_view_analytics'].includes(permKey);
+  return false;
+}
 
 const ROLE_LABELS = {
   SUPER_ADMIN: 'Super Admin (Full Control)',
@@ -162,20 +200,74 @@ export default function AdminTeamPage() {
             Extra Delegated Tasks (Optional)
           </span>
           <div className="flex flex-wrap gap-3">
-            {PERMISSION_OPTIONS.map((p) => (
-              <label key={p.key} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(permissions[p.key])}
-                  onChange={(e) =>
-                    setPermissions((prev) => ({ ...prev, [p.key]: e.target.checked }))
-                  }
-                />
-                <span>{p.label}</span>
-              </label>
-            ))}
+            {PERMISSION_OPTIONS.map((p) => {
+              const included = isPermIncludedInRole(role, p.key);
+              return (
+                <label
+                  key={p.key}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+                    included ? 'text-emerald-700' : 'text-slate-700'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={included}
+                    checked={included || Boolean(permissions[p.key])}
+                    onChange={(e) =>
+                      setPermissions((prev) => ({ ...prev, [p.key]: e.target.checked }))
+                    }
+                  />
+                  <span>{p.label}{included ? ' (Included in role)' : ''}</span>
+                </label>
+              );
+            })}
           </div>
         </div>
+
+        {/* Live Role Access Preview */}
+        {(() => {
+          const { allowed, restricted } = getAccessSummary(role, permissions);
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Can Access ({allowed.length})</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {allowed.map((c) => (
+                    <span
+                      key={c.id}
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100/80 text-emerald-800 border border-emerald-200"
+                    >
+                      {c.label}{c.source === 'Delegated' ? ' (Delegated)' : ''}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 flex items-center gap-1">
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>Cannot Access ({restricted.length})</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {restricted.length === 0 ? (
+                    <span className="text-[11px] text-slate-500">None — full Super Admin access</span>
+                  ) : (
+                    restricted.map((c) => (
+                      <span
+                        key={c.id}
+                        className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200"
+                      >
+                        {c.label}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         <button type="submit" className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
           Assign Admin Role
@@ -222,19 +314,47 @@ export default function AdminTeamPage() {
                 </div>
 
                 {a.role !== 'SUPER_ADMIN' && (
-                  <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3">
-                    {PERMISSION_OPTIONS.map((p) => (
-                      <label key={p.key} className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(perms[p.key])}
-                          onChange={(e) =>
-                            handleUpdate(a, a.role, { ...perms, [p.key]: e.target.checked })
-                          }
-                        />
-                        <span>{p.label}</span>
-                      </label>
-                    ))}
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {PERMISSION_OPTIONS.map((p) => {
+                        const included = isPermIncludedInRole(a.role, p.key);
+                        return (
+                          <label
+                            key={p.key}
+                            className={`inline-flex items-center gap-1.5 text-xs cursor-pointer ${
+                              included ? 'text-emerald-700 font-semibold' : 'text-slate-700'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              disabled={included}
+                              checked={included || Boolean(perms[p.key])}
+                              onChange={(e) =>
+                                handleUpdate(a, a.role, { ...perms, [p.key]: e.target.checked })
+                              }
+                            />
+                            <span>{p.label}{included ? ' (Role)' : ''}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {(() => {
+                      const { allowed, restricted } = getAccessSummary(a.role, perms);
+                      return (
+                        <div className="text-[11px] text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
+                          <span>
+                            <strong className="text-emerald-700">Can access:</strong>{' '}
+                            {allowed.map((c) => c.label).join(', ')}
+                          </span>
+                          {restricted.length > 0 && (
+                            <span>
+                              <strong className="text-rose-700">Blocked:</strong>{' '}
+                              {restricted.map((c) => c.label).join(', ')}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
